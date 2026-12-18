@@ -6,3 +6,13 @@ build/
 dist/
 .venv/
 .ruff_cache/
+
+# LaTeX build products (the .tex is the source; the PDF in docs/ is the artifact)
+*.aux
+*.log
+*.out
+docs/src/*.pdf
+
+# Blocked: the release PAT lacks the `workflow` scope, so GitHub rejects any push
+# that creates this file. Remove this line and commit once a scoped token exists.
+.github/workflows/tests.yml

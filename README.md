@@ -616,7 +616,8 @@ tests/
   test_middleware.py     @gated_tool contract and wire formats
   test_adversarial.py    500-schedule false-negative search, golden pin
 docs/
-  Gated_Predicate_Spaces_v2.0.pdf   the specification
+  Gated_Predicate_Spaces_v2.0.pdf   the specification, built from src/
+  src/Gated_Predicate_Spaces_v2.0.tex   the paper's source; rebuild with pdflatex
   GLOSSARY_AND_GUIDE.md             plain-English symbol map and reading order
 ```
 
@@ -626,6 +627,8 @@ docs/
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: A Unified Mechanics of Human
 Cognition, Provision, and Automated Reasoning*, December 2026 (Version 2.0).
-The specification is vendored at `docs/Gated_Predicate_Spaces_v2.0.pdf`.
+The specification ships as `docs/Gated_Predicate_Spaces_v2.0.pdf`, typeset from
+`docs/src/Gated_Predicate_Spaces_v2.0.tex`; edit the source and rerun `pdflatex`
+twice rather than patching the PDF.
 
 MIT licensed. Reference implementation by the paper's author.
