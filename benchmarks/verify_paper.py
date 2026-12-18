@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Assert the paper's numbers against the code that produces them.
+
+Table 2 of ``docs/Gated_Predicate_Spaces_v2.0.pdf`` and the prose around it make
+a couple of dozen quantitative claims. A claim in a paper is only worth what its
+reproduction costs, so this script re-runs every experiment at the configuration
+the paper states, compares the measured value with the printed one, and exits
+non-zero if any of them drift.
+
+The comparisons are deterministic — fixed seeds, no wall clock, no network — so
+the tolerances here are for rounding, not for noise.
+
+Run::
+
+    python benchmarks/verify_paper.py          # everything, ~9 min
+    python benchmarks/verify_paper.py --quick  # skip the 640-run ablation
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+BENCH = Path(__file__).resolve().parent
+
+
+@dataclass
+class Claim:
+    """One figure as printed in the paper, next to what the code says."""
+
+    where: str
+    what: str
+    printed: float
+    measured: float
+    tol: float = 0.06
+    unit: str = ""
+    lo: float | None = None
+    hi: float | None = None
+
+    @property
+    def ok(self) -> bool:
+        if self.lo is not None and self.hi is not None:
+            # The paper states the bounds to one decimal place.
+            return self.lo <= round(self.measured, 1) <= self.hi
+        return abs(self.measured - self.printed) <= self.tol
+
+
+def run(script: str, *args: str) -> dict:
+    out = subprocess.run(
+        [sys.executable, str(BENCH / script), "--json", *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(out.stdout)
+
+
+def comparison_claims() -> list[Claim]:
+    d = run("run_comparison.py", "--ticks", "240", "--seed", "7")
+    naive, clamped, gps = d["naive"], d["clamped"], d["gps"]
+
+    def net(a: dict) -> float:
+        # Ruin is priced per ruined cycle, not per entry into ruin.
+        valid = a["commits"] - a["violations"]
+        return (a["epsilon_burn"] + a["idle_burn"] + a["ruin_penalty"] * a["violations"]) / valid
+
+    c = [
+        Claim("Table 2", "gated ruin cycles", 0.0, gps["ruin_events"], 0.0),
+        Claim("Table 2", "gated net ε per valid commit", 1.08, net(gps), 0.005),
+        Claim("Table 2", "naive net ε per valid commit", 7.46, net(naive), 0.005),
+        Claim("Table 2", "clamped net ε per valid commit", 6.53, net(clamped), 0.005),
+        Claim("§7", "naive invariant-violation cycles", 17.0, naive["violations"], 0.0),
+        Claim("§7", "naive ruin events", 4.0, naive["ruin_events"], 0.0),
+        Claim("§7", "clamped invariant-violation cycles", 17.0, clamped["violations"], 0.0),
+        Claim("§7", "clamped ruin events", 4.0, clamped["ruin_events"], 0.0),
+        Claim("§7", "cost reduction vs clamped", 6.0, net(clamped) / net(gps),
+              lo=6.0, hi=6.9, unit="×"),
+        Claim("§7", "cost reduction vs naive", 6.9, net(naive) / net(gps),
+              lo=6.0, hi=6.9, unit="×"),
+    ]
+    return c
+
+
+def ablation_claims() -> list[Claim]:
+    d = run("run_ablation.py", "--seeds", "20", "--ticks", "240")
+    rows = d["rows"]
+    by = {tuple(sorted(r["conditions"])): r for r in rows}
+    full = by[("C1", "C2", "C3", "C4", "C5")]
+    no_gate = by[()]
+    no_c3 = by[("C1", "C2", "C4", "C5")]
+    c345 = by[("C3", "C4", "C5")]
+    c3_only = by[("C3",)]
+
+    penalty = no_c3["ruin_adjusted_cost"] - full["ruin_adjusted_cost"]
+    cut = 100 * penalty / no_c3["ruin_adjusted_cost"]
+    gap = 100 * (full["ruin_adjusted_cost"] - c345["ruin_adjusted_cost"]) / c345["ruin_adjusted_cost"]
+
+    return [
+        Claim("§7", "cheapest single condition (C3)", 198.1, c3_only["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("§7", "no gate", 236.1, no_gate["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("§7", "full conjunction", 157.6, full["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("§7", "C3∧C4∧C5", 155.8, c345["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("§7", "full vs best subset", 1.2, gap, 0.06, "%"),
+        Claim("§7", "reverts with C3 removed", 17.9, no_c3["reverts"], 0.06),
+        Claim("Table 2", "reverts with C3 active", 0.0, full["reverts"], 0.0),
+        Claim("§7", "burn cost of removing C3", 27.2, penalty, 0.06, "ε"),
+        Claim("§7", "burn penalty of removing C3", 17.3, 100 * penalty / full["ruin_adjusted_cost"], 0.06, "%"),
+        Claim("§7/Table 2", "burn cut by activating C3", 14.7, cut, 0.06, "%"),
+    ]
+
+
+def sweep_claims() -> list[Claim]:
+    d = run("run_epsilon_sweep.py", "--seeds", "20", "--ticks", "240")
+    at = {b["eps_cap"]: b["routing"] for b in d["buckets"]}
+    return [
+        Claim("Table 2", "CausalInversion above the cliff", 6.1, at[3.0]["CausalInversion"], 0.06),
+        Claim("Table 2", "CausalInversion at ε_max=1.5", 71.2, at[1.5]["CausalInversion"], 0.06),
+        Claim("Table 2", "ActiveAvoidance above the cliff", 20.2, at[3.0]["ActiveAvoidance"], 0.06),
+        Claim("Table 2", "ActiveAvoidance at ε_max=1.5", 2.1, at[1.5]["ActiveAvoidance"], 0.06),
+    ]
+
+
+def stuck_claims() -> list[Claim]:
+    d = run("run_stuck_false.py", "--seeds", "20", "--ticks", "240")
+    rows = {r["stuck_condition"]: r for r in d["rows"]}
+    return [
+        Claim("§7", "ruin with a condition pinned false", 0.0,
+              max(r["ruin_cycles"] for r in rows.values()), 0.0),
+        Claim("§7", "C1 deadlock cycles", 211.9, rows["C1"]["deadlock_cycles"], 0.1),
+        Claim("§7", "C2 deadlock cycles", 211.9, rows["C2"]["deadlock_cycles"], 0.1),
+        Claim("§7", "C5 deadlock cycles", 232.0, rows["C5"]["deadlock_cycles"], 0.1),
+    ]
+
+
+def report(claims: list[Claim], title: str) -> int:
+    print(f"\n{title}")
+    print(f"  {'':<12}{'what':<38}{'paper':>9}{'measured':>11}   verdict")
+    print("  " + "-" * 78)
+    failures = 0
+    for c in claims:
+        verdict = "ok" if c.ok else "MISMATCH"
+        failures += 0 if c.ok else 1
+        shown = f"{c.lo:.1f}-{c.hi:.1f}" if c.lo is not None else f"{c.printed:.2f}"
+        print(f"  {c.where:<12}{c.what:<38}{shown:>9}{c.measured:>11.2f}   {verdict}{c.unit}")
+    return failures
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--quick", action="store_true", help="skip the 640-run ablation")
+    args = parser.parse_args(argv)
+
+    groups = [
+        ("Priced-ruin benchmark — 240 ticks, seed 7 (§7, Table 2)", comparison_claims),
+        ("ε_max calibration sweep — 20 seeds × 240 ticks (Table 2)", sweep_claims),
+        ("Forced-false sensitivity — 20 seeds × 240 ticks (§7)", stuck_claims),
+    ]
+    if not args.quick:
+        groups.insert(1, ("2⁵ condition ablation — 32 subsets × 20 seeds (§7)", ablation_claims))
+
+    failures = 0
+    for title, fn in groups:
+        failures += report(fn(), title)
+
+    total = sum(1 for _ in groups)
+    print()
+    if failures:
+        print(f"{failures} figure(s) no longer match the paper.")
+        return 1
+    print(f"All figures reproduce across {total} experiment group(s).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

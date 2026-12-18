@@ -110,13 +110,13 @@ invariants.
 \section{Introduction: The Fragmentation Bottleneck}
 
 Every discipline studies execution paralysis under a distinct vocabulary. Psychology
-catalogs it as a defense mechanism; philosophy describes it as rigid attachment;
+catalogs it as a defense mechanism~\cite{freud1936}; philosophy describes it as rigid attachment;
 economics models it as risk aversion; productivity literature labels it procrastination;
 and automated reasoning architectures encounter it as control-loop deadlock or
-high-frequency oscillation.
+high-frequency oscillation~\cite{powers1973}.
 
 These are not five independent phenomena; execution paralysis is a structural property of
-bounded regulatory systems reconciling continuous external velocity with time-invariant
+bounded regulatory systems~\cite{simon1956} reconciling continuous external velocity with time-invariant
 models. Because existing disciplines analyze this bottleneck in isolation, each attempts
 localized interventions---treating behavioral stalls with motivation, market freezes with
 incentives, or reasoning deadlocks with brute-force state-space search. None resolve the
@@ -154,7 +154,7 @@ expectation and external state.
 
 The central architectural mechanism of Gated Predicate Spaces is \textbf{Non-Bayesian
 Model Preservation}: rather than overwriting or eroding validated structural truths via
-continuous posterior averaging when external conditions shift, the system stores physical
+continuous posterior averaging~\cite{friston2010} when external conditions shift, the system stores physical
 laws, identity axioms, and solvency rules as immutable time-invariant manifolds
 $\mathcal{M}_i \in \mathcal{M}$ and updates only the active relational pointer.
 \begin{itemize}
@@ -220,7 +220,7 @@ lag.
         lowered so exogenous prediction error reaches the gate.
   \item $C_2$ --- \textbf{Velocity Matching (Epistemic Diagnostic):} Internal routing
         velocity matches or exceeds environmental velocity ($\vsys \ge \venv$), satisfying
-        Ashby's Law of Requisite Variety and eliminating snapshot lag.
+        Ashby's Law of Requisite Variety~\cite{ashby1956} and eliminating snapshot lag.
   \item $C_3$ --- \textbf{Pre-Transition Boundary Validity (Load-Bearing Core):} Prior to
         allocating any irreversible probe cost $\varepsilon$, the predicted transition is
         evaluated against the global safe envelope:
@@ -331,7 +331,7 @@ stochastic drift:
 
 To ground biological cognition, economic provision, and automated theorem proving in a
 concrete deterministic state machine, we map the gated predicate loop onto an atomic
-decentralized financial primitive: the flash loan (e.g., within the Ethereum Virtual
+decentralized financial primitive: the flash loan~\cite{eip3156} (e.g., within the Ethereum Virtual
 Machine).
 
 \textbf{Boundary of the Correspondence:} This mapping is a structural correspondence
@@ -368,7 +368,7 @@ $C_3 \wedge C_4 \wedge C_5$ reaches within 1.2\% of the lowest-cost subset
 (157.6$\,\varepsilon$ vs.\ 155.8$\,\varepsilon$). Removing $C_3$ raises probe burn by
 27.2$\,\varepsilon$ per run (+17.3\%) and reintroduces 17.9 atomic reverts, whereas
 evaluating $C_3$ on $x(t) \oplus \hat{\Delta} \in \Msafe$ eliminates reverts
-(17.9 $\to$ 0.0) and cuts probe burn by 14.9\%. Under the complementary forced-false test
+(17.9 $\to$ 0.0) and cuts probe burn by 14.7\%. Under the complementary forced-false test
 (where individual conditions are held permanently false across 20 seeds), boundary
 integrity remains intact via the sandbox (0.00 ruin), but throughput collapses to
 zero---with $C_1$, $C_2$, or $C_5$ failure inducing 211.9--232.0 open-loop deadlock cycles
@@ -439,7 +439,7 @@ Cognition and Atomic Flash-Loan Execution\par}
 \addlinespace
 \textbf{$2^5$ Condition Ablation} & 32 predicate subsets $\times$ 20 seeds (640 runs) &
   Activating $C_3$ on $x(t) \oplus \hat{\Delta}$ cuts atomic reverts from 17.9 to 0.0
-  ($-$14.9\% probe burn), isolating $C_3 \wedge C_4 \wedge C_5$ as the minimal
+  ($-$14.7\% probe burn), isolating $C_3 \wedge C_4 \wedge C_5$ as the minimal
   load-bearing core. \\
 \addlinespace
 \textbf{$\Men$ Paralysis Cliff} & Sweep $\Men \in [20.0, 1.5]$ across stress regimes &
@@ -494,5 +494,41 @@ velocity. The five conditions are necessary as a diagnostic frame, but sufficien
 when closed under the four long-horizon stability invariants (CA1--CA4). When transitions
 are gated prior to cost commitment and UNSAT divergence is steered as a feedforward
 signal, real-time synchronization is restored.
+
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{ashby1956}
+W.~R. Ashby.
+\newblock \emph{An Introduction to Cybernetics}.
+\newblock Chapman \& Hall, London, 1956.
+
+\bibitem{eip3156}
+Ethereum Improvement Proposal 3156: Flash Loans.
+\newblock Ethereum Foundation, 2020.
+\newblock \url{https://eips.ethereum.org/EIPS/eip-3156}.
+
+\bibitem{freud1936}
+A.~Freud.
+\newblock \emph{The Ego and the Mechanisms of Defence}.
+\newblock Hogarth Press, London, 1936.
+
+\bibitem{friston2010}
+K.~Friston.
+\newblock The free-energy principle: a unified brain theory?
+\newblock \emph{Nature Reviews Neuroscience}, 11(2):127--138, 2010.
+
+\bibitem{powers1973}
+W.~T. Powers.
+\newblock \emph{Behavior: The Control of Perception}.
+\newblock Aldine, Chicago, 1973.
+
+\bibitem{simon1956}
+H.~A. Simon.
+\newblock Rational choice and the structure of the environment.
+\newblock \emph{Psychological Review}, 63(2):129--138, 1956.
+
+\end{thebibliography}
 
 \end{document}

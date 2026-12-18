@@ -21,6 +21,7 @@ python benchmarks/run_comparison.py    # three-way, 240 ticks
 python benchmarks/run_ablation.py      # 32 subsets x 20 seeds, ~6 min
 python benchmarks/run_epsilon_sweep.py # eps_max calibration, ~1 min
 python benchmarks/run_stuck_false.py   # forced-false sensitivity, ~80 s
+python benchmarks/verify_paper.py      # every figure the paper prints, ~9 min
 python examples/tool_agent_demo.py     # LLM tool-call gating, no API key
 ```
 
@@ -297,7 +298,7 @@ $ python benchmarks/run_comparison.py
   ======================================================================================================================
 
   UNSAT feedforward operators exercised (GPS):
-    TemporalDelay=20   CausalInversion=4   NarrativeAbsorption=9   ActiveAvoidance=23
+    TemporalDelay=22   CausalInversion=4   NarrativeAbsorption=9   ActiveAvoidance=21
 ```
 
 ### 6.2 Robustness — 20 seeds × 5 horizons
@@ -608,6 +609,7 @@ benchmarks/
   run_ablation.py        all 2^5 condition subsets
   run_epsilon_sweep.py   eps_max calibration sweep
   run_stuck_false.py     one condition pinned permanently false
+  verify_paper.py        asserts the paper's Table 2 figures against the code
 examples/
   tool_agent_demo.py
 tests/
