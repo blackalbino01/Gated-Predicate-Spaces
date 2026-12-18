@@ -1,15 +1,47 @@
 # Gated Predicate Spaces
 
-Reference implementation and benchmark suite for *"Gated Predicate Spaces: A
-Unified Mechanics of Human Cognition, Provision, and Automated Reasoning"*
-(Hussaini Muhammad Auwal, December 2026).
+Reference implementation, benchmark suite and specification for *"Gated Predicate
+Spaces: A Unified Mechanics of Human Cognition, Provision, and Automated
+Reasoning"* (Hussaini Muhammad Auwal, December 2026).
 
-A predicate is not an assertion about the world; it is a **gate** on what the
-system is permitted to commit. This repository implements that gate as executable
-code — a Z3-verified five-condition check, an atomic probe-commit-rollback
-sandbox, and four feedforward operators for the UNSAT case — then measures it
-against two baselines under identical adversarial telemetry: a naive blocking
-loop and a clamped-budget control that shares every capability except the gate.
+**The mechanism.** A system holds a model it will not rewrite and a pointer it may
+re-route. An update is admitted only when five conditions are jointly satisfiable
+against the current state. When they are not, the failure set is routed to one of
+four deterministic operators rather than discarding the evidence or retrying
+blindly. Admissibility is decided by evaluating five predicates, not by enumerating
+successors, and the probe is priced before it is taken — so a refusal costs nothing
+and an illegal commit cannot occur.
+
+**What is verified, and how.** Every row below is checked by code in this
+repository, and the benchmark figures are re-derived from that code on every push.
+
+| claim | status | evidence |
+|---|---|---|
+| `C1 ∧ … ∧ C5` decides admissibility exactly as specified | proved | Z3 encoding, `tests/test_invariants.py` |
+| probe, commit and rollback are atomic; ε is conserved | proved | `tests/test_invariants.py` |
+| routing is total and deterministic over the five failure sets | proved | `gps/unsat_router.py`, `tests/test_invariants.py` |
+| CA1–CA4 hold over 1,600-tick horizons | measured | `tests/test_completeness.py` |
+| the gate costs 1.08 ε per valid commit against 7.46 and 6.53 | measured | `benchmarks/run_comparison.py` |
+| `C3 ∧ C4 ∧ C5` is the minimal load-bearing core | measured | `benchmarks/run_ablation.py` |
+| cognition and flash loans are instances of one object | modeled | §3–§6 of the paper |
+
+**What this does not claim.**
+
+- *Not universal problem solving.* Nothing here solves arbitrary problems. The
+  framework decides whether one specific transition is admissible, and what to do
+  when it is not. Domain independence is shown by construction — one formal object
+  instantiated twice — not by sampling independent domains.
+- *The simulator is not evidence about minds.* The benchmarks show that the
+  implementation matches the specification. The cognitive reading rests on the
+  correspondence argument, which is an argument.
+- *"Less brute force" is local.* Inside the decision loop the gate replaces
+  successor enumeration with five predicate evaluations. No general
+  search-efficiency claim is made or tested.
+- *The baselines are internal.* Both controls were written for this paper; there is
+  no comparison against an external planner, a search-based agent, or human
+  subjects.
+
+§10 of the paper states this in full, together with what would falsify the account.
 
 Offline by construction: **Python 3.11+, `z3-solver`, `pydantic`, `pytest`** and
 the standard library. No API keys, no network, no wall clock, no threads, no LLM.

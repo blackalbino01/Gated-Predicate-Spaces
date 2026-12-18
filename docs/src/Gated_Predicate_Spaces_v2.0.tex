@@ -495,6 +495,85 @@ when closed under the four long-horizon stability invariants (CA1--CA4). When tr
 are gated prior to cost commitment and UNSAT divergence is steered as a feedforward
 signal, real-time synchronization is restored.
 
+
+\section{Scope, Evidence, and Falsification}
+
+The preceding sections mix three kinds of statement that carry different weight: things
+that are proved, things that are measured, and things that are modeled. A reader is
+entitled to know which is which, so this section separates them, states what the
+measurements do not show, and lists what would falsify the account.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}@{}}
+\toprule
+\textbf{Claim} & \textbf{Status} & \textbf{Evidence} & \textbf{Falsified by} \\
+\midrule
+$C_1\wedge\dots\wedge C_5$ decides admissibility exactly as specified
+  & proved & Z3 encoding, \texttt{test\_invariants.py}
+  & a model where encoding and prose disagree \\
+Probe, commit and rollback are atomic; $\varepsilon$ is conserved
+  & proved & ledger assertions, \texttt{test\_invariants.py}
+  & a single ledger mismatch \\
+CA1--CA4 hold over 1{,}600-tick horizons
+  & measured & \texttt{test\_completeness.py}
+  & one seed that violates an invariant \\
+The gate costs 1.08 $\varepsilon$ per valid commit against 7.46 (naive) and 6.53
+  (clamped-budget) & measured & \texttt{run\_comparison.py}, 240 ticks, seed 7
+  & any re-run drift; checked in CI \\
+$C_3\wedge C_4\wedge C_5$ is the minimal load-bearing core
+  & measured & $2^5$ ablation, 640 runs
+  & a re-ranking of the ablation \\
+Routing is total and deterministic over the five failure sets
+  & proved & \texttt{unsat\_router.py}, \texttt{test\_invariants.py}
+  & a reachable state with no defined route \\
+Cognition, economic provision and flash loans are instances of one object
+  & modeled & correspondence argument, \S3--\S6
+  & an observation that breaks the mapping \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\raggedright\small \textbf{Table 3:} What the specification proves, measures, and
+models.\par}
+\end{center}
+
+\subsection{What the measurements do not show}
+
+\textbf{The simulator tests the model it implements.} Agreement between the gate and the
+benchmarks is evidence that the implementation matches the specification. It is not
+evidence that human cognition is a gated predicate space. The cognitive reading rests on
+the correspondence argument of \S3--\S6, which is an argument, not a measurement.
+
+\textbf{Domain independence is shown by construction, not by sampling.} Cognition and
+flash loans are one formal object instantiated twice. That demonstrates the object admits
+more than one reading; it does not establish that every domain admits one, and no claim
+of universality is made.
+
+\textbf{The baselines are internal.} Both controls were built for this paper. There is no
+comparison against an external planner, a search-based agent, or human subjects, so the
+reported ratios are ratios between three implementations of one environment.
+
+\textbf{``Less brute force'' is local.} The gate decides admissibility by evaluating five
+predicates instead of enumerating successors, and refuses before spending the probe fee.
+That is a bounded-cost decision procedure inside the modelled loop. It is not a claim that
+the framework solves general search problems faster, and no general problem-solving claim
+is made or tested here.
+
+\subsection{What would falsify the account}
+
+\begin{itemize}
+  \item A seed or horizon in which the gate admits a transition that leaves
+        $\partial\mathcal{M}_{\mathrm{safe}}$, or refuses one that is inside it.
+  \item A run in which CA1--CA4 fail while $C_1\wedge\dots\wedge C_5$ hold.
+  \item A modelled domain in which all five conditions are satisfiable yet the system
+        still paralyses, i.e.\ where the conjunction is not sufficient.
+  \item A reachable state for which the ladder yields no operator, or two.
+\end{itemize}
+
+A framework that cannot say in advance what would break it cannot be used as a foundation.
+These four are the load-bearing ones, and each is checkable against this code.
+
 \begin{thebibliography}{9}
 \setlength{\itemsep}{1pt}
 \setlength{\parskip}{0pt}
