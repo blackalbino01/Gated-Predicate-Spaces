@@ -34,6 +34,7 @@ import argparse
 import json
 import statistics
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -50,18 +51,6 @@ from gps.scenario import (
 )
 
 CONDITIONS: tuple[str, ...] = ("C1", "C2", "C3", "C4", "C5")
-
-#: Each pinned condition routes to one operator through the fixed ladder
-#: ``C3 ≻ C5 ≻ C4 ≻ C1 ≻ C2``, which is why the stall profile differs per row.
-EXPECTED_ROUTE: dict[str | None, str] = {
-    None: "-",
-    "C1": "T3 Absorption",
-    "C2": "T1 Delay",
-    "C3": "T4 Avoidance",
-    "C4": "T2 Inversion",
-    "C5": "T2 Inversion",
-}
-
 
 def run_once(stuck: str | None, seed: int, ticks: int) -> LedgerSummary:
     """One gated run with ``stuck`` pinned permanently false (``None`` = control)."""
@@ -100,7 +89,8 @@ class Row:
     ruin_adjusted_cost: float = 0.0
     stall_cycles: float = 0.0
     reverts: float = 0.0
-    route: str = ""
+    route: str = "-"
+    routes: dict[str, int] = field(default_factory=dict)
     extras: dict[str, float] = field(default_factory=dict)
 
     @property
@@ -114,6 +104,11 @@ def sweep(seeds: int, ticks: int, verbose: bool = True) -> list[Row]:
     for index, stuck in enumerate(modes, start=1):
         summaries = [run_once(stuck, seed, ticks) for seed in range(1, seeds + 1)]
         mean = statistics.fmean
+        # Measured, not assumed: the dominant operator is whatever the ledger
+        # actually recorded, so a change to the routing table shows up here.
+        counts: Counter[str] = Counter()
+        for summary in summaries:
+            counts.update(summary.routing_counts)
         row = Row(
             stuck=stuck,
             ruin_cycles=mean(s.violations for s in summaries),
@@ -125,7 +120,8 @@ def sweep(seeds: int, ticks: int, verbose: bool = True) -> list[Row]:
             ruin_adjusted_cost=mean(s.ruin_adjusted_cost for s in summaries),
             stall_cycles=mean(s.stall_cycles for s in summaries),
             reverts=mean(s.reverts for s in summaries),
-            route=EXPECTED_ROUTE[stuck],
+            route=counts.most_common(1)[0][0] if counts else "-",
+            routes=dict(counts),
         )
         rows.append(row)
         if verbose:

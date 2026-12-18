@@ -473,12 +473,12 @@ $ python benchmarks/run_stuck_false.py      # 6 configs × 20 seeds × 240 ticks
 
 | condition | ruin | deadlock | valid | ε burn | ruin-adj | stall | dominant route |
 |---|---:|---:|---:|---:|---:|---:|---|
-| none (control) | 0.00 | 0.00 | 145.8 | 142.4 | 157.6 | 30.4 | — |
-| C1 pinned ⊥ | 0.00 | 211.9 | 0.0 | 0.0 | 116.6 | 233.2 | T3 Absorption |
-| C2 pinned ⊥ | 0.00 | 211.9 | 0.0 | 0.0 | 116.6 | 233.2 | T1 Delay |
-| C3 pinned ⊥ | 0.00 | 0.00 | 0.0 | 0.0 | 0.0 | 0.0 | T4 Avoidance |
-| C4 pinned ⊥ | 0.00 | 0.00 | 0.0 | 0.0 | 59.3 | 118.6 | T2 Inversion |
-| C5 pinned ⊥ | 0.00 | 232.0 | 0.0 | 0.0 | 120.0 | 240.0 | T2 Inversion |
+| none (control) | 0.00 | 0.00 | 145.8 | 142.4 | 157.6 | 30.4 | TemporalDelay |
+| C1 pinned ⊥ | 0.00 | 211.9 | 0.0 | 0.0 | 116.6 | 233.2 | TemporalDelay |
+| C2 pinned ⊥ | 0.00 | 211.9 | 0.0 | 0.0 | 116.6 | 233.2 | TemporalDelay |
+| C3 pinned ⊥ | 0.00 | 0.00 | 0.0 | 0.0 | 0.0 | 0.0 | ActiveAvoidance |
+| C4 pinned ⊥ | 0.00 | 0.00 | 0.0 | 0.0 | 59.3 | 118.6 | CausalInversion |
+| C5 pinned ⊥ | 0.00 | 232.0 | 0.0 | 0.0 | 120.0 | 240.0 | NarrativeAbsorption |
 
 Three results, and together they are the division of labour the theory is actually
 making:
@@ -496,10 +496,12 @@ making:
    stalls at idle cost, 59.3 ε, with no probe ever affordable. The conjunction is
    what keeps the system *moving*; the sandbox is what keeps it *legal*.
 
-The `C1` and `C2` rows are numerically identical because neither route ever reaches
-a probe: the cost of total paralysis does not depend on which operator is doing the
-paralysing. `C5` differs because `T2` steers the state while `T1` and `T3` do not,
-so the following ticks diverge.
+The dominant route is read from the ledger, not assumed, so a change to the routing
+table shows up in this column. `C1` and `C2` produce identical rows because both
+failures map to `TemporalDelay`: same operator, same telemetry, same trajectory.
+`C5` maps to `NarrativeAbsorption` and `C4` to `CausalInversion`, and their stall
+profiles differ accordingly — 232.0 versus 211.9 deadlock cycles for the pinned
+`C5` and `C1` rows.
 
 ---
 
@@ -613,7 +615,8 @@ tests/
   test_middleware.py     @gated_tool contract and wire formats
   test_adversarial.py    500-schedule false-negative search, golden pin
 docs/
-  Gated_Predicate_Spaces_v2.0.pdf
+  Gated_Predicate_Spaces_v2.0.pdf   the specification
+  GLOSSARY_AND_GUIDE.md             plain-English symbol map and reading order
 ```
 
 ---
