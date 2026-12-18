@@ -78,6 +78,10 @@ class GateConfig(BaseModel):
         default=None,
         description="subset of C1..C5 to enforce; None enforces all five (ablation hook)",
     )
+    forced_false: frozenset[str] = Field(
+        default_factory=frozenset,
+        description="conditions pinned permanently false (sensitivity hook)",
+    )
 
     def enabled(self, name: str) -> bool:
         """True iff ``name`` participates in the conjunction.
@@ -203,6 +207,24 @@ class DeductiveRoutingGate:
             if self._config.enabled(name)
         ]
         verdict = solver.check(*[literal for _, literal in active])
+
+        # A pinned condition makes the conjunction false whatever the other terms
+        # say. The remaining conditions are still evaluated, so the router gets a
+        # usable diagnosis instead of a single opaque failure.
+        pinned = self._config.forced_false & set(CONDITION_NAMES)
+        if pinned:
+            conditions = {
+                name: (not self._config.enabled(name)) or solver.check(literal) == z3.sat
+                for name, literal in zip(CONDITION_NAMES, literals)
+            }
+            for name in pinned:
+                conditions[name] = False
+            return GateResult(
+                sat=False,
+                conditions=conditions,
+                unsat_core=tuple(sorted(pinned)),
+                epsilon=snapshot.epsilon,
+            )
 
         if verdict == z3.sat:
             return GateResult(

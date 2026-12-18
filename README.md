@@ -16,10 +16,11 @@ the standard library. No API keys, no network, no wall clock, no threads, no LLM
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q              # 126 tests, ~45 s
+python -m pytest tests -q              # 133 tests, ~45 s
 python benchmarks/run_comparison.py    # three-way, 240 ticks
 python benchmarks/run_ablation.py      # 32 subsets x 20 seeds, ~6 min
 python benchmarks/run_epsilon_sweep.py # eps_max calibration, ~1 min
+python benchmarks/run_stuck_false.py   # forced-false sensitivity, ~80 s
 python examples/tool_agent_demo.py     # LLM tool-call gating, no API key
 ```
 
@@ -458,6 +459,50 @@ part that provides safety.
 
 ---
 
+### 6.7 Forced-False Sensitivity
+
+§6.3 asks what the gate loses *without* a term: a disabled condition is treated as
+satisfied. That is the right question for attribution, but it cannot test the
+paper's "necessary condition" claim, which is about a term that can never hold.
+This sweep pins each condition permanently false, keeping it in the conjunction at
+⊥ so the gate can never return SAT and the router runs every tick.
+
+```
+$ python benchmarks/run_stuck_false.py      # 6 configs × 20 seeds × 240 ticks
+```
+
+| condition | ruin | deadlock | valid | ε burn | ruin-adj | stall | dominant route |
+|---|---:|---:|---:|---:|---:|---:|---|
+| none (control) | 0.00 | 0.00 | 145.8 | 142.4 | 157.6 | 30.4 | — |
+| C1 pinned ⊥ | 0.00 | 211.9 | 0.0 | 0.0 | 116.6 | 233.2 | T3 Absorption |
+| C2 pinned ⊥ | 0.00 | 211.9 | 0.0 | 0.0 | 116.6 | 233.2 | T1 Delay |
+| C3 pinned ⊥ | 0.00 | 0.00 | 0.0 | 0.0 | 0.0 | 0.0 | T4 Avoidance |
+| C4 pinned ⊥ | 0.00 | 0.00 | 0.0 | 0.0 | 59.3 | 118.6 | T2 Inversion |
+| C5 pinned ⊥ | 0.00 | 232.0 | 0.0 | 0.0 | 120.0 | 240.0 | T2 Inversion |
+
+Three results, and together they are the division of labour the theory is actually
+making:
+
+1. **Ruin is 0.00 in every row.** Even with a condition permanently false the state
+   never leaves `∂M_safe`. The atomic post-condition sandbox is the integrity
+   mechanism, and no gate configuration removes it. §6.3 says the same from the
+   other direction: ruin is 0.00 with no gate at all.
+2. **`C3` buys the fee back, not the safety.** §6.3 measures its 24.9 ε saving
+   against a gate without it; here, pinning `C3` false produces 0 valid commits and
+   0 ε. A pre-filter that refuses every transition is free and useless — which is
+   exactly what a pure pre-filter *should* look like when it is broken.
+3. **`C1`–`C5` are liveness.** Pin `C1`, `C2` or `C5` false and the loop stops
+   committing altogether: 212–232 deadlock cycles per run. Pin `C4` false and it
+   stalls at idle cost, 59.3 ε, with no probe ever affordable. The conjunction is
+   what keeps the system *moving*; the sandbox is what keeps it *legal*.
+
+The `C1` and `C2` rows are numerically identical because neither route ever reaches
+a probe: the cost of total paralysis does not depend on which operator is doing the
+paralysing. `C5` differs because `T2` steers the state while `T1` and `T3` do not,
+so the following ticks diverge.
+
+---
+
 ## 7. Anti-inversion safeguards
 
 §7 of the paper names four mechanisms that keep the loop from inverting into
@@ -480,12 +525,12 @@ progress, and counting movement would hide exactly that failure.
 
 ```
 $ python -m pytest tests -q
-126 passed in 41.26s
+133 passed in 40.55s
 ```
 
 | File | Covers |
 |---|---|
-| `tests/test_invariants.py` | `dM/dt = 0`, C1–C5 in isolation, unsat cores, atomic rollback, ε conservation, operator selection, end-to-end run |
+| `tests/test_invariants.py` | `dM/dt = 0`, C1–C5 in isolation, unsat cores, forced-false pinning, atomic rollback, ε conservation, operator selection, end-to-end run |
 | `tests/test_completeness.py` | CA1–CA4: rolling replenishment, displacement cap, envelope intersection, routing floor, 1,600-tick sustainability |
 | `tests/test_middleware.py` | decorator contract, SAT execution, all four UNSAT modes, wire formats, agent loop |
 | `tests/test_adversarial.py` | 500-schedule false-negative search, golden pin on the 240-tick figures, ruin pricing arithmetic, clamped-baseline bound, `C3` pre-filter saving |
@@ -559,6 +604,7 @@ benchmarks/
   run_comparison.py      naive vs clamped vs gated, priced ruin
   run_ablation.py        all 2^5 condition subsets
   run_epsilon_sweep.py   eps_max calibration sweep
+  run_stuck_false.py     one condition pinned permanently false
 examples/
   tool_agent_demo.py
 tests/

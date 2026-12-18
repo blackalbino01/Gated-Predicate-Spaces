@@ -197,6 +197,32 @@ def test_gate_reports_every_failed_condition(gate: DeductiveRoutingGate) -> None
     assert set(result.unsat_core) <= set(result.failed)
 
 
+@pytest.mark.parametrize("condition", CONDITION_NAMES)
+def test_forced_false_pins_a_condition(
+    invariants: AtemporalInvariantLayer, condition: str
+) -> None:
+    """A pinned condition makes the conjunction UNSAT on evidence that would pass.
+
+    This is the sensitivity hook behind ``benchmarks/run_stuck_false.py``: unlike a
+    disabled condition (treated as satisfied), a pinned one can never hold, so the
+    gate must report it failed even when every literal in the snapshot is legal.
+    """
+    gate = build_gate(invariants, forced_false=(condition,))
+    result = gate.evaluate(_snapshot())
+
+    assert not result.sat
+    assert condition in result.failed
+    assert result.conditions[condition] is False
+    assert condition in result.unsat_core
+    # The other conditions are still evaluated, so the router gets a diagnosis.
+    assert set(result.failed) == {condition}
+
+
+def test_forced_false_defaults_to_no_pinning(gate: DeductiveRoutingGate) -> None:
+    assert gate.config.forced_false == frozenset()
+    assert gate.evaluate(_snapshot()).sat
+
+
 def test_gate_enforces_the_rolling_epsilon_budget(gate: DeductiveRoutingGate) -> None:
     """CA1: the window budget blocks a probe that would overdraw the allowance."""
     config = gate.config

@@ -70,12 +70,15 @@ def build_gate(
     eps_window: int = EPS_WINDOW,
     eps_window_budget: float = EPS_WINDOW_BUDGET,
     enabled: Iterable[str] | None = None,
+    forced_false: Iterable[str] | None = None,
 ) -> DeductiveRoutingGate:
     """Gate with CA1 rolling replenishment: sustainable, not lifetime-capped.
 
     ``enabled`` restricts the conjunction to a subset of ``C1..C5``; it exists so
     the ablation harness can measure what each condition contributes, and is
-    ``None`` (all five) everywhere else.
+    ``None`` (all five) everywhere else. ``forced_false`` pins conditions to
+    permanent failure, the complementary sensitivity question: not what the gate
+    loses without a term, but what happens when a term can never hold.
     """
     return DeductiveRoutingGate(
         layer,
@@ -85,6 +88,7 @@ def build_gate(
             eps_window=eps_window,
             eps_window_budget=eps_window_budget,
             enabled_conditions=None if enabled is None else frozenset(enabled),
+            forced_false=frozenset(forced_false or ()),
         ),
     )
 
