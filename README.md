@@ -42,6 +42,9 @@ repository, and the benchmark figures are re-derived from that code on every pus
   subjects.
 
 §10 of the paper states this in full, together with what would falsify the account.
+`docs/STRUCTURE.md` states the schema reading: what the framework takes as parameters,
+why exactly five conditions are exhaustive, and why the routing ladder has the order it
+has.
 
 Offline by construction: **Python 3.11+, `z3-solver`, `pydantic`, `pytest`** and
 the standard library. No API keys, no network, no wall clock, no threads, no LLM.
@@ -652,6 +655,7 @@ tests/
 docs/
   Gated_Predicate_Spaces_v2.0.pdf   the specification, built from src/
   src/Gated_Predicate_Spaces_v2.0.tex   the paper's source; rebuild with pdflatex
+  STRUCTURE.md                      what is domain-agnostic, and why
   GLOSSARY_AND_GUIDE.md             plain-English symbol map and reading order
 ```
 

@@ -126,6 +126,14 @@ deterministic feedforward routing.
 
 \section{Two-Layer State-Space Architecture \& Boundedness Axiom}
 
+The framework is a schema rather than a description of any particular system. It takes as
+parameters a state space $S$, a proposal relation $T$, a family of invariants
+$\mathcal{M}$ that the system will not rewrite, a cost functional $\varepsilon$ and a
+budget $\varepsilon_{\max}$, and constrains how they must relate. It supplies none of
+them, and in particular makes no claim about what a state vector is: applying the
+framework to a domain means naming the five, after which it states what must hold. This
+is the sense in which the framework is domain-agnostic---by form, not by coverage.
+
 We formalize biological cognition, economic provision, and deductive reasoning engines as
 a two-layer state-space system defined over four many-sorted logic domains
 ($\Sigma = \{\mathcal{G}, \mathcal{V}, \mathcal{M}, \mathcal{P}\}$):
@@ -547,8 +555,10 @@ the correspondence argument of \S3--\S6, which is an argument, not a measurement
 
 \textbf{Domain independence is shown by construction, not by sampling.} Cognition and
 flash loans are one formal object instantiated twice. That demonstrates the object admits
-more than one reading; it does not establish that every domain admits one, and no claim
-of universality is made.
+more than one reading; it does not establish that every domain admits one. What is
+domain-agnostic is the schema of \S2---it quantifies over models rather than assuming
+one---and a new domain is tested by naming its five parameters and checking the
+conditions, not by re-deriving the architecture.
 
 \textbf{The baselines are internal.} Both controls were built for this paper. There is no
 comparison against an external planner, a search-based agent, or human subjects, so the
