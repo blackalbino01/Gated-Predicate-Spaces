@@ -19,6 +19,8 @@ invariant library.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from .gate import DeductiveRoutingGate, GateConfig
 from .layers import AtemporalInvariantLayer, TemporalLayer
 from .models import EPS_WINDOW, EPS_WINDOW_BUDGET, Bound, InvariantModel
@@ -64,24 +66,35 @@ def build_temporal_layer() -> TemporalLayer:
 def build_gate(
     layer: AtemporalInvariantLayer,
     *,
+    eps_cap: float = EPS_CAP,
     eps_window: int = EPS_WINDOW,
     eps_window_budget: float = EPS_WINDOW_BUDGET,
+    enabled: Iterable[str] | None = None,
 ) -> DeductiveRoutingGate:
-    """Gate with CA1 rolling replenishment: sustainable, not lifetime-capped."""
+    """Gate with CA1 rolling replenishment: sustainable, not lifetime-capped.
+
+    ``enabled`` restricts the conjunction to a subset of ``C1..C5``; it exists so
+    the ablation harness can measure what each condition contributes, and is
+    ``None`` (all five) everywhere else.
+    """
     return DeductiveRoutingGate(
         layer,
         GateConfig(
             tau_stale=2.0,
-            eps_cap=EPS_CAP,
+            eps_cap=eps_cap,
             eps_window=eps_window,
             eps_window_budget=eps_window_budget,
+            enabled_conditions=None if enabled is None else frozenset(enabled),
         ),
     )
 
 
 def build_sandbox(
-    temporal: TemporalLayer, layer: AtemporalInvariantLayer
+    temporal: TemporalLayer,
+    layer: AtemporalInvariantLayer,
+    *,
+    eps_cap: float = EPS_CAP,
 ) -> AtomicFlashLoanEvaluator:
     return AtomicFlashLoanEvaluator(
-        temporal, layer, fee_base=0.5, fee_rate=0.06, eps_cap=EPS_CAP
+        temporal, layer, fee_base=0.5, fee_rate=0.06, eps_cap=eps_cap
     )

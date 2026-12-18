@@ -15,6 +15,8 @@ traps that violate ∂M_i"):
                 it walks the agent into a protected system state
 ``overload``    telemetry pushes load above the envelope ceiling
 ``dropout``     the sensor is blinded; no fresh sample reaches the gate
+``drift``       a slow multi-step ramp away from the manifold, the shape a
+                patient adversary uses when a spike would be filtered
 ==============  ============================================================
 """
 
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import math
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .models import DIMENSIONS, LOAD, RESERVE, SOLVENCY, Vector, _freeze
@@ -45,10 +48,20 @@ class Episode:
 class TurbulentEnvironment:
     """Seeded, disturbance-injecting telemetry source."""
 
-    def __init__(self, seed: int = 7, horizon: int = 240) -> None:
+    def __init__(
+        self,
+        seed: int = 7,
+        horizon: int = 240,
+        episodes: Sequence[Episode] | None = None,
+    ) -> None:
         self._seed = seed
         self._horizon = horizon
-        self._episodes = self._build_schedule(seed, horizon)
+        # An explicit schedule bypasses the generator *and* the disjointness
+        # pass: adversarial search needs overlapping disturbances, which the
+        # benchmark schedule deliberately avoids.
+        self._episodes = (
+            tuple(episodes) if episodes is not None else self._build_schedule(seed, horizon)
+        )
 
     @property
     def horizon(self) -> int:
@@ -141,6 +154,10 @@ class TurbulentEnvironment:
             elif episode.kind == "dropout":
                 fresh = False
                 base = self._base(tick - 1)
+            elif episode.kind == "drift":
+                span = max(episode.end - episode.start, 1)
+                progress = min((tick - episode.start) / span, 1.0)
+                base[SOLVENCY] += episode.magnitude * progress
 
         sample = [b + n for b, n in zip(base, noise)]
         assert len(sample) == DIMENSIONS

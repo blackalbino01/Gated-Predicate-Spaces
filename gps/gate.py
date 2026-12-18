@@ -65,6 +65,19 @@ class GateConfig(BaseModel):
     )
     v_sys_floor: float = Field(default=V_SYS_MIN, gt=0.0, description="CA4 minimum routing velocity")
     require_positive_cost: bool = Field(default=True, description="ε > 0 strictly (C4)")
+    enabled_conditions: frozenset[str] | None = Field(
+        default=None,
+        description="subset of C1..C5 to enforce; None enforces all five (ablation hook)",
+    )
+
+    def enabled(self, name: str) -> bool:
+        """True iff ``name`` participates in the conjunction.
+
+        A disabled condition is treated as satisfied rather than as failed: the
+        ablation asks what the gate loses without a condition, not what happens
+        when that condition is permanently false.
+        """
+        return self.enabled_conditions is None or name in self.enabled_conditions
 
 
 class DeductiveRoutingGate:
@@ -168,7 +181,12 @@ class DeductiveRoutingGate:
         solver = z3.Solver()
         solver.set("timeout", 5_000)
         literals = self._encode(snapshot, solver)
-        verdict = solver.check(*literals)
+        active = [
+            (name, literal)
+            for name, literal in zip(CONDITION_NAMES, literals)
+            if self._config.enabled(name)
+        ]
+        verdict = solver.check(*[literal for _, literal in active])
 
         if verdict == z3.sat:
             return GateResult(
@@ -180,7 +198,9 @@ class DeductiveRoutingGate:
         if verdict == z3.unknown:
             return GateResult(
                 sat=False,
-                conditions={name: False for name in CONDITION_NAMES},
+                conditions={
+                    name: not self._config.enabled(name) for name in CONDITION_NAMES
+                },
                 epsilon=snapshot.epsilon,
                 unknown=True,
             )
@@ -192,7 +212,7 @@ class DeductiveRoutingGate:
         # human-readable "why".
         core = tuple(sorted(str(b) for b in solver.unsat_core()))
         conditions = {
-            name: solver.check(literal) == z3.sat
+            name: (not self._config.enabled(name)) or solver.check(literal) == z3.sat
             for name, literal in zip(CONDITION_NAMES, literals)
         }
         return GateResult(

@@ -1,11 +1,11 @@
-"""The two control loops compared by the benchmark.
+"""The three control loops compared by the benchmark.
 
 :class:`GatedAgent` is the full GPS loop of the whitepaper::
 
     observe -> P(x) --SAT--> sandbox.probe -> atomic commit
                      --UNSAT-> T_k steering -> (bounded) retry
 
-:class:`BaselineAgent` is the charitable control: a classical blocking
+:class:`NaiveBaselineAgent` is the first control: a classical blocking
 ``IF-TRUE`` gate with no atomic evaluation boundary. It validates the *candidate
 state against the outer envelope only*, then writes it directly to the live
 state. It has no freshness check (``C1``), no velocity check (``C2``), no
@@ -13,8 +13,16 @@ protected-state check, no bounded cost check (``C4``), no speculative probe
 permission (``C5``) and no UNSAT routing at all — when the envelope check fails
 it enters ``WHILE P(x) == False: WAIT`` with no watchdog.
 
-The baseline is intentionally *not* a strawman: it never writes a state outside
-``M1``. Everything it gets wrong follows from the conditions it does not model.
+:class:`ClampedBaselineAgent` is the *matched-capability* control, and the one
+that makes the comparison honest. It knows the outer envelope ``M1``, it clamps
+every step into it, and it enforces a fixed per-step budget — so it never leaves
+``M1`` and never overruns a cost ceiling. What it lacks is exactly the three
+things the gated loop adds: the ``M2`` protected-state intersection, the
+five-condition pre-check, and ``T_k`` feedforward routing. If the gate earns its
+complexity, it has to beat *this*, not just the blocking baseline.
+
+Neither baseline is a strawman: both never write a state outside ``M1``.
+Everything they get wrong follows from what they do not model.
 """
 
 from __future__ import annotations
@@ -25,6 +33,7 @@ from collections.abc import Sequence
 from .gate import CONDITION_NAMES, DeductiveRoutingGate, GateSnapshot
 from .layers import AtemporalInvariantLayer, TemporalLayer
 from .models import (
+    RUIN_PENALTY,
     CycleRecord,
     GroundState,
     LedgerSummary,
@@ -264,10 +273,10 @@ class GatedAgent:
         )
 
 
-class BaselineAgent:
+class NaiveBaselineAgent:
     """Blocking ``IF-TRUE`` gate: no sandbox, no routing, no watchdog."""
 
-    name = "Baseline Un-Gated Agent"
+    name = "Naive Baseline (blocking)"
 
     def __init__(
         self,
@@ -346,11 +355,125 @@ class BaselineAgent:
         )
 
 
+class ClampedBaselineAgent:
+    """Matched-capability control: envelope clamp + fixed budget, no gate.
+
+    This is the comparison that matters. The agent knows ``M1``, projects every
+    step into it, and never spends more than ``per_step_budget`` ε on a probe —
+    the same information and the same cost ceiling the gated loop has. It simply
+    has no ``M2`` protected-state intersection, no five-condition conjunction,
+    and no feedforward routing.
+
+    Whatever the gated loop achieves beyond this agent is attributable to those
+    three mechanisms and nothing else.
+    """
+
+    name = "Clamped-Budget Baseline"
+
+    def __init__(
+        self,
+        temporal: TemporalLayer,
+        invariants: AtemporalInvariantLayer,
+        gain: float = 0.45,
+        deadband: float = 6.0,
+        per_step_budget: float = 12.0,
+        fee_base: float = 0.5,
+        fee_rate: float = 0.06,
+        productive_tolerance: float = 25.0,
+    ) -> None:
+        self.temporal = temporal
+        self.invariants = invariants
+        self._gain = gain
+        self._deadband = deadband
+        self._per_step_budget = per_step_budget
+        self._fee_base = fee_base
+        self._fee_rate = fee_rate
+        self._productive_tolerance = productive_tolerance
+        # M1 only: the protected sub-box of M2 is not modelled here at all.
+        self._envelope = invariants.models[0]
+
+    def _fee(self, delta: Sequence[float]) -> float:
+        return self._fee_base + self._fee_rate * math.dist(tuple(delta), tuple(0.0 for _ in delta))
+
+    def _fit_budget(self, delta: Vector) -> Vector:
+        """Fixed per-step budget: shrink the step until it fits, never block."""
+        norm = math.dist(delta, tuple(0.0 for _ in delta))
+        fee = self._fee_base + self._fee_rate * norm
+        if fee <= self._per_step_budget or norm == 0.0:
+            return delta
+        headroom = max(self._per_step_budget - self._fee_base, 0.0)
+        scale = headroom / (self._fee_rate * norm)
+        return tuple(d * scale for d in delta)
+
+    def step(self, telemetry: Sequence[float], fresh: bool, tick: int) -> CycleRecord:
+        self.temporal.observe(telemetry, tick, coupled=fresh)
+        self.temporal.record_routing_ops(1)
+
+        current = self.temporal.x
+        v_env = self.temporal.v_env
+        v_sys = self.temporal.v_sys
+        delta = pursuit_delta(current.vector, telemetry, self._gain, self._deadband)
+
+        if not any(delta):
+            return CycleRecord(
+                tick=tick,
+                v_env=v_env,
+                v_sys=v_sys,
+                proposed_delta=delta,
+                epsilon=0.0,
+                sat=True,
+                committed=False,
+                note="idle: within deadband",
+            )
+
+        delta = self._fit_budget(delta)
+        candidate = current.moved(delta)
+        vector = self._envelope.clamp(candidate.vector)
+        if vector == current.vector:
+            return CycleRecord(
+                tick=tick,
+                v_env=v_env,
+                v_sys=v_sys,
+                proposed_delta=delta,
+                epsilon=0.0,
+                sat=True,
+                committed=False,
+                note="idle: clamp produced no movement",
+            )
+
+        state = GroundState(vector=vector, tick=tick, coupled=fresh)
+        self.temporal.commit(state)
+        fee = self._fee(delta)
+        violations = self.invariants.violations(vector)
+        return CycleRecord(
+            tick=tick,
+            v_env=v_env,
+            v_sys=v_sys,
+            proposed_delta=delta,
+            epsilon=fee,
+            sat=True,
+            committed=True,
+            productive=state.is_close(telemetry, self._productive_tolerance),
+            violation="; ".join(violations) if violations else None,
+            note="clamped commit into M1" if not violations else "clamped commit INTO PROTECTED STATE",
+        )
+
+
+#: Backwards-compatible name for the blocking baseline.
+BaselineAgent = NaiveBaselineAgent
+
+
 class RunLedger:
     """Accumulates :class:`CycleRecord` instances into a :class:`LedgerSummary`."""
 
-    def __init__(self, agent: str, idle_cost: float = DEFAULT_IDLE_COST, watchdog_limit: int = WATCHDOG_LIMIT) -> None:
-        self._summary = LedgerSummary(agent=agent)
+    def __init__(
+        self,
+        agent: str,
+        idle_cost: float = DEFAULT_IDLE_COST,
+        watchdog_limit: int = WATCHDOG_LIMIT,
+        ruin_penalty: float = RUIN_PENALTY,
+    ) -> None:
+        self._summary = LedgerSummary(agent=agent, ruin_penalty=ruin_penalty)
         self._idle_cost = idle_cost
         self._watchdog_limit = watchdog_limit
         self._stall_run = 0
@@ -395,6 +518,7 @@ class RunLedger:
 
         s.final_state = final_state
         s.valid_final_state = valid_final_state
+        s.survival_ticks = s.ticks
 
     def routing_histogram(self) -> dict[str, int]:
         return {mode.value: self._summary.routing_counts.get(mode.value, 0) for mode in RoutingMode}

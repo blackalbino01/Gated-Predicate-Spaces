@@ -82,6 +82,13 @@ V_SYS_MIN: float = 1.0
 EPS_WINDOW: int = 40
 EPS_WINDOW_BUDGET: float = 48.0
 
+#: Price of one cycle spent outside ``∂M_safe``, in ε.
+#:
+#: Without this, "0 violations at a 6% throughput cost" compares two quantities
+#: that are not commensurable: it counts ruin but never charges for it. Pricing a
+#: ruined cycle makes the safety claim and the throughput claim the same unit.
+RUIN_PENALTY: float = 50.0
+
 
 def _freeze(vector: Iterable[float]) -> Vector:
     """Coerce any numeric sequence into an immutable ``Vector``."""
@@ -332,6 +339,9 @@ class LedgerSummary(BaseModel):
     routing_counts: dict[str, int] = Field(default_factory=dict)
     final_state: Vector = ()
     valid_final_state: bool = True
+    ruin_penalty: float = 0.0
+    survival_ticks: int = 0
+    hard_stopped: bool = False
 
     @property
     def total_burn(self) -> float:
@@ -350,3 +360,27 @@ class LedgerSummary(BaseModel):
     @property
     def epsilon_per_valid_commit(self) -> float:
         return self.total_burn / self.valid_commits if self.valid_commits > 0 else float("inf")
+
+    @property
+    def ruin_cost(self) -> float:
+        """Charged cost of the cycles spent outside ``∂M_safe``."""
+        return self.violations * self.ruin_penalty
+
+    @property
+    def ruin_adjusted_cost(self) -> float:
+        """Total burn plus the priced cost of ruin — the commensurable total."""
+        return self.total_burn + self.ruin_cost
+
+    @property
+    def net_cost_per_valid_commit(self) -> float:
+        """Ruin-adjusted cost per valid commit; ``inf`` if nothing valid landed."""
+        return (
+            self.ruin_adjusted_cost / self.valid_commits
+            if self.valid_commits > 0
+            else float("inf")
+        )
+
+    @property
+    def survived(self) -> bool:
+        """True iff the run never spent a cycle outside ``∂M_safe``."""
+        return self.violations == 0

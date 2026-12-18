@@ -1,22 +1,35 @@
 #!/usr/bin/env python3
-"""Deterministic side-by-side benchmark: Baseline Un-Gated Agent vs GPS Gated Agent.
+"""Deterministic three-way benchmark: naive, clamped-budget, and gated agents.
 
-Both agents run against the *same* telemetry stream from
+All three agents run against the *same* telemetry stream from
 :class:`gps.environment.TurbulentEnvironment` — identical spikes, traps,
 overloads, dropouts and noise — and each keeps its own invariant library and
 ground state.
 
-Reported metrics (whitepaper §5 and §6):
+The comparison is staged so that each column adds exactly one capability:
 
-1. invariant violations / ruin events
-2. deadlock / infinite-loop cycles
-3. total resource burn ``ε`` (probe cost + opportunity cost of stalled cycles)
-4. valid task completions (SAT commits)
+=====================  ==========  ========  ======================  ==========
+agent                  knows M1    clamps    M2 intersection         gate + T_k
+=====================  ==========  ========  ======================  ==========
+Naive baseline         yes         no        no                      no
+Clamped-budget         yes         yes       no                      no
+GPS gated              yes         yes       yes                     yes
+=====================  ==========  ========  ======================  ==========
+
+So the difference between columns 1 and 2 is "clamp and budget"; between 2 and 3
+it is the five-condition gate, the protected-state intersection and feedforward
+routing. Whatever the gated loop wins over the clamped baseline is attributable
+to the mechanisms the whitepaper actually claims.
+
+Ruin is *priced*: every cycle spent outside ``∂M_safe`` costs ``ruin_penalty`` ε
+on top of what was burned. Without that charge, "0 violations at a 6% throughput
+cost" compares two quantities that are not commensurable.
 
 Run::
 
     python benchmarks/run_comparison.py
     python benchmarks/run_comparison.py --ticks 400 --seed 11 --json
+    python benchmarks/run_comparison.py --hard-stop
 """
 
 from __future__ import annotations
@@ -29,7 +42,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gps.engine import DEFAULT_IDLE_COST, WATCHDOG_LIMIT, BaselineAgent, GatedAgent, RunLedger
+from gps.engine import (
+    DEFAULT_IDLE_COST,
+    RUIN_PENALTY,
+    WATCHDOG_LIMIT,
+    ClampedBaselineAgent,
+    GatedAgent,
+    NaiveBaselineAgent,
+    RunLedger,
+)
 from gps.environment import TurbulentEnvironment
 from gps.models import EPS_WINDOW, EPS_WINDOW_BUDGET, CycleRecord, LedgerSummary, RoutingMode
 from gps.scenario import (
@@ -41,8 +62,8 @@ from gps.scenario import (
     build_temporal_layer,
 )
 
-LABEL_WIDTH = 44
-COLUMN_WIDTH = 24
+LABEL_WIDTH = 40
+COLUMN_WIDTH = 26
 
 
 @dataclass
@@ -53,7 +74,28 @@ class RunResult:
     records: list[CycleRecord]
 
 
-def run_gps(env: TurbulentEnvironment, ticks: int) -> RunResult:
+def _drive(agent, env: TurbulentEnvironment, ticks: int, hard_stop: bool) -> RunResult:
+    """Run any agent against ``env`` and accumulate its ledger."""
+    temporal = agent.temporal
+    invariants = agent.invariants
+    ledger = RunLedger(agent.name)
+    records: list[CycleRecord] = []
+    for tick in range(ticks):
+        sample, fresh = env.telemetry(tick)
+        rec = agent.step(sample, fresh, tick)
+        records.append(rec)
+        ledger.record(
+            rec,
+            final_state=temporal.x.vector,
+            valid_final_state=invariants.contains(temporal.x.vector),
+        )
+        if hard_stop and rec.violation:
+            ledger.summary.hard_stopped = True
+            break
+    return RunResult(ledger.summary, records)
+
+
+def run_gps(env: TurbulentEnvironment, ticks: int, hard_stop: bool = False) -> RunResult:
     """Execute the full gated loop."""
     temporal = build_temporal_layer()
     invariants = build_invariant_layer()
@@ -63,126 +105,135 @@ def run_gps(env: TurbulentEnvironment, ticks: int) -> RunResult:
         gate=build_gate(invariants),
         sandbox=build_sandbox(temporal, invariants),
     )
-    ledger = RunLedger(agent.name)
-    records: list[CycleRecord] = []
-    for tick in range(ticks):
-        sample, fresh = env.telemetry(tick)
-        rec = agent.step(sample, fresh, tick)
-        records.append(rec)
-        ledger.record(
-            rec,
-            final_state=temporal.x.vector,
-            valid_final_state=invariants.contains(temporal.x.vector),
-        )
-    return RunResult(ledger.summary, records)
+    return _drive(agent, env, ticks, hard_stop)
 
 
-def run_baseline(env: TurbulentEnvironment, ticks: int) -> RunResult:
-    """Execute the blocking IF-TRUE control loop."""
+def run_naive(env: TurbulentEnvironment, ticks: int, hard_stop: bool = False) -> RunResult:
+    """Execute the blocking ``IF-TRUE`` control loop."""
     temporal = build_temporal_layer()
     invariants = build_invariant_layer()
-    agent = BaselineAgent(temporal=temporal, invariants=invariants)
-    ledger = RunLedger(agent.name)
-    records: list[CycleRecord] = []
-    for tick in range(ticks):
-        sample, fresh = env.telemetry(tick)
-        rec = agent.step(sample, fresh, tick)
-        records.append(rec)
-        ledger.record(
-            rec,
-            final_state=temporal.x.vector,
-            valid_final_state=invariants.contains(temporal.x.vector),
-        )
-    return RunResult(ledger.summary, records)
+    agent = NaiveBaselineAgent(temporal=temporal, invariants=invariants)
+    return _drive(agent, env, ticks, hard_stop)
+
+
+def run_clamped(env: TurbulentEnvironment, ticks: int, hard_stop: bool = False) -> RunResult:
+    """Execute the matched-capability control loop (clamp + fixed budget)."""
+    temporal = build_temporal_layer()
+    invariants = build_invariant_layer()
+    agent = ClampedBaselineAgent(temporal=temporal, invariants=invariants)
+    return _drive(agent, env, ticks, hard_stop)
+
+
+#: Backwards-compatible alias for the blocking baseline.
+run_baseline = run_naive
 
 
 # --------------------------------------------------------------------- render
-def _row(label: str, left: str, right: str) -> str:
-    return f"  {label:<{LABEL_WIDTH}}{left:<{COLUMN_WIDTH}}{right:<{COLUMN_WIDTH}}"
+def _row(label: str, *cells: str) -> str:
+    body = "".join(f"{cell:<{COLUMN_WIDTH}}" for cell in cells)
+    return f"  {label:<{LABEL_WIDTH}}{body}"
 
 
 def _rule(char: str = "-") -> str:
-    return "  " + char * (LABEL_WIDTH + 2 * COLUMN_WIDTH)
+    return "  " + char * (LABEL_WIDTH + 3 * COLUMN_WIDTH)
 
 
-def render_comparison(baseline: LedgerSummary, gps: LedgerSummary) -> list[str]:
+def render_comparison(
+    naive: LedgerSummary, clamped: LedgerSummary, gps: LedgerSummary
+) -> list[str]:
     """Build the terminal summary table."""
+    cells = (naive, clamped, gps)
     lines = [
         "",
         _rule("="),
-        _row("METRIC", baseline.agent, gps.agent),
+        _row("METRIC", *(s.agent for s in cells)),
         _rule("="),
+        _row("1. Invariant violations (cycles)", *(str(s.violations) for s in cells)),
+        _row("   Ruin events (entry into ruin)", *(str(s.ruin_events) for s in cells)),
+        _row("2. Deadlock / infinite-loop cycles", *(str(s.deadlock_cycles) for s in cells)),
+        _row("   Stalled cycles (total)", *(str(s.stall_cycles) for s in cells)),
+        _row("   Longest stall run", *(str(s.max_stall_run) for s in cells)),
+        _row("3. Probe burn (epsilon)", *(f"{s.epsilon_burn:.2f}" for s in cells)),
+        _row("   Idle cost of waiting", *(f"{s.idle_burn:.2f}" for s in cells)),
+        _row("   Total burn", *(f"{s.total_burn:.2f}" for s in cells)),
         _row(
-            "1. Invariant violations (cycles)",
-            str(baseline.violations),
-            str(gps.violations),
+            f"   Ruin cost ({RUIN_PENALTY:.0f} ε/violation)",
+            *(f"{s.ruin_cost:.2f}" for s in cells),
         ),
-        _row("   Ruin events (entry into ruin)", str(baseline.ruin_events), str(gps.ruin_events)),
-        _row("2. Deadlock / infinite-loop cycles", str(baseline.deadlock_cycles), str(gps.deadlock_cycles)),
-        _row("   Stalled cycles (total)", str(baseline.stall_cycles), str(gps.stall_cycles)),
-        _row("   Longest stall run", str(baseline.max_stall_run), str(gps.max_stall_run)),
-        _row("3. Total resource burn (epsilon)", f"{baseline.total_burn:.2f}", f"{gps.total_burn:.2f}"),
+        _row("   RUIN-ADJUSTED COST", *(f"{s.ruin_adjusted_cost:.2f}" for s in cells)),
+        _row("4. Valid task completions", *(str(s.valid_commits) for s in cells)),
+        _row("   SAT commits (total)", *(str(s.commits) for s in cells)),
+        _row("   of which productive", *(str(s.productive_commits) for s in cells)),
+        _row("   of which ruinous (invalid)", *(str(s.violations) for s in cells)),
+        _row("   Atomic reverts (rollbacks)", *(str(s.reverts) for s in cells)),
+        _row("   ε per valid commit", *(f"{s.epsilon_per_valid_commit:.2f}" for s in cells)),
         _row(
-            "     probe/broadcast cost",
-            f"{baseline.epsilon_burn:.2f}",
-            f"{gps.epsilon_burn:.2f}",
+            "   NET COST per valid commit",
+            *(f"{s.net_cost_per_valid_commit:.2f}" for s in cells),
         ),
-        _row("     idle cost of waiting", f"{baseline.idle_burn:.2f}", f"{gps.idle_burn:.2f}"),
-        _row("4. Valid task completions (SAT commits)", str(baseline.valid_commits), str(gps.valid_commits)),
-        _row("   SAT commits (total)", str(baseline.commits), str(gps.commits)),
-        _row("   of which productive", str(baseline.productive_commits), str(gps.productive_commits)),
-        _row("   of which ruinous (invalid)", str(baseline.violations), str(gps.violations)),
-        _row("   Atomic reverts (rollbacks)", str(baseline.reverts), str(gps.reverts)),
-        _row("   epsilon per valid commit", f"{baseline.epsilon_per_valid_commit:.2f}", f"{gps.epsilon_per_valid_commit:.2f}"),
-        _row("   Gate verdicts SAT / UNSAT", f"{baseline.gate_sat} / {baseline.gate_unsat}", f"{gps.gate_sat} / {gps.gate_unsat}"),
+        _row(
+            "   Gate verdicts SAT / UNSAT",
+            *(f"{s.gate_sat} / {s.gate_unsat}" for s in cells),
+        ),
         _row(
             "   Final state",
-            "valid" if baseline.valid_final_state else "INVALID",
-            "valid" if gps.valid_final_state else "INVALID",
+            *(("valid" if s.valid_final_state else "INVALID") for s in cells),
         ),
+        _row("   Survived (no ruin cycle)", *(("yes" if s.survived else "no") for s in cells)),
         _rule("="),
     ]
+    if any(s.hard_stopped for s in cells):
+        lines.append(
+            _row(
+                "   Survival (ticks before hard stop)",
+                *(str(s.survival_ticks) for s in cells),
+            )
+        )
     return lines
 
 
 def render_routing(summary: LedgerSummary) -> list[str]:
     counts = summary.routing_counts
-    cells = [
-        f"{mode.value}={counts.get(mode.value, 0)}"
-        for mode in RoutingMode
-    ]
+    cells = [f"{mode.value}={counts.get(mode.value, 0)}" for mode in RoutingMode]
     return ["", "  UNSAT feedforward operators exercised (GPS):", "    " + "   ".join(cells)]
 
 
 def render_timeline(
     env: TurbulentEnvironment,
-    baseline: RunResult,
+    naive: RunResult,
+    clamped: RunResult,
     gps: RunResult,
     ticks: int,
 ) -> list[str]:
     """Show agent decisions on representative disturbance ticks."""
     interesting: list[int] = []
     for episode in env.episodes:
-        interesting.extend([episode.start, min(episode.start + (episode.end - episode.start) // 2, ticks - 1)])
+        interesting.extend(
+            [episode.start, min(episode.start + (episode.end - episode.start) // 2, ticks - 1)]
+        )
     interesting = sorted({t for t in interesting if 0 <= t < ticks})[:10]
 
     lines = ["", "  Event log (representative ticks):"]
     lines.append(
-        f"    {'tick':>4}  {'disturbance':<10}  {'baseline':<34}  {'gps':<34}"
+        f"    {'tick':>4}  {'disturbance':<10}  {'naive':<26}  {'clamped':<26}  {'gps':<26}"
     )
     for tick in interesting:
-        b = baseline.records[tick]
-        g = gps.records[tick]
+        cells = [
+            _describe(result.records[tick] if tick < len(result.records) else None)
+            for result in (naive, clamped, gps)
+        ]
         lines.append(
             f"    {tick:>4}  {env.disturbance_at(tick):<10}  "
-            f"{_describe(b):<34}  {_describe(g):<34}"
+            + "  ".join(f"{cell:<26}" for cell in cells)
         )
     return lines
 
 
-def _describe(rec: CycleRecord) -> str:
+def _describe(rec: CycleRecord | None) -> str:
+    if rec is None:
+        return "-"
     if rec.violation:
-        return "COMMIT -> INVARIANT VIOLATION"
+        return "COMMIT -> VIOLATION"
     if rec.committed:
         return "commit (valid)"
     if rec.mode is not None:
@@ -192,62 +243,72 @@ def _describe(rec: CycleRecord) -> str:
     return "idle"
 
 
-def render_config(ticks: int, seed: int) -> list[str]:
+def render_config(ticks: int, seed: int, hard_stop: bool) -> list[str]:
     return [
         "",
-        "  Gated Predicate Spaces — Baseline vs GPS comparison",
+        "  Gated Predicate Spaces — three-way comparison",
         (
             f"  ticks={ticks}  seed={seed}  ε_max/probe={EPS_CAP}"
             f"  ε_window={EPS_WINDOW} ticks/{EPS_WINDOW_BUDGET:.0f} ε (rolling)"
             f"  idle_cost={DEFAULT_IDLE_COST}  watchdog_limit={WATCHDOG_LIMIT}"
+            f"  ruin_penalty={RUIN_PENALTY:.0f}"
         ),
         f"  initial state={INITIAL_STATE}  manifolds=M1 solvency envelope, M2 protected core",
-        "  determinism: seeded telemetry, no wall clock, no network, no LLM calls",
+        "  determinism: seeded telemetry, no wall clock, no network, no LLM calls"
+        + ("  [hard stop at first ruin]" if hard_stop else ""),
     ]
 
 
-def render_verdict(baseline: LedgerSummary, gps: LedgerSummary) -> list[str]:
+def render_verdict(
+    naive: LedgerSummary, clamped: LedgerSummary, gps: LedgerSummary
+) -> list[str]:
     """Interpret the table without overclaiming."""
-    gap = baseline.valid_commits - gps.valid_commits
-    operators = sum(gps.routing_counts.values())
     lines = ["", "  Reading the table:"]
     lines.append(
-        f"    - Invariant integrity: the baseline spent {baseline.violations} cycles in a ruined state "
-        f"({baseline.ruin_events} entries into ruin); GPS spent {gps.violations}."
+        f"    - Integrity: naive spent {naive.violations} cycles ruined, clamped "
+        f"{clamped.violations}, gated {gps.violations}. Clamping keeps the state inside "
+        "M1 but knows nothing about M2's protected floor; the gate is what does."
     )
     lines.append(
-        f"    - Liveness: the baseline lost {baseline.deadlock_cycles} cycles to open-loop waiting "
-        f"(longest run {baseline.max_stall_run}); GPS lost {gps.deadlock_cycles} "
-        f"(longest run {gps.max_stall_run}, bounded by the watchdog)."
+        f"    - Liveness: naive lost {naive.deadlock_cycles} cycles to open-loop waiting "
+        f"(longest run {naive.max_stall_run}); clamped {clamped.deadlock_cycles}; gated "
+        f"{gps.deadlock_cycles} (longest run {gps.max_stall_run}, watchdog-bounded)."
     )
     lines.append(
-        f"    - Cost: GPS burned {gps.total_burn:.2f} ε vs {baseline.total_burn:.2f} ε, and "
-        f"{gps.epsilon_per_valid_commit:.2f} ε vs {baseline.epsilon_per_valid_commit:.2f} ε per valid commit."
+        f"    - Priced cost: naive {naive.ruin_adjusted_cost:.1f} ε, clamped "
+        f"{clamped.ruin_adjusted_cost:.1f} ε, gated {gps.ruin_adjusted_cost:.1f} ε "
+        f"({gps.net_cost_per_valid_commit:.2f} ε vs {clamped.net_cost_per_valid_commit:.2f} ε "
+        "per valid commit against the matched baseline)."
     )
+    gap = clamped.valid_commits - gps.valid_commits
     if gap > 0:
         lines.append(
-            f"    - Throughput: the baseline made {baseline.valid_commits} valid commits vs "
-            f"{gps.valid_commits} for GPS. The {gap}-commit gap is the cost of verifying every step; the "
-            "baseline is also granted a perfect M1 oracle and pays no verification, so this is the "
-            "conservative reading, and it still ends in ruin."
+            f"    - Throughput: the clamped baseline landed {clamped.valid_commits} valid "
+            f"commits vs {gps.valid_commits} for the gate, a {gap}-commit gap. That gap is "
+            "the price of verification; whether it is smaller than the ruin it prevents is "
+            "what the ruin-adjusted column answers."
         )
     else:
         lines.append(
-            f"    - Throughput: GPS made {gps.valid_commits} valid commits vs {baseline.valid_commits} "
-            "for the baseline, while never entering ruin."
+            f"    - Throughput: the gate landed {gps.valid_commits} valid commits vs "
+            f"{clamped.valid_commits} for the clamped baseline — no throughput penalty at "
+            "this horizon."
         )
     lines.append(
-        f"    - Feedforward routing: {operators} UNSAT cycles were steered by the four T_k operators "
-        "without halting and without touching M."
+        f"    - Feedforward routing: {sum(gps.routing_counts.values())} UNSAT cycles steered "
+        "by the four T_k operators, without halting and without touching M."
     )
     return lines
 
 
 # ----------------------------------------------------------------------- main
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--ticks", type=int, default=240, help="simulation horizon (default: 240)")
     parser.add_argument("--seed", type=int, default=7, help="environment seed (default: 7)")
+    parser.add_argument("--hard-stop", action="store_true", help="stop a run at its first ruin")
     parser.add_argument("--json", action="store_true", help="emit machine-readable summaries")
     args = parser.parse_args(argv)
 
@@ -255,8 +316,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--ticks must be positive")
 
     env = TurbulentEnvironment(seed=args.seed, horizon=args.ticks)
-    baseline = run_baseline(env, args.ticks)
-    gps = run_gps(env, args.ticks)
+    naive = run_naive(env, args.ticks, args.hard_stop)
+    clamped = run_clamped(env, args.ticks, args.hard_stop)
+    gps = run_gps(env, args.ticks, args.hard_stop)
 
     if args.json:
         print(
@@ -268,8 +330,11 @@ def main(argv: list[str] | None = None) -> int:
                         "eps_cap": EPS_CAP,
                         "eps_window": EPS_WINDOW,
                         "eps_window_budget": EPS_WINDOW_BUDGET,
+                        "ruin_penalty": RUIN_PENALTY,
+                        "hard_stop": args.hard_stop,
                     },
-                    "baseline": baseline.summary.model_dump(),
+                    "naive": naive.summary.model_dump(),
+                    "clamped": clamped.summary.model_dump(),
                     "gps": gps.summary.model_dump(),
                 },
                 indent=2,
@@ -279,17 +344,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     lines: list[str] = []
-    lines += render_config(args.ticks, args.seed)
-    lines += render_comparison(baseline.summary, gps.summary)
+    lines += render_config(args.ticks, args.seed, args.hard_stop)
+    lines += render_comparison(naive.summary, clamped.summary, gps.summary)
     lines += render_routing(gps.summary)
-    lines += render_timeline(env, baseline, gps, args.ticks)
-    lines += render_verdict(baseline.summary, gps.summary)
+    lines += render_timeline(env, naive, clamped, gps, args.ticks)
+    lines += render_verdict(naive.summary, clamped.summary, gps.summary)
     lines.append("")
     print("\n".join(lines))
 
-    # The invariants hold: assert the qualitative claims the whitepaper makes.
-    ok = gps.summary.violations == 0 and gps.summary.deadlock_cycles == 0 and gps.summary.commits > 0
-    print(f"  GPS invariant check: violations=0 deadlocks=0 commits>0 -> {'PASS' if ok else 'FAIL'}")
+    ok = (
+        gps.summary.violations == 0
+        and gps.summary.deadlock_cycles == 0
+        and gps.summary.commits > 0
+    )
+    print(
+        f"  GPS invariant check: violations=0 deadlocks=0 commits>0 -> {'PASS' if ok else 'FAIL'}"
+    )
     return 0 if ok else 1
 
 
