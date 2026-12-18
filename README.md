@@ -297,28 +297,17 @@ longest stall run never exceeds 7, bounded by the watchdog and the `C5` lock.
 (At 60 ticks the baseline has not yet accumulated a deadlock run — its failure
 there is ruin, not stasis.)
 
-**Cost.** The gated agent burns less ε at every horizon, because it refuses
-unaffordable probes instead of broadcasting into the dark. The advantage is
-largest where the run is short and narrows as the horizon grows:
+**Cost.** The gated agent burns 9.6%–56% less ε across horizons (Table 6.2),
+because it refuses unaffordable probes instead of broadcasting into the dark.
+The gap narrows as the horizon grows: the baseline's ruined cycles are a roughly
+fixed cost per run, so the longer the run, the more its wasted spend amortises.
+At 240 ticks the same effect shows per commit — 1.28 ε against 1.97 (§6.1).
 
-| ticks | ε per valid commit (gated) | (un-gated) | gap |
-|---:|---:|---:|---:|
-| 60 | 2.41 | 4.93 | −51% |
-| 240 | 1.32 | 1.87 | −29% |
-| 400 | 1.10 | 1.42 | −22% |
-| 800 | 0.93 | 1.08 | −14% |
-| 1600 | 0.87 | 0.91 | −4% |
-
-The narrowing is expected and worth stating plainly: the baseline's ruined
-cycles are a roughly fixed cost per run, so the longer the run, the more its
-wasted spend amortises.
-
-**Throughput.** The gated agent completes 4–11% fewer valid commits (6.4% at 240
-ticks: 140 vs 150 on average). That gap is the price of verifying every step,
-and it is the *conservative* reading: the baseline is handed a perfect `M1`
-oracle, pays no verification cost, and still ends each run in ruin.
-Verification is not free; the claim is that it is cheaper than the ruin it
-prevents.
+**Throughput.** The gated agent completes 4%–11% fewer valid commits (Table
+6.2). That gap is the price of verifying every step, and it is the
+*conservative* reading: the baseline is handed a perfect `M1` oracle, pays no
+verification cost, and still ends each run in ruin. Verification is not free;
+the claim is that it is cheaper than the ruin it prevents.
 
 **What this does not show.** It is not evidence for the psychological or
 economic reading of the theory, and the flash-loan correspondence is structural,
@@ -418,7 +407,6 @@ examples/
 tests/
 docs/
   Gated_Predicate_Spaces_Specification.pdf
-  SUBSTACK_LAUNCH_NOTE.md
 ```
 
 ---
@@ -429,4 +417,4 @@ Hussaini Muhammad Auwal, *Gated Predicate Spaces: A Unified Mechanics of Human
 Cognition, Provision, and Automated Reasoning*, December 2026.
 The specification is vendored at `docs/Gated_Predicate_Spaces_Specification.pdf`.
 
-MIT licensed. The implementation is independent of the paper's author.
+MIT licensed. Reference implementation by the paper's author.
