@@ -259,14 +259,14 @@ identical reactions — determinism is the point, not variety.
 priority order and returns the first matching mode. The table is a single tuple, so
 the priority order is readable at a glance and testable in isolation.
 
-> **One open discrepancy.** The priority *order* matches the paper exactly
-> (`C3 ≻ C5 ≻ C4 ≻ C1 ≻ C2`), but the operator assigned to two of the conditions does
-> not. The code routes `C4 → T2 CausalInversion`, `C5 → T3 NarrativeAbsorption`,
-> `C1 → T1 TemporalDelay`. Paper §5 attributes `T3` to `C1` and `T2` to `C5` or `C4`.
-> The code's choice is deliberate — the comment above `ROUTING_TABLE` argues that if
-> probing is not permitted (`C5`), an inversion that "retries smaller" is not
-> available, so the divergence has to be absorbed — and it is pinned by
-> `tests/test_invariants.py`. One of the two documents should move.
+> **A discrepancy that used to be here.** Earlier prints of §5 attributed `T3` to
+> `C1` and `T2` to `C5` or `C4`. The implementation routes `C1 → T1 TemporalDelay`,
+> `C5 → T3 NarrativeAbsorption`, `C4 → T2 CausalInversion`, and the vendored
+> specification now says so. The code's assignment is the deliberate one: the comment
+> above `ROUTING_TABLE` argues that when probing is not permitted (`C5`), an inversion
+> that "retries smaller" is not available, so the divergence has to be absorbed, and
+> the mapping is pinned by `tests/test_invariants.py`. If you hold an older PDF, that
+> is the difference.
 
 ### `ε` — what a probe costs
 
