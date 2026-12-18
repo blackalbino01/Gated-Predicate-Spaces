@@ -633,4 +633,9 @@ The specification ships as `docs/Gated_Predicate_Spaces_v2.0.pdf`, typeset from
 `docs/src/Gated_Predicate_Spaces_v2.0.tex`; edit the source and rerun `pdflatex`
 twice rather than patching the PDF.
 
+The works cited in the paper name the vocabulary the specification is written in,
+not its ancestry: the architecture is the author's, and the references exist so the
+language has anchors a reader can follow. Every figure the paper prints is
+re-derived from this code by `benchmarks/verify_paper.py` on each push.
+
 MIT licensed. Reference implementation by the paper's author.
