@@ -46,6 +46,15 @@ class GateSnapshot(BaseModel):
     probe_permitted: bool = True
     burned: float = 0.0
     rolling_burn: float = 0.0
+    predicted: tuple[float, ...] | None = Field(
+        default=None,
+        description="post-state x(t)+Δ_pred that C3 evaluates; None means x(t) itself",
+    )
+
+    @property
+    def post_state(self) -> tuple[float, ...]:
+        """The state ``C3`` is asked about: the transition, not the present."""
+        return self.predicted if self.predicted is not None else self.vector
 
 
 class GateConfig(BaseModel):
@@ -99,7 +108,12 @@ class DeductiveRoutingGate:
     def _encode(self, snapshot: GateSnapshot, solver: z3.Solver) -> list[z3.BoolRef]:
         """Assert the five conditions into ``solver``; return their literals."""
         config = self._config
-        xs = [z3.Real(f"x_{i}") for i in range(len(snapshot.vector))]
+        # ``xs`` is the *predicted* post-state x(t)+Δ_pred, not the current x(t).
+        # C3 is a pre-condition on the transition: evaluating it on x(t) would be
+        # vacuous, because the sandbox keeps the committed state legal at all
+        # times, so the check could never fail.
+        post = snapshot.post_state
+        xs = [z3.Real(f"x_{i}") for i in range(len(post))]
         v_env = z3.Real("v_env")
         v_sys = z3.Real("v_sys")
         eps = z3.Real("eps")
@@ -108,7 +122,7 @@ class DeductiveRoutingGate:
         window_burn = z3.Real("window_burn")
 
         # Bind the symbolic state to the observed evidence.
-        for x, value in zip(xs, snapshot.vector):
+        for x, value in zip(xs, post):
             solver.add(x == z3.RealVal(float(value)))
         solver.add(v_env == z3.RealVal(float(snapshot.v_env)))
         solver.add(v_sys == z3.RealVal(float(snapshot.v_sys)))
@@ -135,7 +149,9 @@ class DeductiveRoutingGate:
             )
         )
 
-        # C3 — Boundary Validity: x(t) inside every ∂M_i, outside every protected box.
+        # C3 — Boundary Validity: the *predicted* post-state x(t)+Δ_pred lies inside
+        # every ∂M_i and outside every protected box. Failing here costs nothing:
+        # the probe is never broadcast, so ε is never spent.
         inside_terms: list[z3.BoolRef] = []
         for model in self._invariants.models:
             if len(model.domain) != len(xs):
@@ -235,11 +251,13 @@ class DeductiveRoutingGate:
         probe_permitted: bool = True,
         burned: float = 0.0,
         rolling_burn: float = 0.0,
+        predicted: Sequence[float] | None = None,
     ) -> GateResult:
         """Convenience wrapper used by tests and the benchmark harness."""
         return self.evaluate(
             GateSnapshot(
                 vector=tuple(float(v) for v in vector),
+                predicted=None if predicted is None else tuple(float(v) for v in predicted),
                 v_env=v_env,
                 v_sys=v_sys,
                 epsilon=epsilon,

@@ -152,8 +152,12 @@ class GatedAgent:
 
         # Safeguard 3: an expired simulation watchdog defaults to a bounded ground
         # probe, overriding C1 (staleness) and C5 (certainty lock) — never C3/C4.
+        # C3 is a pre-condition on the *transition*: the gate is asked about
+        # x(t) + Δ_pred, so an illegal post-state is refused before the probe fee
+        # is spent rather than after the sandbox reverts it.
         snapshot = GateSnapshot(
             vector=current.vector,
+            predicted=tuple(c + d for c, d in zip(current.vector, delta)),
             v_env=v_env,
             v_sys=v_sys,
             epsilon=epsilon,

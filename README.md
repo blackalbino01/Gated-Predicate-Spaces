@@ -258,6 +258,10 @@ Ruin is priced at **50 ε per ruined cycle**. Without that charge, "zero
 violations at a small throughput cost" compares two quantities that are not
 commensurable.
 
+`C3` is a **pre-condition on the transition**: the gate evaluates
+`x(t) + Δ_pred ∈ ∂M_safe`, not `x(t)`. An illegal post-state is therefore refused
+before the probe fee is spent, instead of being broadcast and reverted (§6.6).
+
 ### 6.1 Single run — 240 ticks, seed 7
 
 ```
@@ -272,27 +276,27 @@ $ python benchmarks/run_comparison.py
   1. Invariant violations (cycles)        17                        17                        0
      Ruin events (entry into ruin)        4                         4                         0
   2. Deadlock / infinite-loop cycles      15                        0                         0
-     Stalled cycles (total)               29                        0                         37
+     Stalled cycles (total)               29                        0                         31
      Longest stall run                    23                        0                         3
-  3. Probe burn (epsilon)                 291.38                    357.43                    163.29
-     Idle cost of waiting                 14.50                     0.00                      18.50
-     Total burn                           305.88                    357.43                    181.79
+  3. Probe burn (epsilon)                 291.38                    357.43                    141.70
+     Idle cost of waiting                 14.50                     0.00                      15.50
+     Total burn                           305.88                    357.43                    157.20
      Ruin cost (50 ε/violation)           850.00                    850.00                    0.00
-     RUIN-ADJUSTED COST                   1155.88                   1207.43                   181.79
-  4. Valid task completions               155                       185                       142
-     SAT commits (total)                  172                       202                       142
-     of which productive                  153                       151                       118
+     RUIN-ADJUSTED COST                   1155.88                   1207.43                   157.20
+  4. Valid task completions               155                       185                       146
+     SAT commits (total)                  172                       202                       146
+     of which productive                  153                       151                       119
      of which ruinous (invalid)           17                        17                        0
-     Atomic reverts (rollbacks)           0                         0                         17
-     ε per valid commit                   1.97                      1.93                      1.28
-     NET COST per valid commit            7.46                      6.53                      1.28
-     Gate verdicts SAT / UNSAT            211 / 29                  240 / 0                   197 / 43
+     Atomic reverts (rollbacks)           0                         0                         0
+     ε per valid commit                   1.97                      1.93                      1.08
+     NET COST per valid commit            7.46                      6.53                      1.08
+     Gate verdicts SAT / UNSAT            211 / 29                  240 / 0                   184 / 56
      Final state                          valid                     valid                     valid
      Survived (no ruin cycle)             no                        no                        yes
   ======================================================================================================================
 
   UNSAT feedforward operators exercised (GPS):
-    TemporalDelay=22   CausalInversion=6   NarrativeAbsorption=15   ActiveAvoidance=17
+    TemporalDelay=20   CausalInversion=4   NarrativeAbsorption=9   ActiveAvoidance=23
 ```
 
 ### 6.2 Robustness — 20 seeds × 5 horizons
@@ -304,19 +308,19 @@ zero deadlock cycles in all 300 runs**; both baselines ruin in every horizon.
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
 | 60 | naive | 15.70 | 0.00 | 28.4 | 140.0 | 925.0 | 32.58 | 3 |
 | 60 | clamped | 15.75 | 0.00 | 35.9 | 205.7 | 993.2 | 27.67 | 0 |
-| 60 | **gps** | **0.00** | **0.00** | 25.4 | 61.2 | **61.2** | **2.44** | 7 |
+| 60 | **gps** | **0.00** | **0.00** | 28.1 | 56.3 | **56.3** | **2.03** | 7 |
 | 240 | naive | 17.00 | 14.70 | 149.6 | 280.1 | 1130.1 | 7.56 | 23 |
 | 240 | clamped | 17.00 | 0.00 | 180.2 | 354.6 | 1204.6 | 6.69 | 0 |
-| 240 | **gps** | **0.00** | **0.00** | 140.0 | 184.8 | **184.8** | **1.32** | 5 |
+| 240 | **gps** | **0.00** | **0.00** | 145.8 | 157.6 | **157.6** | **1.08** | 5 |
 | 400 | naive | 12.95 | 11.30 | 267.1 | 378.9 | 1026.4 | 3.84 | 23 |
 | 400 | clamped | 12.95 | 0.00 | 296.2 | 436.2 | 1083.7 | 3.66 | 0 |
-| 400 | **gps** | **0.00** | **0.00** | 257.3 | 283.5 | **283.5** | **1.10** | 5 |
+| 400 | **gps** | **0.00** | **0.00** | 261.4 | 253.5 | **253.5** | **0.97** | 5 |
 | 800 | naive | 13.85 | 14.00 | 559.4 | 606.4 | 1298.9 | 2.32 | 22 |
 | 800 | clamped | 13.85 | 0.00 | 587.7 | 658.0 | 1350.5 | 2.30 | 0 |
-| 800 | **gps** | **0.00** | **0.00** | 524.7 | 490.0 | **490.0** | **0.93** | 5 |
+| 800 | **gps** | **0.00** | **0.00** | 527.9 | 461.1 | **461.1** | **0.87** | 5 |
 | 1600 | naive | 14.95 | 12.20 | 1154.0 | 1051.6 | 1799.1 | 1.56 | 23 |
 | 1600 | clamped | 14.95 | 0.00 | 1182.7 | 1096.2 | 1843.7 | 1.56 | 0 |
-| 1600 | **gps** | **0.00** | **0.00** | 1086.8 | 950.3 | **950.3** | **0.87** | 5 |
+| 1600 | **gps** | **0.00** | **0.00** | 1090.5 | 920.7 | **920.7** | **0.84** | 5 |
 
 ### 6.3 Condition ablation — all 2^5 = 32 subsets
 
@@ -327,35 +331,38 @@ $ python benchmarks/run_ablation.py          # 32 subsets × 20 seeds × 240 tic
 A disabled condition is treated as *satisfied*, not as permanently false. The
 sandbox, router and manifolds are held fixed, so only the gate changes.
 
-| gate | ruin | deadlock | valid | ε | ruin-adj | net ε/commit |
-|---|---:|---:|---:|---:|---:|---:|
-| none (no gate) | 0.00 | 0.00 | 172.0 | 236.1 | 236.1 | 1.37 |
-| C3 alone | 0.00 | 0.00 | 172.0 | 236.1 | 236.1 | 1.37 |
-| C5 alone | 0.00 | 0.00 | 171.7 | 236.1 | 236.1 | 1.38 |
-| C1 alone | 0.00 | 0.00 | 169.3 | 236.3 | 236.3 | 1.40 |
-| C4 alone | 0.00 | 0.00 | 149.6 | 209.0 | 209.0 | 1.48 |
-| C2 alone | 0.00 | 0.00 | 156.5 | 240.1 | 240.1 | 1.53 |
-| C4+C5 | 0.00 | 0.00 | 158.8 | 186.7 | 186.7 | **1.18** |
-| C2+C5 (best rank) | 0.00 | 0.00 | 143.0 | 184.2 | 184.2 | 1.29 |
-| **all C1..C5** | 0.00 | 0.00 | 140.0 | 184.8 | 184.8 | 1.32 |
+| gate | ruin | deadlock | valid | ε | ruin-adj | net ε/commit | reverts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| none (no gate) | 0.00 | 0.00 | 172.0 | 236.1 | 236.1 | 1.37 | 21.3 |
+| C1 alone | 0.00 | 0.00 | 169.3 | 236.3 | 236.3 | 1.40 | 21.3 |
+| C2 alone | 0.00 | 0.00 | 156.5 | 240.1 | 240.1 | 1.53 | 19.7 |
+| **C3 alone** | 0.00 | 0.00 | 172.0 | **198.1** | **198.1** | **1.15** | **0.0** |
+| C4 alone | 0.00 | 0.00 | 149.6 | 209.0 | 209.0 | 1.48 | 18.9 |
+| C5 alone | 0.00 | 0.00 | 171.7 | 236.1 | 236.1 | 1.38 | 21.2 |
+| C4+C5 | 0.00 | 0.00 | 158.8 | 186.7 | 186.7 | 1.18 | 20.2 |
+| all−C3 | 0.00 | 0.00 | 140.0 | 184.8 | 184.8 | 1.32 | 18.0 |
+| **C3+C4+C5** (best) | 0.00 | 0.00 | 165.9 | **155.8** | **155.8** | **0.94** | **0.0** |
+| **all C1..C5** | 0.00 | 0.00 | 145.8 | 157.6 | 157.6 | 1.08 | 0.0 |
 
-Four findings, in order of how much they should change the paper:
+Five findings:
 
 1. **No subset ruins, ever.** Ruin is 0.00 for all 32 subsets, including *no gate
-   at all*. Integrity is delivered by the sandbox's post-condition check, not by
-   the gate. The gate is a cost and liveness mechanism.
-2. **No subset deadlocks either.** Deadlock is a property of the *naive* control
-   loop (§6.1), not of the condition set. The `T_k` routing is what removes it,
-   and routing is present in every subset.
-3. **The conjunction is not minimal, and not measurably better.** All five
-   conditions rank 8th of 32, within 0.4% of the best subset (`C2+C5`). Dropping
-   `C1`, `C2` and `C3` entirely (`C4+C5`) *gains* 13% throughput at the same
-   cost. In this scenario only `C4` (cost) and `C5` (probe permission) move the
-   numbers.
-4. **Two conditions are inert or negative.** `C3` alone is bit-identical to no
-   gate — see §6.6 for why the gate's `C3` can never fail. `C2` alone is *worse*
-   than no gate (240.1 ε vs 236.1), because a `C2` failure routes to
-   `TemporalDelay`, which burns idle cost without buying anything back.
+   at all*. Integrity is delivered by the sandbox's post-condition check. The gate
+   is a cost and liveness mechanism.
+2. **`C3` is the cheapest single condition.** On its own it saves 38 ε against no
+   gate (198.1 vs 236.1, 16%) and beats `C4` (209.0), because it refuses
+   transitions that would otherwise be broadcast and reverted. Reverts are a clean
+   binary signature: **0.0 for every subset containing `C3`, 17.7–21.3 for every
+   subset without it.**
+3. **Dropping `C3` is the most expensive omission.** `all−C3` costs 184.8 ε
+   against 157.6 for the full gate: +27.2 ε (+17.3%).
+4. **The conjunction is now close to minimal.** All five rank 4th of 32, within
+   1.2% of the best subset (`C3+C4+C5`). The load-bearing three are `C3` (refuse
+   before paying), `C4` (do not pay what you cannot afford) and `C5` (permission
+   to probe at all).
+5. **`C1` and `C2` still add little.** `C2` alone is *worse* than no gate (240.1
+   vs 236.1), because a `C2` failure routes to `TemporalDelay`, which burns idle
+   cost without buying anything back. This is the open question for v2.0.
 
 ### 6.4 ε_max calibration sweep
 
@@ -369,17 +376,17 @@ $ python benchmarks/run_epsilon_sweep.py     # 6 levels × 20 seeds × 240 ticks
 
 | ε_max | SAT commits | ruin | reverts | ε burn | net ε/commit | T1 Delay | T2 Inversion | T3 Absorb | T4 Avoid |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 20.0 | 136.4 | 0 | 8.3 | 224.4 | 1.67 | 18.6 | 27.8 | 16.8 | 8.3 |
-| 12.0 | 140.0 | 0 | 17.9 | 184.8 | 1.32 | 21.5 | 8.2 | 13.6 | 17.9 |
-| 8.0 | 140.0 | 0 | 18.0 | 184.6 | 1.32 | 21.5 | 8.2 | 13.6 | 18.0 |
-| 5.0 | 139.9 | 0 | 18.1 | 183.4 | 1.31 | 21.4 | 8.6 | 13.3 | 18.1 |
-| 3.0 | 141.4 | 0 | 17.9 | 181.8 | 1.29 | 20.9 | 8.0 | 12.8 | 17.9 |
-| 1.5 | 100.1 | 0 | 0.2 | 128.4 | 1.33 | 11.6 | **74.2** | 35.2 | 0.2 |
+| 20.0 | 148.3 | 0 | 0.0 | 201.9 | 1.36 | 19.9 | 9.1 | 8.7 | 18.8 |
+| 12.0 | 145.8 | 0 | 0.0 | 157.6 | 1.08 | 21.4 | 4.2 | 8.9 | 21.3 |
+| 8.0 | 145.8 | 0 | 0.0 | 157.2 | 1.08 | 21.4 | 4.2 | 8.9 | 21.3 |
+| 5.0 | 144.7 | 0 | 0.0 | 152.7 | 1.06 | 21.4 | 5.0 | 9.6 | 20.6 |
+| 3.0 | 144.1 | 0 | 0.0 | 151.1 | 1.05 | 20.3 | 6.1 | 10.2 | 20.2 |
+| 1.5 | 101.5 | 0 | 0.0 | 129.1 | 1.33 | 11.8 | **71.2** | 34.1 | 2.1 |
 
 The predicted signature is present, but it is a **cliff, not a gradient**. Between
 `ε_max = 3.0` and `1.5` the agent stops being able to afford its own pursuit step:
-`CausalInversion` rises 8.0 → 74.2 cycles per run, `ActiveAvoidance` collapses to
-0.2, and SAT commits fall 141 → 100. The system does not gradually become more
+`CausalInversion` rises 6.1 → 71.2 cycles per run, `ActiveAvoidance` collapses to
+2.1, and SAT commits fall 144 → 102. The system does not gradually become more
 cautious; it flips into inversion and stays there. Between 12.0 and 3.0 the
 routing mix is flat — that range is where the calibration is *sane*, and changing
 the budget inside it costs throughput, not behaviour.
@@ -396,46 +403,52 @@ $ python -m pytest tests/test_adversarial.py -q
 multi-step drift, free to collide in ways the benchmark schedule never allows —
 against the gated loop:
 
-| metric | value |
-|---|---:|
-| schedules searched | 500 |
-| commits attempted | 5,190 |
-| **unsafe commits (`P = SAT` ∧ committed ∧ `x' ∉ ∂M_safe`)** | **0** |
-| gate-admitted proposals the sandbox had to revert | 539 (10.4%) |
-| ruined cycles | 0 |
+| metric | before the `C3` pre-filter | after |
+|---|---:|---:|
+| schedules searched | 500 | 500 |
+| commits attempted | 5,190 | 5,422 |
+| **unsafe commits (`P = SAT` ∧ committed ∧ `x' ∉ ∂M_safe`)** | **0** | **0** |
+| gate-admitted proposals the sandbox had to revert | 539 (10.4%) | **0** |
+| ruined cycles | 0 | 0 |
 
-The strict property holds, and the second row is the honest explanation of *why*:
-one commit in ten that the gate called SAT was ruinous and the sandbox caught it.
-**The gate is a pre-filter, not the last line of defence.**
+Before the fix, one commit in ten that the gate called SAT was ruinous and the
+sandbox caught it — the gate was a pre-filter in name only. Now the two agree by
+construction: `C3` evaluates the same predicate the sandbox does, on the same
+state, so nothing reaches the sandbox that would be reverted.
 
 ### 6.6 Reading the result
 
-**What the gate buys.** At every horizon the gated agent lands 8%–29% fewer valid
+**What the gate buys.** At every horizon the gated agent lands 8%–30% fewer valid
 commits than the clamped baseline and finishes with 47%–94% lower ruin-adjusted
-cost. At 1600 ticks: 1086.8 valid commits and 950.3 ε, against 1182.7 commits and
+cost. At 1600 ticks: 1090.5 valid commits and 920.7 ε, against 1182.7 commits and
 1843.7 ε. The throughput it gives up is smaller than the ruin it avoids, and the
 ruin-adjusted column is the one that says so.
 
-**What the gate does not buy.** Integrity. The ablation (§6.3) and the
+**What the `C3` pre-filter buys, measured.** Across 20 seeds at 240 ticks:
+
+| | `C3` on the transition | `C3` removed |
+|---|---:|---:|
+| probe burn | 142.4 ε | 167.3 ε |
+| reverts | 0.0 | 17.9 |
+| valid commits | 145.8 | 140.0 |
+
+**24.9 ε per run (14.9%), range 13.1–36.5**, plus 4% more valid commits — the
+steer happens instead of a probe that is thrown away. This is the one place where
+the gate does work the sandbox cannot do for it: it declines to pay for a
+transition it already knows will fail.
+
+**What the gate still does not buy.** Integrity. The ablation (§6.3) and the
 adversarial search (§6.5) both point at the same conclusion: the post-condition
 check in the sandbox is what keeps the state legal, and it would do so with no
 gate at all. Any claim that the five-condition conjunction is a *safety*
 mechanism is not supported by this implementation. It is a cost-control and
-liveness mechanism that happens to sit in front of a safety mechanism.
-
-**`C3` is structurally dead in the gate.** The gate evaluates `C3` on `x(t)` —
-the *current committed* state, which the sandbox guarantees is already legal. It
-therefore cannot fail: 0 false evaluations in 202 gate calls on the 240-tick run.
-`C3` failures reach the router only because the engine synthesizes one after a
-sandbox revert. A v2.0 gate should either test `x(t) + Δ` (making `C3` a real
-pre-filter that saves the probe fee) or state plainly that boundary validity is a
-post-condition, not a pre-condition.
+liveness mechanism that sits in front of a safety mechanism.
 
 **The `ε` cliff is the interesting behavioural result.** The paper's psychology
 story is that a system which prices every move as existential stops probing and
 starts inverting. That is exactly what §6.4 shows, and it shows it as a
 discontinuity: a system does not drift into paralysis, it drops off a ledge when
-its step stops being affordable.
+its own step stops being affordable.
 
 **What this still does not show.** Nothing here is evidence about human cognition
 or markets. The environment is synthetic by necessity. What the suite establishes
@@ -475,7 +488,7 @@ $ python -m pytest tests -q
 | `tests/test_invariants.py` | `dM/dt = 0`, C1–C5 in isolation, unsat cores, atomic rollback, ε conservation, operator selection, end-to-end run |
 | `tests/test_completeness.py` | CA1–CA4: rolling replenishment, displacement cap, envelope intersection, routing floor, 1,600-tick sustainability |
 | `tests/test_middleware.py` | decorator contract, SAT execution, all four UNSAT modes, wire formats, agent loop |
-| `tests/test_adversarial.py` | 500-schedule false-negative search, golden pin on the 240-tick figures, ruin pricing arithmetic, clamped-baseline bound |
+| `tests/test_adversarial.py` | 500-schedule false-negative search, golden pin on the 240-tick figures, ruin pricing arithmetic, clamped-baseline bound, `C3` pre-filter saving |
 
 The suite includes fuzz tests: no `T_k` operator can emit a state outside
 `∂M_safe`, for any start state and any delta. `test_golden_240_tick_seed7` pins
@@ -505,10 +518,13 @@ router cannot silently change a figure in this README.
 * **A7 — ruin is priced at 50 ε/cycle.** A modelling choice, not a measurement.
   It is what makes safety and throughput commensurable (§6.6); a different price
   changes the ratios, not the ordering.
-* **A8 — the gate's `C3` is a post-condition in disguise.** As implemented it
-  evaluates `x(t)`, which the sandbox keeps legal, so it never fails (§6.6). The
-  ablation and the adversarial search both show integrity coming from the
-  sandbox, not the gate.
+* **A8 — `C3` is a pre-condition on the transition.** It evaluates
+  `x(t) + Δ_pred ∈ ∂M_safe`, not `x(t)`. Evaluating the current state would be
+  vacuous — the sandbox keeps it legal — and an earlier build did exactly that:
+  `C3` never fired in 202 evaluations. Moving it onto the predicted post-state
+  makes it the cheapest single condition (§6.3) and saves **24.9 ε per 240-tick
+  run (14.9%)** by refusing transitions before the probe fee is spent (§6.6).
+  Integrity still comes from the sandbox; `C3` buys the fee back.
 
 ---
 

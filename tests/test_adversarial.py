@@ -153,19 +153,23 @@ def test_no_unsafe_commit_across_adversarial_schedules(
     )
 
 
-def test_sandbox_absorbs_gate_false_negatives(adversarial_reports: list[AdversarialReport]) -> None:
-    """The strict property holds *because* the sandbox re-checks post-conditions.
+def test_gate_prefilters_every_illegal_transition(
+    adversarial_reports: list[AdversarialReport],
+) -> None:
+    """With ``C3`` on the predicted post-state, nothing reaches the sandbox.
 
-    This test documents the division of labour rather than a bug: when the gate
-    admits a proposal whose post-state is illegal, the revert count rises and the
-    ruin count stays at zero. If the absorbed count were ever zero the gate would
-    be doing all the work itself, which would contradict the ablation.
+    Before the pre-filter this search found ~10% of gate-admitted proposals were
+    ruinous and the sandbox reverted them. ``C3`` now evaluates ``x(t)+Δ_pred``
+    against the same predicate the sandbox uses, so the two agree by
+    construction: the gate refuses first and the revert count goes to zero.
     """
     absorbed = sum(r.absorbed for r in adversarial_reports)
     ruin = sum(r.ruin_cycles for r in adversarial_reports)
     assert ruin == 0, "an adversarial schedule produced a ruined cycle"
-    if absorbed == 0:
-        pytest.skip("this search found no gate-admitted-but-illegal proposal")
+    assert absorbed == 0, (
+        f"{absorbed} proposals passed the gate and were reverted by the sandbox; "
+        "C3 is no longer pre-filtering the transition"
+    )
 
 
 def test_adversarial_schedules_actually_disturb(adversarial_reports: list[AdversarialReport]) -> None:
@@ -228,16 +232,16 @@ GOLDEN: dict[str, Golden] = {
         violations=0,
         ruin_events=0,
         deadlock_cycles=0,
-        stall_cycles=37,
+        stall_cycles=31,
         max_stall_run=3,
-        commits=142,
-        productive_commits=118,
-        reverts=17,
-        gate_sat=197,
-        gate_unsat=43,
-        epsilon_burn=163.285003,
-        total_burn=181.785003,
-        ruin_adjusted_cost=181.785003,
+        commits=146,
+        productive_commits=119,
+        reverts=0,
+        gate_sat=184,
+        gate_unsat=56,
+        epsilon_burn=141.703322,
+        total_burn=157.203322,
+        ruin_adjusted_cost=157.203322,
     ),
 }
 
@@ -295,53 +299,57 @@ def test_clamped_baseline_stays_inside_m1() -> None:
             )
 
 
-def test_gate_c3_never_fails_as_implemented() -> None:
-    """A8: the gate's ``C3`` is a post-condition in disguise.
+def test_gate_c3_prefilters_the_transition() -> None:
+    """A8: ``C3`` now tests ``x(t)+Δ_pred``, and the pre-filter pays for itself.
 
-    ``C3`` is evaluated on ``x(t)``, the *current committed* state, which the
-    sandbox keeps inside every boundary. It therefore cannot fail. Boundary
-    violations reach the router only because the engine synthesises a ``C3``
-    failure after a sandbox revert.
-
-    This test pins the limitation rather than endorsing it: a gate that started
-    testing ``x(t) + Δ`` would make ``C3`` a real pre-filter, and this assertion
-    would fail — at which point §6.6 and assumption A8 in the README must be
-    updated with it.
+    Two things are measured. First, ``C3`` fails — it is no longer vacuous, since
+    it is asked about the transition rather than about the already-legal present
+    state. Second, removing it costs money: with ``C3`` disabled the sandbox has
+    to revert the illegal transitions instead, which burns the probe fee for
+    nothing. The difference in ``ε`` burn between the two runs is the pre-filter's
+    saving, in the same units the benchmark prices everything else in.
     """
-    temporal = build_temporal_layer()
-    invariants = build_invariant_layer()
-    gate = build_gate(invariants)
-    agent = GatedAgent(
-        temporal=temporal,
-        invariants=invariants,
-        gate=gate,
-        sandbox=build_sandbox(temporal, invariants),
-    )
 
-    seen = {"evaluations": 0, "c3_false": 0}
-    original = gate.evaluate
-
-    def spy(snapshot):  # type: ignore[no-untyped-def]
-        verdict = original(snapshot)
-        seen["evaluations"] += 1
-        if not verdict.conditions.get("C3", True):
-            seen["c3_false"] += 1
-        return verdict
-
-    gate.evaluate = spy  # type: ignore[method-assign]
-    env = TurbulentEnvironment(seed=7, horizon=240)
-    ledger = RunLedger(agent.name)
-    for tick in range(240):
-        sample, fresh = env.telemetry(tick)
-        rec = agent.step(sample, fresh, tick)
-        ledger.record(
-            rec,
-            final_state=temporal.x.vector,
-            valid_final_state=invariants.contains(temporal.x.vector),
+    def run(enabled: frozenset[str] | None) -> tuple[int, int, float, int]:
+        temporal = build_temporal_layer()
+        invariants = build_invariant_layer()
+        gate = build_gate(invariants, enabled=enabled)
+        agent = GatedAgent(
+            temporal=temporal,
+            invariants=invariants,
+            gate=gate,
+            sandbox=build_sandbox(temporal, invariants),
         )
+        seen = {"evaluations": 0, "c3_false": 0}
+        original = gate.evaluate
 
-    assert seen["evaluations"] > 100, "the run did not exercise the gate"
-    assert seen["c3_false"] == 0, (
-        "C3 failed at the gate — the gate now pre-filters boundary violations, "
-        "so §6.6 and assumption A8 in the README are stale"
-    )
+        def spy(snapshot):  # type: ignore[no-untyped-def]
+            verdict = original(snapshot)
+            seen["evaluations"] += 1
+            if not verdict.conditions.get("C3", True):
+                seen["c3_false"] += 1
+            return verdict
+
+        gate.evaluate = spy  # type: ignore[method-assign]
+        env = TurbulentEnvironment(seed=7, horizon=240)
+        ledger = RunLedger(agent.name)
+        for tick in range(240):
+            sample, fresh = env.telemetry(tick)
+            rec = agent.step(sample, fresh, tick)
+            ledger.record(
+                rec,
+                final_state=temporal.x.vector,
+                valid_final_state=invariants.contains(temporal.x.vector),
+            )
+        summary = ledger.summary
+        assert summary.violations == 0
+        return seen["c3_false"], summary.reverts, summary.epsilon_burn, summary.valid_commits
+
+    c3_false, reverts, burn_with, valid_with = run(None)
+    _, reverts_without, burn_without, _ = run(frozenset({"C1", "C2", "C4", "C5"}))
+
+    assert c3_false > 0, "C3 never failed — the gate is not evaluating the transition"
+    assert reverts == 0, "the sandbox still had to revert a gate-admitted proposal"
+    assert reverts_without > 0, "without C3 the sandbox should be catching violations"
+    assert burn_with < burn_without, "the pre-filter should spend less than reverting"
+    assert valid_with > 0
