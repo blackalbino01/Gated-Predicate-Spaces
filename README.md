@@ -363,7 +363,8 @@ Five findings:
    to probe at all).
 5. **`C1` and `C2` still add little.** `C2` alone is *worse* than no gate (240.1
    vs 236.1), because a `C2` failure routes to `TemporalDelay`, which burns idle
-   cost without buying anything back. This is the open question for v2.0.
+   cost without buying anything back. This is the open question left for the
+   next revision.
 
 ### 6.4 ε_max calibration sweep
 
