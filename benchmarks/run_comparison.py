@@ -31,11 +31,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from gps.engine import DEFAULT_IDLE_COST, WATCHDOG_LIMIT, BaselineAgent, GatedAgent, RunLedger
 from gps.environment import TurbulentEnvironment
-from gps.models import CycleRecord, LedgerSummary, RoutingMode
+from gps.models import EPS_WINDOW, EPS_WINDOW_BUDGET, CycleRecord, LedgerSummary, RoutingMode
 from gps.scenario import (
     EPS_CAP,
     INITIAL_STATE,
-    budget_for,
     build_gate,
     build_invariant_layer,
     build_sandbox,
@@ -61,7 +60,7 @@ def run_gps(env: TurbulentEnvironment, ticks: int) -> RunResult:
     agent = GatedAgent(
         temporal=temporal,
         invariants=invariants,
-        gate=build_gate(invariants, eps_budget=budget_for(ticks)),
+        gate=build_gate(invariants),
         sandbox=build_sandbox(temporal, invariants),
     )
     ledger = RunLedger(agent.name)
@@ -197,8 +196,11 @@ def render_config(ticks: int, seed: int) -> list[str]:
     return [
         "",
         "  Gated Predicate Spaces — Baseline vs GPS comparison",
-        f"  ticks={ticks}  seed={seed}  ε_max/probe={EPS_CAP}  ε_budget={budget_for(ticks):.0f}"
-        f"  idle_cost={DEFAULT_IDLE_COST}  watchdog_limit={WATCHDOG_LIMIT}",
+        (
+            f"  ticks={ticks}  seed={seed}  ε_max/probe={EPS_CAP}"
+            f"  ε_window={EPS_WINDOW} ticks/{EPS_WINDOW_BUDGET:.0f} ε (rolling)"
+            f"  idle_cost={DEFAULT_IDLE_COST}  watchdog_limit={WATCHDOG_LIMIT}"
+        ),
         f"  initial state={INITIAL_STATE}  manifolds=M1 solvency envelope, M2 protected core",
         "  determinism: seeded telemetry, no wall clock, no network, no LLM calls",
     ]
@@ -264,7 +266,8 @@ def main(argv: list[str] | None = None) -> int:
                         "ticks": args.ticks,
                         "seed": args.seed,
                         "eps_cap": EPS_CAP,
-                        "eps_budget": budget_for(args.ticks),
+                        "eps_window": EPS_WINDOW,
+                        "eps_window_budget": EPS_WINDOW_BUDGET,
                     },
                     "baseline": baseline.summary.model_dump(),
                     "gps": gps.summary.model_dump(),

@@ -81,7 +81,30 @@ class TurbulentEnvironment:
         drop_start = int(horizon * 0.73)
         episodes.append(Episode("dropout", drop_start, drop_start + 4, 0.0))
 
-        return tuple(sorted(episodes, key=lambda e: e.start))
+        return TurbulentEnvironment._disjoint(episodes, horizon)
+
+    @staticmethod
+    def _disjoint(episodes: list[Episode], horizon: int) -> tuple[Episode, ...]:
+        """Lay episodes out without overlap so each disturbance is attributable.
+
+        Short horizons compress the schedule until episodes collide — a spike
+        inside a dropout inside an overload makes the metrics unattributable, and
+        no single operator can answer three simultaneous failures. Episodes are
+        therefore shifted forward until they are disjoint; any that no longer fit
+        inside the horizon are dropped.
+        """
+        gap = max(1, horizon // 100)
+        placed: list[Episode] = []
+        cursor = 0
+        for episode in sorted(episodes, key=lambda e: (e.start, e.end)):
+            length = episode.end - episode.start
+            start = max(episode.start, cursor)
+            end = start + length
+            if end > horizon:
+                continue
+            placed.append(Episode(episode.kind, start, end, episode.magnitude))
+            cursor = end + gap
+        return tuple(placed)
 
     # ------------------------------------------------------------------ signal
     def _noise(self, tick: int) -> Vector:

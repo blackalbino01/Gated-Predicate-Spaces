@@ -13,13 +13,13 @@ feedforward router consumes in :mod:`gps.unsat_router`.
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import z3
 from pydantic import BaseModel, ConfigDict, Field
 
 from .layers import AtemporalInvariantLayer
-from .models import GateResult
+from .models import EPS_WINDOW, EPS_WINDOW_BUDGET, V_SYS_MIN, GateResult
 
 CONDITION_NAMES: tuple[str, ...] = ("C1", "C2", "C3", "C4", "C5")
 
@@ -45,6 +45,7 @@ class GateSnapshot(BaseModel):
     coupled: bool = True
     probe_permitted: bool = True
     burned: float = 0.0
+    rolling_burn: float = 0.0
 
 
 class GateConfig(BaseModel):
@@ -54,7 +55,15 @@ class GateConfig(BaseModel):
 
     tau_stale: float = Field(default=2.0, gt=0.0, description="max age of x(t) in ticks (C1)")
     eps_cap: float = Field(default=12.0, gt=0.0, description="per-probe cost ceiling ε_max (C4)")
-    eps_budget: float = Field(default=400.0, gt=0.0, description="cumulative burn ceiling (C4)")
+    eps_window: int = Field(default=EPS_WINDOW, gt=0, description="CA1 rolling window length in ticks")
+    eps_window_budget: float = Field(
+        default=EPS_WINDOW_BUDGET, gt=0.0, description="CA1 spend allowed inside one window"
+    )
+    eps_lifetime_budget: float | None = Field(
+        default=None,
+        description="optional hard lifetime ceiling; None means the rolling window governs",
+    )
+    v_sys_floor: float = Field(default=V_SYS_MIN, gt=0.0, description="CA4 minimum routing velocity")
     require_positive_cost: bool = Field(default=True, description="ε > 0 strictly (C4)")
 
 
@@ -83,6 +92,7 @@ class DeductiveRoutingGate:
         eps = z3.Real("eps")
         age = z3.Real("age")
         burned = z3.Real("burned")
+        window_burn = z3.Real("window_burn")
 
         # Bind the symbolic state to the observed evidence.
         for x, value in zip(xs, snapshot.vector):
@@ -92,6 +102,7 @@ class DeductiveRoutingGate:
         solver.add(eps == z3.RealVal(float(snapshot.epsilon)))
         solver.add(age == z3.RealVal(float(snapshot.age)))
         solver.add(burned == z3.RealVal(float(snapshot.burned)))
+        solver.add(window_burn == z3.RealVal(float(snapshot.rolling_burn)))
 
         c1, c2, c3, c4, c5 = (z3.Bool(name) for name in CONDITION_NAMES)
 
@@ -101,7 +112,15 @@ class DeductiveRoutingGate:
         )
 
         # C2 — Velocity Matching (Ashby's law): v_sys >= v_env, i.e. zero snapshot lag.
-        solver.add(c2 == (v_sys >= v_env))
+        # CA4 additionally pins a routing floor, so a decayed v_sys cannot be
+        # laundered into a vacuous "v_sys >= v_env" whenever v_env happens to be 0.
+        solver.add(
+            c2
+            == z3.And(
+                v_sys >= v_env,
+                v_sys >= z3.RealVal(config.v_sys_floor),
+            )
+        )
 
         # C3 — Boundary Validity: x(t) inside every ∂M_i, outside every protected box.
         inside_terms: list[z3.BoolRef] = []
@@ -124,11 +143,16 @@ class DeductiveRoutingGate:
         c3_expr = z3.And(inside_terms) if len(inside_terms) > 1 else inside_terms[0]
         solver.add(c3 == c3_expr)
 
-        # C4 — Bounded Simulation Cost: ε <= ε_max and within the cumulative budget.
+        # C4 — Bounded Simulation Cost (CA1). Three bounds, in order of scope:
+        #   per probe   ε <= ε_max                (a probe is never existential)
+        #   per window  Σε_window + ε <= ε_window (expenditure is sustainable)
+        #   lifetime    optional hard ceiling     (disabled by default)
         cost_terms: list[z3.BoolRef] = [
             eps <= z3.RealVal(config.eps_cap),
-            burned + eps <= z3.RealVal(config.eps_budget),
+            window_burn + eps <= z3.RealVal(config.eps_window_budget),
         ]
+        if config.eps_lifetime_budget is not None:
+            cost_terms.append(burned + eps <= z3.RealVal(config.eps_lifetime_budget))
         if config.require_positive_cost:
             cost_terms.append(eps > z3.RealVal(0.0))
         solver.add(c4 == z3.And(cost_terms))
@@ -190,6 +214,7 @@ class DeductiveRoutingGate:
         coupled: bool = True,
         probe_permitted: bool = True,
         burned: float = 0.0,
+        rolling_burn: float = 0.0,
     ) -> GateResult:
         """Convenience wrapper used by tests and the benchmark harness."""
         return self.evaluate(
@@ -202,5 +227,6 @@ class DeductiveRoutingGate:
                 coupled=coupled,
                 probe_permitted=probe_permitted,
                 burned=burned,
+                rolling_burn=rolling_burn,
             )
         )

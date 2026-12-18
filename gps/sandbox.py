@@ -14,7 +14,8 @@ pre-probe values, and raises :class:`AtomicityViolation` otherwise.
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from collections import deque
+from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
@@ -59,6 +60,8 @@ class AtomicFlashLoanEvaluator:
         self._reverts = 0
         self._refused = 0
         self._burned = 0.0
+        # Bounded history: any realistic rolling window fits inside this ring.
+        self._charges: deque[tuple[int, float]] = deque(maxlen=8192)
 
     # ------------------------------------------------------------------ ledger
     @property
@@ -75,6 +78,20 @@ class AtomicFlashLoanEvaluator:
             refused=self._refused,
             burned=self._burned,
         )
+
+    def rolling_burn(self, tick: int, window: int) -> float:
+        """CA1: ε charged inside the rolling window ending at ``tick``.
+
+        The budget replenishes: a charge older than ``window`` ticks stops
+        counting against the allowance. This is what makes a long-horizon run
+        sustainable instead of a guaranteed march toward exhaustion.
+        """
+        horizon = tick - window
+        return sum(fee for charge_tick, fee in self._charges if charge_tick > horizon)
+
+    def _charge(self, tick: int, fee: float) -> None:
+        self._burned += fee
+        self._charges.append((tick, fee))
 
     def fee(self, delta: Sequence[float]) -> float:
         """Probe cost ``ε``: a fixed base plus a term linear in step magnitude."""
@@ -98,7 +115,7 @@ class AtomicFlashLoanEvaluator:
         return tuple(float(d) * scale for d in delta)
 
     # ------------------------------------------------------------------- probe
-    def probe(self, delta: Sequence[float]) -> ProbeOutcome:
+    def probe(self, delta: Sequence[float], tick: int = 0) -> ProbeOutcome:
         """Run one atomic candidate transition from the current live state."""
         current = self._temporal.x
         if len(delta) != current.dim:
@@ -125,7 +142,7 @@ class AtomicFlashLoanEvaluator:
 
         if violations:
             self._reverts += 1
-            self._burned += fee
+            self._charge(tick, fee)
             self._assert_atomic(state_before, digest_before)
             return ProbeOutcome(
                 committed=False,
@@ -139,7 +156,7 @@ class AtomicFlashLoanEvaluator:
         self._temporal.commit(shadow)
         self._invariants.update(shadow.vector)
         self._commits += 1
-        self._burned += fee
+        self._charge(tick, fee)
         return ProbeOutcome(
             committed=True,
             state=shadow,

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from .gate import DeductiveRoutingGate, GateConfig
 from .layers import AtemporalInvariantLayer, TemporalLayer
-from .models import Bound, InvariantModel
+from .models import EPS_WINDOW, EPS_WINDOW_BUDGET, Bound, InvariantModel
 from .sandbox import AtomicFlashLoanEvaluator
 
 WIDE = 1e12
@@ -44,17 +44,8 @@ MANIFOLDS: tuple[InvariantModel, ...] = (SOLVENCY_ENVELOPE, PROTECTED_CORE)
 #: Ground state the agents start from — comfortably inside every manifold.
 INITIAL_STATE: tuple[float, float, float] = (520.0, 52.0, 30.0)
 
-#: Cumulative probe budget for a short run. The gate always checks it, but a
-#: long horizon must not turn resource exhaustion into the variable under test:
-#: ``budget_for`` scales the allowance with the run length, modelling a system
-#: that replenishes metabolic energy over time.
-EPS_BUDGET: float = 400.0
+#: Per-probe ceiling ε_max (C4). A single probe must never be existential.
 EPS_CAP: float = 12.0
-
-
-def budget_for(ticks: int, per_tick: float = 3.0) -> float:
-    """Cumulative ε allowance for a run of ``ticks`` cycles."""
-    return max(EPS_BUDGET, per_tick * ticks)
 
 
 def build_manifolds() -> tuple[InvariantModel, ...]:
@@ -71,10 +62,20 @@ def build_temporal_layer() -> TemporalLayer:
 
 
 def build_gate(
-    layer: AtemporalInvariantLayer, eps_budget: float = EPS_BUDGET
+    layer: AtemporalInvariantLayer,
+    *,
+    eps_window: int = EPS_WINDOW,
+    eps_window_budget: float = EPS_WINDOW_BUDGET,
 ) -> DeductiveRoutingGate:
+    """Gate with CA1 rolling replenishment: sustainable, not lifetime-capped."""
     return DeductiveRoutingGate(
-        layer, GateConfig(tau_stale=2.0, eps_cap=EPS_CAP, eps_budget=eps_budget)
+        layer,
+        GateConfig(
+            tau_stale=2.0,
+            eps_cap=EPS_CAP,
+            eps_window=eps_window,
+            eps_window_budget=eps_window_budget,
+        ),
     )
 
 

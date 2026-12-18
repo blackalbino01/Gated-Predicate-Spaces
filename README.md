@@ -1,279 +1,432 @@
-# Gated Predicate Spaces — reference implementation
+# Gated Predicate Spaces
 
-A self-contained, deterministic implementation of the mechanics specified in
-*"Gated Predicate Spaces: A Unified Mechanics of Human Cognition, Provision, and
-Automated Reasoning"* (Hussaini Muhammad Auwal, December 2026).
+Reference implementation and benchmark suite for *"Gated Predicate Spaces: A
+Unified Mechanics of Human Cognition, Provision, and Automated Reasoning"*
+(Hussaini Muhammad Auwal, December 2026).
 
-Everything here runs offline: **Python 3.11+, `z3-solver`, `pydantic`, `pytest`**,
-and the standard library. No API keys, no network calls, no wall clock, no LLM.
+A predicate is not an assertion about the world; it is a **gate** on what the
+system is permitted to commit. This repository implements that gate as executable
+code — a Z3-verified five-condition check, an atomic probe-commit-rollback
+sandbox, and four feedforward operators for the UNSAT case — then measures it
+against an un-gated baseline under identical adversarial telemetry.
+
+Offline by construction: **Python 3.11+, `z3-solver`, `pydantic`, `pytest`** and
+the standard library. No API keys, no network, no wall clock, no threads, no LLM.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q            # 73 tests
-python benchmarks/run_comparison.py  # baseline vs gated agent
+python -m pytest tests -q              # 118 tests, ~8 s
+python benchmarks/run_comparison.py    # baseline vs gated, 240 ticks
+python examples/tool_agent_demo.py     # LLM tool-call gating, no API key
 ```
 
 ---
 
-## 1. Specification → code map
-
-The whitepaper's many-sorted signature `Σ = {G, V, M, P}` maps one-to-one onto
-modules and types:
-
-| Specification | Where |
-|---|---|
-| `Σ = {G, V, M, P}`, `x(t) ∈ G` | `gps/models.py` — `GroundState`, `Vector` |
-| `v_env = ‖ẋ(t)‖`, `v_sys` | `gps/layers.py` — `TemporalLayer.v_env`, `.v_sys` |
-| `M_i`, boundary domain `∂M_i` | `gps/models.py` — `InvariantModel`, `Bound` |
-| `∂M_i/∂t = 0` | frozen pydantic models + content digests (`AtemporalInvariantLayer.model_digests`) |
-| `U(M, x(t))` non-destructive update | `gps/layers.py` — `AtemporalInvariantLayer.update`, `.route_to` |
-| `P : G × V × M → {SAT, UNSAT}` | `gps/gate.py` — `DeductiveRoutingGate.evaluate` |
-| `C1 ∧ C2 ∧ C3 ∧ C4 ∧ C5` | `gps/gate.py` — `DeductiveRoutingGate._encode` |
-| Atomic flash-loan evaluation | `gps/sandbox.py` — `AtomicFlashLoanEvaluator.probe` |
-| `T_k ∈ {Delay, Inversion, Absorption, Avoidance}` | `gps/unsat_router.py` — `FeedforwardRouter` |
-| Safeguards 1–4 (§7) | `gps/engine.py` — `GatedAgent` |
+## 1. Architecture
 
 ```
-gated-predicate-spaces/
-├── gps/
-│   ├── models.py          Σ sorts: vectors, bounds, manifolds, verdicts, records
-│   ├── layers.py          TemporalLayer (G×V) and AtemporalInvariantLayer (M)
-│   ├── gate.py            Z3 five-condition gate with unsat cores
-│   ├── sandbox.py         atomic probe / commit / rollback with ε accounting
-│   ├── unsat_router.py    the four feedforward operators T_k
-│   ├── engine.py          GatedAgent loop, BaselineAgent loop, RunLedger
-│   ├── environment.py     seeded turbulent telemetry (spikes, traps, dropouts)
-│   └── scenario.py        manifolds M1/M2 and factory functions
-├── benchmarks/run_comparison.py
-├── tests/test_invariants.py
-└── README.md
+                    telemetry s(t) = (v_env, fresh)
+                                  │
+                                  ▼
+      ┌──────────────────────────────────────────────────────────┐
+      │  TemporalLayer  (G × V)                                  │
+      │  x(t) ← s(t)   ·   age = t − t_last_fresh                │
+      │  v_sys: routing capacity, high-water mark ≥ v_min   [CA4]│
+      └──────────────────────────┬───────────────────────────────┘
+                                 │  snapshot ⟨x(t), v_env, v_sys, ε, age⟩
+                                 ▼
+      ┌──────────────────────────────────────────────────────────┐
+      │  DeductiveRoutingGate   (Z3)                             │
+      │  P(x) = C1 ∧ C2 ∧ C3 ∧ C4 ∧ C5                           │
+      │  unsat core → failure set → operator selection           │
+      └──────┬───────────────────────────────────────┬───────────┘
+             │ SAT                                   │ UNSAT
+             ▼                                       ▼
+   ┌────────────────────────────┐      ┌───────────────────────────────────┐
+   │  AtomicSandbox             │      │  FeedforwardRouter  (T_k)         │
+   │   shadow x′ = x + Δ        │      │   C3 → ActiveAvoidance      [CA3] │
+   │   post-conditions on x′    │      │   C5 → NarrativeAbsorption        │
+   │   commit | rollback        │      │   C4 → CausalInversion      [CA2] │
+   │   ε charged atomically     │      │   C1 → TemporalDelay              │
+   └─────────────┬──────────────┘      │   C2 → TemporalDelay              │
+                 │                     └──────────────┬────────────────────┘
+                 ▼                                    ▼
+          commit to x(t)                    steering / deferral / absorption
+                 │                                    │
+                 └──────────────► next cycle ◄────────┘
+
+   AtemporalInvariantLayer (M):  dM_i/dt = 0 — no path above can write it.
 ```
 
-## 2. The two layers
+The gate decides **before** the effect; the sandbox verifies **after** the
+simulation but **before** the commit. Neither alone is sufficient: the gate
+cannot see the post-state, and the sandbox cannot explain a refusal in terms the
+caller can act on.
 
-**Temporal layer `G × V`** (`gps/layers.py`). Holds the *committed* ground state
-`x(t)` — the only value an atomic commit may overwrite — and measures two
-velocities: `v_env` from successive telemetry samples (`‖Δx‖/Δt`) and `v_sys`
-from routing evaluations actually performed per tick. Telemetry never writes `x`
-directly; that separation is what makes rollback meaningful.
+---
 
-**Atemporal invariant layer `M`** (`gps/layers.py`). A tuple of frozen
-`InvariantModel`s. Each has a boundary domain `∂M_i` (a box) and an optional
-*protected* sub-box that is legal for the outer envelope but forbidden — the
-"protected system state" / solvency floor of the whitepaper.
+## 2. Specification → code
 
-`∂M_i/∂t = 0` is enforced three ways, and all three are tested:
+| Whitepaper | Symbol | Implementation |
+|---|---|---|
+| §2 State manifold | `Σ = {G, V, M, P}` | `models.GroundState`, `layers.TemporalLayer`, `layers.AtemporalInvariantLayer` |
+| §2 Ground state | `x(t) = ⟨s(t), m(t), p(t)⟩` | `GroundState.vector` + `coupled` + `tick` |
+| §2 Invariant manifold | `M = ⋂ M_i` | `AtemporalInvariantLayer.models`, `safe_envelope()`, `contains()` |
+| §3 Temporal layer | `v_sys`, `v_env` | `TemporalLayer.v_sys`, `.v_env`, `.sample_age()` |
+| §3 Gate | `P(x) → {SAT, UNSAT}` | `DeductiveRoutingGate.evaluate()` |
+| §4 C1 | `age(x) ≤ τ_stale` | `gate.CONDITION_NAMES[0]` |
+| §4 C2 | `v_sys ≥ v_env` | `gate.CONDITION_NAMES[1]` (+ CA4 floor) |
+| §4 C3 | `x ⊕ Δ ∈ ∂M` | `gate.CONDITION_NAMES[2]`, re-verified by the sandbox |
+| §4 C4 | `ε ≤ ε_max` | `gate.CONDITION_NAMES[3]` (+ CA1 rolling window) |
+| §4 C5 | `probe_permitted` | `gate.CONDITION_NAMES[4]` |
+| §5 UNSAT routing | `T_k`, `k ∈ {1..4}` | `unsat_router.ROUTING_TABLE` |
+| §5 T1 Temporal Delay | buffer + watchdog | `RoutingMode.TEMPORAL_DELAY` |
+| §5 T2 Causal Inversion | `−u(t)` | `RoutingMode.CAUSAL_INVERSION` (CA2-capped) |
+| §5 T3 Narrative Absorption | symbolic compression | `RoutingMode.NARRATIVE_ABSORPTION` |
+| §5 T4 Active Avoidance | throttle + reroute | `RoutingMode.ACTIVE_AVOIDANCE` (CA3-projected) |
+| §6 Epsilon sandbox | atomic probe/commit/rollback | `sandbox.AtomicFlashLoanEvaluator` |
+| §6 Flash-loan isomorphism | borrow → verify → repay-or-revert | `ProbeOutcome`, `SandboxLedger` |
+| §7 Anti-inversion safeguards | 4 mechanisms | `engine.GatedAgent` (see §6 below) |
 
-1. the models are `frozen` pydantic models (assignment raises),
-2. the library is a tuple (item assignment raises),
-3. every manifold carries a content digest, and the digest is asserted stable
-   across 50 pointer updates and across a full 240-cycle run.
+The gate is evaluated twice in different forms: once as a **pre-condition** on
+`x(t)` (Z3, over the snapshot), once as a **post-condition** on `x(t) ⊕ Δ` (the
+sandbox's shadow copy). The second is what makes the rollback atomic; the first
+is what makes the refusal cheap.
 
-Updates are *relational only*: `route_to(model_id)` moves the active pointer,
-and `update(x)` either re-points to a manifold that already covers `x` or
-**appends** a widened manifold, leaving every existing digest untouched.
+---
 
-## 3. The gate
+## 3. The five conditions
 
-`DeductiveRoutingGate` encodes the five conditions as named Z3 Booleans over
-real-valued state, velocity, cost and freshness variables, then checks the
-conjunction **as assumptions**:
+| | Condition | Formal | Failure means |
+|---|---|---|---|
+| C1 | Temporal Alignment | `t − t_last_fresh ≤ τ_stale` | the snapshot is stale |
+| C2 | Velocity Matching | `v_sys ≥ v_env` and `v_sys ≥ v_min` | the system cannot keep up (Ashby) |
+| C3 | Manifold Preservation | `x ⊕ Δ ∈ ∂M` | the step would leave the envelope |
+| C4 | Bounded Simulation Cost | `ε ≤ ε_max`, `Σε_window ≤ ε_window` | the probe is unaffordable |
+| C5 | Probe Permission | `probe_permitted` | the system may not act this cycle |
+
+The gate reports **every** failed condition, not Z3's minimal core. A minimal
+core names one sufficient reason for UNSAT, which is the wrong input for a
+router: if C3 and C4 both fail, "you would breach the boundary" and "you cannot
+afford the probe" call for different responses. The core is still computed and
+kept for the human-readable "why".
+
+---
+
+## 4. Completeness & long-horizon invariants
+
+Four stability invariants were extracted from the 1,600-tick stress runs. Each
+closes a failure mode that only appears when the loop runs long enough for a
+transient to become a fixed point. They are first-class: declared in
+`models.COMPLETENESS_AXIOMS`, enforced at the point of use, and covered by
+`tests/test_completeness.py`.
+
+### CA1 — Rolling replenishment budget (C4)
+
+```
+Σ ε over the last W ticks  +  ε_next  ≤  ε_window        (W = 40, ε_window = 48)
+ε_next ≤ ε_max = 12                                      (per probe)
+```
+
+A lifetime budget makes long-horizon failure a matter of *when*, not *if*: run
+the loop for 1,600 ticks with a 400-ε cap and `C4` is permanently false from
+about tick 500, which reads as a deadlock but is bankruptcy. The budget is
+therefore a **rolling window** (`sandbox.rolling_burn(tick, W)`): spend ages out,
+capacity replenishes, and the constraint stays binding on any single burst.
+
+*Enforced in* `GateConfig.eps_window` / `.eps_window_budget`, `GateSnapshot.rolling_burn`,
+`AtomicFlashLoanEvaluator.rolling_burn`.
+*Optional* `eps_lifetime_budget` exists for callers who genuinely want a hard cap;
+it is `None` by default.
+
+### CA2 — Gain-capped causal inversion (T2)
+
+```
+‖ −u(t) ‖  ≤  δ_max = 40
+```
+
+`T2` reverses control polarity. Against a persistent lure that is a positive
+feedback loop: the error grows, the counter-step grows with it, and the state is
+walked into a boundary corner where every subsequent step clamps to a no-op.
+The displacement cap bounds one move; the engine's adaptive commitment gain
+(halved on each `C4` failure, restored on commit) bounds the sequence.
+
+*Enforced in* `unsat_router.FeedforwardRouter._cap`, `RoutingDecision.displacement_norm`,
+`DELTA_MAX`.
+
+### CA3 — Global safe-envelope intersection (T4)
+
+```
+∂M_safe  =  ⋂_i ∂M_i        (all domains, minus all protected boxes)
+```
+
+`T4` steers laterally. Projecting onto the *active* manifold lets avoidance
+drift into a protected floor that the active manifold permits — the classic
+"escaped the fire into the basement". Every steering operator therefore projects
+onto the intersection, protected boxes included, and pushes *just past* the
+protected edge rather than onto it (a closed bound would otherwise re-admit the
+point).
+
+*Enforced in* `AtemporalInvariantLayer.clamp`, `.safe_envelope()`, `.protected_boxes()`,
+`RoutingDecision.axiom`.
+
+### CA4 — Minimum routing floor (C2)
+
+```
+v_sys  ≥  v_min = 1.0  >  0
+```
+
+If `v_sys` were a decaying average, deferral would be self-reinforcing: stall →
+capacity drops → `C2` fails harder → stall longer. `v_sys` is a monotone
+high-water mark of per-cycle routing work (capacity is a property of the engine,
+not of whether it chose to act), and `C2` additionally requires
+`v_sys ≥ v_min`, so a collapsed capacity cannot be laundered through a
+momentarily still environment.
+
+*Enforced in* `TemporalLayer.v_sys`, `TemporalLayer.end_cycle`, `GateConfig.v_sys_floor`,
+`V_SYS_MIN`.
+
+---
+
+## 5. LLM tool-call middleware
+
+`gps/middleware.py` puts the same gate between a model's tool call and its side
+effect. It is transport-agnostic: normalize once, then render as an OpenAI
+`tool` message or an Anthropic `tool_result` block.
 
 ```python
-solver.add(C1 == And(coupled, age <= tau_stale))          # C1 sensory coupling
-solver.add(C2 == (v_sys >= v_env))                        # C2 velocity matching
-solver.add(C3 == And([inside(M_i) for M_i in models]))    # C3 boundary validity
-solver.add(C4 == And(eps <= eps_cap, burned + eps <= eps_budget, eps > 0))  # C4
-solver.add(C5 == probe_permitted)                         # C5 non-causal inversion
-verdict = solver.check(C1, C2, C3, C4, C5)
+from gps.middleware import GatedAgentWrapper, gated_tool
+
+@gated_tool("execute_trade", effect=lambda a: (-a["notional"], -0.1 * a["notional"], 0.0))
+def execute_trade(notional: float) -> str:
+    ...
+
+wrapper = GatedAgentWrapper([execute_trade], invariants=..., temporal=...,
+                            gate=..., sandbox=...)
+wrapper.tools_schema()                     # OpenAI `tools` array
+messages = wrapper.run(llm, messages)      # gate every call in the loop
 ```
 
-Two distinct diagnostics come out of an UNSAT verdict:
+A refused call returns structured feedback rather than an exception:
 
-* `unsat_core` — Z3's *sufficient* reason, i.e. a subset of the conditions whose
-  failure already makes the commit impossible;
-* `failed` — every condition that does not hold, recovered by asking the solver
-  whether each literal can still be satisfied under the pinned evidence.
+```json
+{"status": "UNSAT", "executed": false,
+ "steering": {"mode": "CausalInversion", "axiom": "CA2",
+              "directive": "REDUCE COMMITMENT (C4): ...",
+              "suggested_max_step": 40.0}}
+```
 
-Routing consumes `failed` (all violated conditions), so the choice of operator
-never depends on which minimal core Z3 happened to return. `explain()` prints
-both.
+Design rules, learned the hard way:
 
-## 4. The sandbox
+- **A tool that did not run must not move the ledger.** Only `ActiveAvoidance`
+  repositions the state (that is its job); the other three answer in feedback.
+- **A tool's effect is exact**, so the post-condition can be previewed for free
+  before the gate. A ruinous step is reported as `C3`, not as "too expensive".
+- **`C5` is a prior gate.** If probe permission is withheld, no operator that
+  acts is available either, so the divergence is absorbed.
+- **Feedback must be actionable**: `suggested_max_step` is the largest step that
+  would have been legal, measured from the pre-steering state.
 
-`AtomicFlashLoanEvaluator.probe(delta)` is the flash-loan isomorphism:
+`python examples/tool_agent_demo.py` runs a mock function-calling model (no API
+key) whose plan includes an irreversible `liquidate_all()`. All four operators
+appear; the irreversible call never executes.
 
-| Flash loan | Sandbox |
-|---|---|
-| `eth_call` off-chain simulation | `shadow = current.moved(delta)` on a frozen copy |
-| post-condition check | `invariants.violations(shadow.vector)` |
-| commit | `temporal.commit(shadow)` + pointer update |
-| atomic revert | live state and digests asserted **bit-identical** to pre-probe |
-| gas fee `ε` | `fee = fee_base + fee_rate·‖delta‖`, charged on commit *and* on revert |
-| `ε > ε_max` | probe refused before touching live state, `ε` charged = 0 |
+---
 
-The revert path calls `_assert_atomic`, which raises `AtomicityViolation` if the
-live state drifted or any manifold digest changed. Rollback correctness is not
-assumed anywhere in the suite; it is checked on every reverted probe.
+## 6. Benchmark
 
-`sandbox.shrink_to_affordable(delta)` implements safeguard 2 (cap commitment
-gain): scale a step down until `ε ≤ ε_max`, so a forced probe is always
-affordable.
+Two agents, identical telemetry, identical initial state `(520, 52, 30)`, both
+granted a perfect `M1` oracle. The baseline is *un-gated*: it validates against
+the outer envelope, pays no verification cost, and has no `C1/C2/C4/C5` and no
+routing. The gated agent runs the full loop.
 
-## 5. UNSAT routing
-
-`FeedforwardRouter` maps a failure set to one operator through a fixed,
-total ladder — `C3 → C4 → C5 → C1 → C2`, first match wins:
-
-| Failed | Operator | Effect |
-|---|---|---|
-| `C3` boundary | **ActiveAvoidance** | reroute away from the lure, project inside `∂M_i`, attenuate `C1` to 40% for one cycle |
-| `C4` cost | **CausalInversion** | apply `−0.35·u(t)`, project inside `∂M_i` |
-| `C5` permission | **NarrativeAbsorption** | compress the divergence to a symbol; `M` and control parameters untouched |
-| `C1` freshness | **TemporalDelay** | buffer and wait, watchdog-armed |
-| `C2` velocity | **TemporalDelay** | wait for reality to slow down, watchdog-armed |
-
-Both steering operators are *boundary-projecting* (assumption A1): their output
-is projected into every `∂M_i` before it is written back, and the displacement is
-capped at `max_steer_norm`. A test fuzzes all four operators over adversarial
-deltas and asserts the emitted state is always valid. Without the cap, `−u(t)`
-against a persistent lure is a positive feedback loop that pins the state to a
-boundary — which is exactly what a naive implementation does.
-
-## 6. Safeguards against causal inversion (§7)
-
-| Safeguard | Implementation |
-|---|---|
-| 1. Symbolic bounded probes instead of `IF-TRUE` gates | every step goes through gate → sandbox, never a blocking prerequisite |
-| 2. Cap commitment gain (`ε ≤ ε_max`) | `shrink_to_affordable` on watchdog-forced probes |
-| 3. Simulation watchdog timer | `GatedAgent._no_commit_run`: after 3 cycles without a commit the loop *must* touch reality, overriding `C1` and `C5` (never `C3`/`C4`) |
-| 4. Somatic friction as interrupt | `C2`/`C4` failures are surfaced as telemetry (`CycleRecord.v_env`, `.epsilon`) rather than swallowed |
-
-The watchdog deliberately counts **cycles without a commit**, not cycles without
-movement: steering that never resolves the divergence is still a stall.
-
-## 7. Benchmark
-
-Two agents, one telemetry stream, identical manifolds and starting state. Each
-keeps its own invariant library, so neither can perturb the other.
-
-**Environment** (`gps/environment.py`) — deterministic, seeded per `(seed, tick)`:
-sinusoidal drift plus Gaussian noise (noisy telemetry), four kinds of disturbance:
-
-* `spike` — solvency telemetry dislocates by +980 for 3 ticks (`v_env` explodes)
-* `trap` — reserve lured to 3.0 for 22 ticks, below the protected floor of 15
-* `overload` — load lured to 132 for 24 ticks, above the envelope cap of 100
-* `dropout` — the sensor is blinded for 4 ticks (stale telemetry, `C1` fails)
-
-**Baseline** (`BaselineAgent`) — the charitable control: a blocking `IF-TRUE`
-gate that validates the candidate state against the *outer envelope only*, then
-writes it to live state with no sandbox, no freshness check, no velocity check,
-no protected-state check, no cost check, no probe permission and no routing. When
-the envelope check fails it enters `WHILE P(x) == False: WAIT` with no watchdog.
-It is granted a perfect `M1` oracle and pays no verification cost — a
-conservative comparison.
-
-**Metrics.** Violations are counted per cycle; a *ruin event* is an entry into an
-invalid committed state. A *stall* is a cycle with no commit and no steering; a
-*deadlock cycle* is a stall run longer than `WATCHDOG_LIMIT` (8 = 3-cycle defer
-budget + a short velocity episode). ε burn is the sum of probe fees plus an idle
-cost of 0.5 per stalled cycle — open-loop waiting is not free, it consumes time
-and attention.
-
-### Result (`--ticks 240 --seed 7`)
+### 6.1 Single run — 240 ticks, seed 7
 
 ```
+$ python benchmarks/run_comparison.py
+
+  ticks=240  seed=7  ε_max/probe=12.0  ε_window=40 ticks/48 ε (rolling)
+  idle_cost=0.5  watchdog_limit=8
+
   ============================================================================================
   METRIC                                      Baseline Un-Gated Agent GPS Gated Agent
   ============================================================================================
   1. Invariant violations (cycles)            17                      0
      Ruin events (entry into ruin)            4                       0
   2. Deadlock / infinite-loop cycles          15                      0
-     Stalled cycles (total)                   29                      34
+     Stalled cycles (total)                   29                      37
      Longest stall run                        23                      3
-  3. Total resource burn (epsilon)            305.88                  187.41
-       probe/broadcast cost                   291.38                  170.41
-       idle cost of waiting                   14.50                   17.00
+  3. Total resource burn (epsilon)            305.88                  181.79
+       probe/broadcast cost                   291.38                  163.29
+       idle cost of waiting                   14.50                   18.50
   4. Valid task completions (SAT commits)     155                     142
      SAT commits (total)                      172                     142
      of which productive                      153                     118
      of which ruinous (invalid)               17                      0
      Atomic reverts (rollbacks)               0                       17
-     epsilon per valid commit                 1.97                    1.32
+     epsilon per valid commit                 1.97                    1.28
      Gate verdicts SAT / UNSAT                211 / 29                197 / 43
      Final state                              valid                   valid
   ============================================================================================
+
+  UNSAT feedforward operators exercised (GPS):
+    TemporalDelay=22   CausalInversion=6   NarrativeAbsorption=15   ActiveAvoidance=17
 ```
 
-All four operators fire in the run: `TemporalDelay=22  CausalInversion=9
-NarrativeAbsorption=12  ActiveAvoidance=17`.
+### 6.2 Robustness — 20 seeds × 5 horizons
 
-**How to read it.** The gated loop never enters ruin and never deadlocks; the
-baseline does both, and spends 63% more ε doing it. The baseline makes 13 more
-valid commits — it acts on every tick without verifying, and it is handed a
-perfect envelope oracle — so the honest reading is *throughput parity at zero
-ruin, at lower cost per valid commit*, not a throughput win. GPS's 17 reverts are
-the price of the sandbox: every one of them is a transition that the baseline
-would have committed.
+Mean per horizon over 20 seeds; the gated agent records **zero violations and
+zero deadlock cycles in all 100 runs**.
 
-Across 20 seeds × 5 horizons (60/240/400/800/1600 ticks, 100 runs) the gated
-agent records **0 violations and 0 deadlock cycles**, with the longest stall run
-never exceeding 5 cycles; the baseline ruins and deadlocks in every run. At 1600
-ticks the gated loop makes 1085 commits on 957 ε against the baseline's 1159
-valid commits on 1052 ε.
+| ticks | GPS viol | GPS deadlock | GPS commits | GPS ε | max stall run | base viol | base deadlock | base valid | base ε |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 60 | 0 | 0 | 25.4 | 61.2 | 7 | 15.7 | 0.0 | 28.4 | 140.0 |
+| 240 | 0 | 0 | 140.0 | 184.8 | 5 | 17.0 | 14.7 | 149.6 | 280.1 |
+| 400 | 0 | 0 | 257.3 | 283.5 | 5 | 12.9 | 11.3 | 267.1 | 378.9 |
+| 800 | 0 | 0 | 524.7 | 490.0 | 5 | 13.8 | 14.0 | 559.4 | 606.4 |
+| 1600 | 0 | 0 | 1086.8 | 950.3 | 5 | 14.9 | 12.2 | 1154.0 | 1051.6 |
+
+### 6.3 Reading the result
+
+**Integrity.** The baseline spends 13–17 cycles per run inside a ruined state
+(11–18 across seeds); the gated agent spends none, in any run, at any horizon.
+
+**Liveness.** From 240 ticks up, the baseline loses 11–15 cycles per run to
+open-loop waiting, with runs of 22–23 consecutive dead cycles; the gated agent's
+longest stall run never exceeds 7, bounded by the watchdog and the `C5` lock.
+(At 60 ticks the baseline has not yet accumulated a deadlock run — its failure
+there is ruin, not stasis.)
+
+**Cost.** The gated agent burns less ε at every horizon, because it refuses
+unaffordable probes instead of broadcasting into the dark. The advantage is
+largest where the run is short and narrows as the horizon grows:
+
+| ticks | ε per valid commit (gated) | (un-gated) | gap |
+|---:|---:|---:|---:|
+| 60 | 2.41 | 4.93 | −51% |
+| 240 | 1.32 | 1.87 | −29% |
+| 400 | 1.10 | 1.42 | −22% |
+| 800 | 0.93 | 1.08 | −14% |
+| 1600 | 0.87 | 0.91 | −4% |
+
+The narrowing is expected and worth stating plainly: the baseline's ruined
+cycles are a roughly fixed cost per run, so the longer the run, the more its
+wasted spend amortises.
+
+**Throughput.** The gated agent completes 4–11% fewer valid commits (6.4% at 240
+ticks: 140 vs 150 on average). That gap is the price of verifying every step,
+and it is the *conservative* reading: the baseline is handed a perfect `M1`
+oracle, pays no verification cost, and still ends each run in ruin.
+Verification is not free; the claim is that it is cheaper than the ruin it
+prevents.
+
+**What this does not show.** It is not evidence for the psychological or
+economic reading of the theory, and the flash-loan correspondence is structural,
+not a claim about markets. The environment is synthetic by necessity: the point
+is that the mechanism is implementable, self-consistent, and total — not that any
+particular deployment is safe.
+
+---
+
+## 7. Anti-inversion safeguards
+
+§7 of the paper names four mechanisms that keep the loop from inverting into
+"infinite retry". All four are in `engine.GatedAgent`:
+
+| Safeguard | Implementation |
+|---|---|
+| 1. Deadline / watchdog | `_no_commit_run ≥ Σ deferral budgets` forces a bounded probe |
+| 2. Capped commitment gain | `shrink_to_affordable` + adaptive `_gain_scale` (halved on `C4`) |
+| 3. Bounded certainty lock | `certainty_lock_after` deferrals → one forced probe, then release |
+| 4. Audit trail | `RunLedger` / `CycleRecord` per cycle: verdict, mode, ε, state |
+
+The watchdog counts cycles **without a commit**, not cycles without movement: a
+system that keeps nudging itself sideways without ever committing has not made
+progress, and counting movement would hide exactly that failure.
+
+---
 
 ## 8. Tests
 
-```bash
-python -m pytest tests -q      # 73 passed
+```
+$ python -m pytest tests -q
+118 passed in 7.43s
 ```
 
-| Group | What is proven |
+| File | Covers |
 |---|---|
-| `∂M_i/∂t = 0` | digests stable across 50 pointer updates, across a 240-cycle run, across library expansion; frozen models reject assignment |
-| Z3 gate | SAT when all conditions hold; each of `C1..C5` isolated as the sole blocker; multi-condition failure sets; cumulative ε budget; determinism; tightened thresholds flip verdicts |
-| Atomic rollback | commit advances state and charges ε; protected transition reverts with state and digests bit-identical; over-budget probe refused at zero cost; ε conservation |
-| `T_k` operators | selection is total and deterministic; delay holds state and propagates the watchdog; inversion reverses polarity; absorption leaves `M` untouched and emits a symbol; avoidance moves away from the lure and stays legal; all operators are boundary-projecting under fuzzing |
-| End to end | gated agent: 0 violations, 0 deadlocks, all four operators exercised, gate consulted every cycle, run-to-run determinism; baseline: ruins and deadlocks |
+| `tests/test_invariants.py` | `dM/dt = 0`, C1–C5 in isolation, unsat cores, atomic rollback, ε conservation, operator selection, end-to-end run |
+| `tests/test_completeness.py` | CA1–CA4: rolling replenishment, displacement cap, envelope intersection, routing floor, 1,600-tick sustainability |
+| `tests/test_middleware.py` | decorator contract, SAT execution, all four UNSAT modes, wire formats, agent loop |
+
+The suite includes fuzz tests: no `T_k` operator can emit a state outside
+`∂M_safe`, for any start state and any delta.
+
+---
 
 ## 9. Assumptions and limits
 
-Stated plainly, because a benchmark is only as honest as its assumptions:
+* **A1 — steering projection.** Every `T_k` projects its output into `∂M_safe`
+  and caps displacement. Without this, `−u(t)` is a positive feedback loop.
+  This is an implementation choice, not a paper theorem.
+* **A2 — full failure set.** The router consumes all failed conditions, not the
+  minimal core. The core is a *proof* artifact; the router needs the *diagnosis*.
+* **A3 — idle cost.** Waiting costs 0.5 ε/cycle. A modelling choice, not a
+  measurement; without it, unbounded waiting looks free.
+* **A4 — deterministic routing ladder** `C3 > C5 > C4 > C1 > C2`. The paper
+  fixes the vocabulary, not the policy. `C3` outranks everything because a
+  boundary breach is non-negotiable; `C5` outranks `C4` because "you may not
+  probe" makes a probe-shaped response unavailable.
+* **A5 — disjoint disturbances.** Episodes are laid out without overlap so each
+  metric is attributable; short horizons drop episodes that no longer fit.
+* **A6 — the baseline is charitable.** It gets a perfect `M1` oracle and no
+  verification cost. A weaker baseline would make the comparison flattering and
+  useless.
 
-* **A1 — boundary-projective steering.** `T_k` outputs are projected into every
-  `∂M_i` and capped in magnitude. Without projection, feedforward steering can
-  itself violate an invariant, which would break the "0 violations" claim.
-* **A2 — charitable baseline.** The baseline is given a perfect `M1` oracle and
-  pays no verification cost. It is not a strawman: it never writes a state
-  outside `M1`. Everything it gets wrong follows from the conditions it does not
-  model.
-* **A3 — idle cost.** Waiting is charged 0.5 ε/cycle. This is a modelling choice,
-  not a measurement; without it, unbounded waiting looks free.
-* **A5 — replenishing ε budget.** The gate always enforces a cumulative budget,
-  and `test_gate_enforces_the_cumulative_epsilon_budget` exhausts it deliberately.
-  In the benchmark the allowance scales with the horizon
-  (`scenario.budget_for`: 3 ε per tick, floor 400) so that running 1600 cycles
-  measures the mechanism rather than bankruptcy — a fixed 400 ε cap turns every
-  long run into permanent `C4` failure, which is resource exhaustion, not
-  deadlock.
-* **A4 — metric definitions.** "Deadlock" is a stall run longer than 8 cycles;
-  "productive" is a commit within 25 units of telemetry. Both are parameters of
-  this harness, not claims of the paper.
-* **What this does not show.** It does not validate the psychological or economic
-  reading of the theory, and it is not evidence about human cognition. It shows
-  that the *formal mechanism* — five-condition gate, atomic evaluation boundary,
-  four feedforward operators, bounded probe cost — is implementable,
-  self-consistent, and behaves as specified under adversarial telemetry. The
-  isomorphism to flash loans is structural, not a claim about markets.
+---
 
 ## 10. Determinism
 
-No wall-clock reads, no network, no threads; every random draw comes from a
-seeded `random.Random`. `test_benchmark_is_deterministic` runs both agents twice and compares
-the ledgers for equality. Changing `--seed` changes the disturbance schedule;
-changing `--ticks` changes the horizon. Both are reproducible.
+Seeded `random.Random` only. No wall clock, no `time.time()`, no network, no
+threads, no LLM, no floating-point reduction over unordered sets. Two runs of
+`benchmarks/run_comparison.py` with the same `--seed` and `--ticks` produce
+byte-identical ledgers.
 
-```bash
-python benchmarks/run_comparison.py --ticks 400 --seed 11
-python benchmarks/run_comparison.py --json | head -40
 ```
+$ python benchmarks/run_comparison.py --ticks 800 --seed 11 --json
+```
+
+---
+
+## 11. Layout
+
+```
+gps/
+  models.py        state, bounds, manifolds, verdicts, completeness axioms
+  layers.py        TemporalLayer (G×V), AtemporalInvariantLayer (M)
+  gate.py          Z3 five-condition gate, unsat cores
+  sandbox.py       atomic probe / commit / rollback, ε ledger
+  unsat_router.py  T1–T4 operators, selection ladder
+  engine.py        gated loop, baseline, run ledger, safeguards
+  environment.py   seeded adversarial telemetry
+  scenario.py      manifolds M1/M2, factories
+  middleware.py    @gated_tool, GatedAgentWrapper (OpenAI / Anthropic / local)
+benchmarks/
+  run_comparison.py
+examples/
+  tool_agent_demo.py
+tests/
+docs/
+  Gated_Predicate_Spaces_Specification.pdf
+  SUBSTACK_LAUNCH_NOTE.md
+```
+
+---
+
+## 12. Reference
+
+Hussaini Muhammad Auwal, *Gated Predicate Spaces: A Unified Mechanics of Human
+Cognition, Provision, and Automated Reasoning*, December 2026.
+The specification is vendored at `docs/Gated_Predicate_Spaces_Specification.pdf`.
+
+MIT licensed. The implementation is independent of the paper's author.

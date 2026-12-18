@@ -26,7 +26,6 @@ from gps.scenario import (
     build_invariant_layer,
     build_sandbox,
     build_temporal_layer,
-    budget_for,
 )
 from gps.unsat_router import DEFAULT_MODE, FeedforwardRouter
 
@@ -77,6 +76,7 @@ def _snapshot(**overrides: object) -> GateSnapshot:
         "coupled": True,
         "probe_permitted": True,
         "burned": 0.0,
+        "rolling_burn": 0.0,
     }
     base.update(overrides)
     return GateSnapshot(**base)  # type: ignore[arg-type]
@@ -144,7 +144,7 @@ def test_dm_dt_is_zero_over_a_full_run() -> None:
     agent = GatedAgent(
         temporal,
         invariants,
-        build_gate(invariants, eps_budget=budget_for(TICKS)),
+        build_gate(invariants),
         build_sandbox(temporal, invariants),
     )
     before = invariants.model_digests()
@@ -197,11 +197,21 @@ def test_gate_reports_every_failed_condition(gate: DeductiveRoutingGate) -> None
     assert set(result.unsat_core) <= set(result.failed)
 
 
-def test_gate_enforces_the_cumulative_epsilon_budget(gate: DeductiveRoutingGate) -> None:
+def test_gate_enforces_the_rolling_epsilon_budget(gate: DeductiveRoutingGate) -> None:
+    """CA1: the window budget blocks a probe that would overdraw the allowance."""
     config = gate.config
-    result = gate.evaluate(_snapshot(epsilon=5.0, burned=config.eps_budget - 1.0))
+    result = gate.evaluate(_snapshot(epsilon=5.0, rolling_burn=config.eps_window_budget - 1.0))
     assert not result.sat
     assert result.unsat_core == ("C4",)
+
+
+def test_rolling_budget_replenishes(gate: DeductiveRoutingGate) -> None:
+    """CA1: the same probe is allowed once the window has slid past the old spend."""
+    config = gate.config
+    blocked = _snapshot(epsilon=5.0, rolling_burn=config.eps_window_budget - 1.0)
+    replenished = _snapshot(epsilon=5.0, rolling_burn=0.0)
+    assert not gate.evaluate(blocked).sat
+    assert gate.evaluate(replenished).sat
 
 
 def test_gate_is_deterministic(gate: DeductiveRoutingGate) -> None:
@@ -312,6 +322,7 @@ def test_rollback_never_corrupts_state(
         (("C1",), RoutingMode.TEMPORAL_DELAY),
         (("C2",), RoutingMode.TEMPORAL_DELAY),
         (("C2", "C4"), RoutingMode.CAUSAL_INVERSION),
+        (("C4", "C5"), RoutingMode.NARRATIVE_ABSORPTION),
         (("C1", "C3"), RoutingMode.ACTIVE_AVOIDANCE),
         ((), DEFAULT_MODE),
     ],
@@ -423,7 +434,7 @@ def _run_gps(ticks: int = TICKS, seed: int = SEED) -> tuple[LedgerSummary, Atemp
     agent = GatedAgent(
         temporal,
         invariants,
-        build_gate(invariants, eps_budget=budget_for(TICKS)),
+        build_gate(invariants),
         build_sandbox(temporal, invariants),
     )
     ledger = RunLedger(agent.name)

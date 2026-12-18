@@ -18,8 +18,8 @@ mutated in place, which is how ``∂M_i/∂t = 0`` is enforced operationally.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable, Sequence
 from enum import Enum
-from typing import Iterable, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -36,6 +36,53 @@ Vector = tuple[float, ...]
 PROTECTED_MARGIN: float = 0.01
 
 
+class CompletenessAxiom(str, Enum):
+    """Long-horizon stability guarantees (CA1–CA4).
+
+    These four invariants were extracted from the 1,600-tick stress runs. Each
+    one closes a failure mode that only appears when the loop runs long enough
+    for a transient to become a fixed point. They are enforced in code, not
+    merely documented: the gate, the router and the layers all reference them.
+    """
+
+    ROLLING_REPLENISHMENT = "CA1"
+    GAIN_CAPPED_INVERSION = "CA2"
+    SAFE_ENVELOPE_INTERSECTION = "CA3"
+    ROUTING_FLOOR = "CA4"
+
+
+COMPLETENESS_AXIOMS: dict[CompletenessAxiom, str] = {
+    CompletenessAxiom.ROLLING_REPLENISHMENT: (
+        "CA1 (C4): expenditure is bounded over a rolling window, not over a lifetime; "
+        "ε ≤ ε_max per probe and Σε over the window ≤ ε_window, so a long-horizon run "
+        "replenishes capacity instead of guaranteeing eventual exhaustion."
+    ),
+    CompletenessAxiom.GAIN_CAPPED_INVERSION: (
+        "CA2 (T2): causal inversion is displacement-capped, ‖−u(t)‖ ≤ δ_max, so "
+        "counter-effort cannot run away into a boundary corner under a persistent lure."
+    ),
+    CompletenessAxiom.SAFE_ENVELOPE_INTERSECTION: (
+        "CA3 (T4): active avoidance projects onto ∂M_safe = ⋂_i ∂M_i — the "
+        "intersection of every boundary, protected boxes included — so lateral "
+        "steering cannot drift into a protected floor it is not currently pointed at."
+    ),
+    CompletenessAxiom.ROUTING_FLOOR: (
+        "CA4 (C2): routing velocity has a floor, v_sys ≥ v_min > 0, and C2 encodes it, "
+        "so evaluation capacity can never decay into permanent C2 lockout."
+    ),
+}
+
+#: CA2 — maximum steering displacement ``δ_max`` for a single feedforward move.
+DELTA_MAX: float = 40.0
+
+#: CA4 — minimum routing velocity ``v_min``; capacity never decays below this.
+V_SYS_MIN: float = 1.0
+
+#: CA1 — default rolling window (ticks) and the spend allowed inside it.
+EPS_WINDOW: int = 40
+EPS_WINDOW_BUDGET: float = 48.0
+
+
 def _freeze(vector: Iterable[float]) -> Vector:
     """Coerce any numeric sequence into an immutable ``Vector``."""
     return tuple(float(v) for v in vector)
@@ -50,7 +97,7 @@ class Bound(BaseModel):
     hi: float
 
     @model_validator(mode="after")
-    def _check_order(self) -> "Bound":
+    def _check_order(self) -> Bound:
         if self.lo > self.hi:
             raise ValueError(f"degenerate bound: lo={self.lo} > hi={self.hi}")
         return self
@@ -84,7 +131,7 @@ class InvariantModel(BaseModel):
     description: str = ""
 
     @model_validator(mode="after")
-    def _check_arity(self) -> "InvariantModel":
+    def _check_arity(self) -> InvariantModel:
         if self.protected is not None and len(self.protected) != len(self.domain):
             raise ValueError("protected box must match domain arity")
         return self
@@ -147,7 +194,7 @@ class GroundState(BaseModel):
     coupled: bool = True
 
     @model_validator(mode="after")
-    def _check_dim(self) -> "GroundState":
+    def _check_dim(self) -> GroundState:
         if not self.vector:
             raise ValueError("ground state vector must be non-empty")
         return self
@@ -156,7 +203,7 @@ class GroundState(BaseModel):
     def dim(self) -> int:
         return len(self.vector)
 
-    def moved(self, delta: Sequence[float]) -> "GroundState":
+    def moved(self, delta: Sequence[float]) -> GroundState:
         """Return a new state advanced by ``delta`` — never mutates ``self``."""
         if len(delta) != self.dim:
             raise ValueError("delta arity mismatch")
@@ -223,6 +270,8 @@ class RoutingDecision(BaseModel):
     state: GroundState
     rationale: str
     steered: bool = False
+    displacement_norm: float = 0.0
+    axiom: CompletenessAxiom | None = None
     symbolic_label: str | None = None
     throttle_cycles: int = 0
     watchdog: bool = False

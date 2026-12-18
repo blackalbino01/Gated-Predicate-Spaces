@@ -17,11 +17,12 @@ from __future__ import annotations
 import hashlib
 import math
 from collections import deque
-from typing import Sequence
+from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
 from .models import (
+    V_SYS_MIN,
     Bound,
     GroundState,
     InvariantModel,
@@ -60,7 +61,7 @@ class TemporalLayer:
         self,
         x0: Sequence[float],
         window: int = 6,
-        v_sys_floor: float = 1.0,
+        v_sys_floor: float = V_SYS_MIN,
     ) -> None:
         self._x: GroundState = GroundState(vector=_freeze(x0), tick=0, coupled=True)
         self._telemetry: deque[tuple[int, Vector]] = deque(maxlen=window)
@@ -175,14 +176,31 @@ class AtemporalInvariantLayer:
         """True iff the point satisfies *all* manifolds simultaneously."""
         return not self.violations(vector)
 
-    def clamp(self, vector: Sequence[float]) -> Vector:
-        """Project a point inside *every* manifold, not just the active one.
+    def safe_envelope(self) -> tuple[Bound, ...]:
+        """CA3: ``∂M_safe = ⋂_i ∂M_i`` — the intersection of every domain box.
 
-        Feedforward steering uses this, so no ``T_k`` operator can write a state
-        that violates a boundary it was not currently pointed at (assumption A1).
+        Protected sub-boxes are not intervals, so they are reported separately by
+        :meth:`protected_boxes`; :meth:`clamp` respects both.
+        """
+        arity = len(self._models[0].domain)
+        lo = [max(m.domain[axis].lo for m in self._models) for axis in range(arity)]
+        hi = [min(m.domain[axis].hi for m in self._models) for axis in range(arity)]
+        return tuple(Bound(lo=a, hi=b) for a, b in zip(lo, hi))
+
+    def protected_boxes(self) -> tuple[tuple[Bound, ...], ...]:
+        """Every protected sub-box across the library (CA3 exclusion set)."""
+        return tuple(m.protected for m in self._models if m.protected is not None)
+
+    def clamp(self, vector: Sequence[float]) -> Vector:
+        """Project a point onto ``∂M_safe``: every domain, minus every protected box.
+
+        This is the single projection used by all feedforward steering, so no
+        ``T_k`` operator can write a state that violates a boundary it was not
+        currently pointed at (CA3). Box projections converge in a couple of
+        passes; three is a safety margin.
         """
         projected = _freeze(vector)
-        for _ in range(3):  # box projections converge in a couple of passes
+        for _ in range(3):
             for model in self._models:
                 projected = model.clamp(projected)
         return projected

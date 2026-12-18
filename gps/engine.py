@@ -20,7 +20,7 @@ The baseline is intentionally *not* a strawman: it never writes a state outside
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from collections.abc import Sequence
 
 from .gate import CONDITION_NAMES, DeductiveRoutingGate, GateSnapshot
 from .layers import AtemporalInvariantLayer, TemporalLayer
@@ -90,6 +90,7 @@ class GatedAgent:
         self._force_probe: bool = False
         self._lock_until: int = -1
         self._throttle_gain: float = 1.0
+        self._gain_scale: float = 1.0
 
     # -------------------------------------------------------------------- step
     def step(self, telemetry: Sequence[float], fresh: bool, tick: int) -> CycleRecord:
@@ -108,7 +109,10 @@ class GatedAgent:
         v_sys = self.temporal.v_sys
         # A throttled channel is *degraded*, not blind: the loop keeps running on
         # attenuated telemetry instead of freezing (that is ActiveAvoidance's point).
-        gain = self._gain * (self._throttle_gain if tick <= self._throttle_until else 1.0)
+        # ``_gain_scale`` is safeguard 2 in adaptive form: cost pressure shrinks the
+        # proposal instead of being absorbed by ever-larger counter-effort.
+        gain = self._gain * self._gain_scale
+        gain *= self._throttle_gain if tick <= self._throttle_until else 1.0
         delta = pursuit_delta(current.vector, telemetry, gain, self._deadband)
 
         if not any(delta):
@@ -148,17 +152,19 @@ class GatedAgent:
             coupled=True if forced else coupled,
             probe_permitted=probe_permitted,
             burned=self.sandbox.burned,
+            rolling_burn=self.sandbox.rolling_burn(tick, self.gate.config.eps_window),
         )
         self.temporal.record_routing_ops(len(CONDITION_NAMES) + 1)
         verdict = self.gate.evaluate(snapshot)
         self._force_probe = False
 
         if verdict.sat:
-            outcome = self.sandbox.probe(delta)
+            outcome = self.sandbox.probe(delta, tick)
             self.temporal.record_routing_ops(2)
             if outcome.committed:
                 self._consecutive_unsat = 0
                 self._no_commit_run = 0
+                self._gain_scale = 1.0
                 return CycleRecord(
                     tick=tick,
                     v_env=v_env,
@@ -232,6 +238,11 @@ class GatedAgent:
             self._no_commit_run = 0
         else:
             self._no_commit_run += 1
+
+        if "C4" in set(failed):
+            # Safeguard 2 (cap commitment gain): a step the budget cannot afford is
+            # retried smaller, never escalated.
+            self._gain_scale = max(self._gain_scale * 0.5, 0.05)
 
         if decision.throttle_cycles:
             self._throttle_until = tick + decision.throttle_cycles

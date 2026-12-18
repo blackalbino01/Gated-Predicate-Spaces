@@ -11,13 +11,20 @@ Public surface::
     AtomicFlashLoanEvaluator                 # sandbox (atomic probe / rollback)
     FeedforwardRouter, RoutingMode           # UNSAT operators T_k
     GatedAgent, BaselineAgent, RunLedger     # control loops and accounting
+    gated_tool, GatedAgentWrapper            # LLM tool-call middleware
+    CompletenessAxiom, COMPLETENESS_AXIOMS   # CA1–CA4 long-horizon guarantees
 """
 
 from .engine import BaselineAgent, GatedAgent, RunLedger, pursuit_delta
 from .gate import CONDITION_NAMES, CONDITION_TITLES, DeductiveRoutingGate, GateConfig, GateSnapshot
 from .layers import AtemporalInvariantLayer, PointerUpdate, TemporalLayer
+from .middleware import GatedAgentWrapper, GatedToolResult, ToolCall, ToolSpec, gated_tool
 from .models import (
+    COMPLETENESS_AXIOMS,
+    DELTA_MAX,
+    V_SYS_MIN,
     Bound,
+    CompletenessAxiom,
     CycleRecord,
     GateResult,
     GroundState,
@@ -31,33 +38,42 @@ from .sandbox import AtomicFlashLoanEvaluator, AtomicityViolation, SandboxLedger
 from .unsat_router import DEFAULT_MODE, ROUTING_TABLE, FeedforwardRouter
 
 __all__ = [
+    "COMPLETENESS_AXIOMS",
+    "CONDITION_NAMES",
+    "CONDITION_TITLES",
+    "DEFAULT_MODE",
+    "DELTA_MAX",
+    "ROUTING_TABLE",
+    "V_SYS_MIN",
     "AtemporalInvariantLayer",
     "AtomicFlashLoanEvaluator",
     "AtomicityViolation",
     "BaselineAgent",
     "Bound",
-    "CONDITION_NAMES",
-    "CONDITION_TITLES",
+    "CompletenessAxiom",
     "CycleRecord",
-    "DEFAULT_MODE",
     "DeductiveRoutingGate",
     "FeedforwardRouter",
     "GateConfig",
     "GateResult",
     "GateSnapshot",
     "GatedAgent",
+    "GatedAgentWrapper",
+    "GatedToolResult",
     "GroundState",
     "InvariantModel",
     "LedgerSummary",
     "PointerUpdate",
     "ProbeOutcome",
-    "ROUTING_TABLE",
     "RoutingDecision",
     "RoutingMode",
     "RunLedger",
     "SandboxLedger",
     "TemporalLayer",
+    "ToolCall",
+    "ToolSpec",
+    "gated_tool",
     "pursuit_delta",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
