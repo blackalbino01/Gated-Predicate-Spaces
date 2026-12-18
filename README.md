@@ -390,6 +390,7 @@ $ python benchmarks/run_comparison.py --ticks 800 --seed 11 --json
 ## 11. Layout
 
 ```
+LICENSE            MIT
 gps/
   models.py        state, bounds, manifolds, verdicts, completeness axioms
   layers.py        TemporalLayer (G×V), AtemporalInvariantLayer (M)
