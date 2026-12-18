@@ -1,0 +1,4 @@
+# Runtime + test dependencies. No API keys, no network access required at run time.
+z3-solver>=4.12,<5
+pydantic>=2.6,<3
+pytest>=8.0

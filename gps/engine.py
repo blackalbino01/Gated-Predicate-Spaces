@@ -1,0 +1,389 @@
+"""The two control loops compared by the benchmark.
+
+:class:`GatedAgent` is the full GPS loop of the whitepaper::
+
+    observe -> P(x) --SAT--> sandbox.probe -> atomic commit
+                     --UNSAT-> T_k steering -> (bounded) retry
+
+:class:`BaselineAgent` is the charitable control: a classical blocking
+``IF-TRUE`` gate with no atomic evaluation boundary. It validates the *candidate
+state against the outer envelope only*, then writes it directly to the live
+state. It has no freshness check (``C1``), no velocity check (``C2``), no
+protected-state check, no bounded cost check (``C4``), no speculative probe
+permission (``C5``) and no UNSAT routing at all — when the envelope check fails
+it enters ``WHILE P(x) == False: WAIT`` with no watchdog.
+
+The baseline is intentionally *not* a strawman: it never writes a state outside
+``M1``. Everything it gets wrong follows from the conditions it does not model.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Sequence
+
+from .gate import CONDITION_NAMES, DeductiveRoutingGate, GateSnapshot
+from .layers import AtemporalInvariantLayer, TemporalLayer
+from .models import (
+    CycleRecord,
+    GroundState,
+    LedgerSummary,
+    RoutingMode,
+    Vector,
+)
+from .sandbox import AtomicFlashLoanEvaluator
+from .unsat_router import FeedforwardRouter
+
+#: Opportunity cost of one stalled cycle (time, attention, metabolic energy).
+DEFAULT_IDLE_COST: float = 0.5
+
+#: A stall run longer than this counts as deadlock rather than bounded deferral.
+#:
+#: The gated loop's own defer budget is 3 cycles, but a velocity episode (``C2``
+#: unsatisfied because ``v_env > v_sys``) is a genuine incapacity that no watchdog
+#: can override — the system has to let reality slow down. The limit therefore
+#: allows a deferral window plus a short velocity episode before calling it
+#: deadlock, while still flagging the baseline's open-ended waits.
+WATCHDOG_LIMIT: int = 8
+
+
+def pursuit_delta(
+    current: Sequence[float], target: Sequence[float], gain: float, deadband: float
+) -> Vector:
+    """Proportional pursuit controller: ``u(t) = gain · (target − current)``."""
+    if math.dist(current, target) <= deadband:
+        return tuple(0.0 for _ in current)
+    return tuple(gain * (t - c) for c, t in zip(current, target))
+
+
+class GatedAgent:
+    """GPS loop: five-condition gate, atomic sandbox, feedforward UNSAT routing."""
+
+    name = "GPS Gated Agent"
+
+    def __init__(
+        self,
+        temporal: TemporalLayer,
+        invariants: AtemporalInvariantLayer,
+        gate: DeductiveRoutingGate,
+        sandbox: AtomicFlashLoanEvaluator,
+        router: FeedforwardRouter | None = None,
+        gain: float = 0.45,
+        deadband: float = 6.0,
+        certainty_lock_after: int = 2,
+        productive_tolerance: float = 25.0,
+    ) -> None:
+        self.temporal = temporal
+        self.invariants = invariants
+        self.gate = gate
+        self.sandbox = sandbox
+        self.router = router or FeedforwardRouter(invariants)
+        self._gain = gain
+        self._deadband = deadband
+        self._certainty_lock_after = certainty_lock_after
+        self._productive_tolerance = productive_tolerance
+
+        self._watchdog_budget = sum(self.router.budgets.values())
+        self._throttle_until: int = -1
+        self._consecutive_unsat: int = 0
+        self._no_commit_run: int = 0
+        self._force_probe: bool = False
+        self._lock_until: int = -1
+        self._throttle_gain: float = 1.0
+
+    # -------------------------------------------------------------------- step
+    def step(self, telemetry: Sequence[float], fresh: bool, tick: int) -> CycleRecord:
+        """Run one gate → probe → route cycle at ``tick``."""
+        try:
+            return self._step(telemetry, fresh, tick)
+        finally:
+            self.temporal.end_cycle()
+
+    def _step(self, telemetry: Sequence[float], fresh: bool, tick: int) -> CycleRecord:
+        coupled = fresh
+        self.temporal.observe(telemetry, tick, coupled=coupled)
+
+        current = self.temporal.x
+        v_env = self.temporal.v_env
+        v_sys = self.temporal.v_sys
+        # A throttled channel is *degraded*, not blind: the loop keeps running on
+        # attenuated telemetry instead of freezing (that is ActiveAvoidance's point).
+        gain = self._gain * (self._throttle_gain if tick <= self._throttle_until else 1.0)
+        delta = pursuit_delta(current.vector, telemetry, gain, self._deadband)
+
+        if not any(delta):
+            self.temporal.record_routing_ops(1)
+            return CycleRecord(
+                tick=tick,
+                v_env=v_env,
+                v_sys=v_sys,
+                proposed_delta=delta,
+                epsilon=0.0,
+                sat=True,
+                committed=False,
+                note="idle: within deadband, no probe required",
+            )
+
+        epsilon = self.sandbox.fee(delta)
+        forced = self._force_probe
+        if forced:
+            # Safeguard 2: cap commitment gain so the forced probe stays affordable.
+            delta = self.sandbox.shrink_to_affordable(delta)
+            epsilon = self.sandbox.fee(delta)
+        # C5: repeated failure to commit re-arms a *bounded* certainty lock, which
+        # spends exactly one cycle on symbolic consolidation before reality resumes.
+        if self._consecutive_unsat >= self._certainty_lock_after and tick >= self._lock_until:
+            self._lock_until = tick + 1
+            self._consecutive_unsat = 0
+        probe_permitted = forced or tick >= self._lock_until
+
+        # Safeguard 3: an expired simulation watchdog defaults to a bounded ground
+        # probe, overriding C1 (staleness) and C5 (certainty lock) — never C3/C4.
+        snapshot = GateSnapshot(
+            vector=current.vector,
+            v_env=v_env,
+            v_sys=v_sys,
+            epsilon=epsilon,
+            age=0.0 if forced else self.temporal.sample_age(tick),
+            coupled=True if forced else coupled,
+            probe_permitted=probe_permitted,
+            burned=self.sandbox.burned,
+        )
+        self.temporal.record_routing_ops(len(CONDITION_NAMES) + 1)
+        verdict = self.gate.evaluate(snapshot)
+        self._force_probe = False
+
+        if verdict.sat:
+            outcome = self.sandbox.probe(delta)
+            self.temporal.record_routing_ops(2)
+            if outcome.committed:
+                self._consecutive_unsat = 0
+                self._no_commit_run = 0
+                return CycleRecord(
+                    tick=tick,
+                    v_env=v_env,
+                    v_sys=v_sys,
+                    proposed_delta=delta,
+                    epsilon=outcome.epsilon,
+                    sat=True,
+                    committed=True,
+                    productive=outcome.state.is_close(telemetry, self._productive_tolerance),
+                    note="SAT commit (atomic, post-conditions verified)",
+                )
+            self._consecutive_unsat += 1
+            return self._route(
+                tick=tick,
+                v_env=v_env,
+                v_sys=v_sys,
+                delta=delta,
+                epsilon=outcome.epsilon,
+                sat=True,
+                failed=("C3",),
+                violations=outcome.violations,
+                note=f"revert: {outcome.reason}",
+                forced=forced,
+            )
+
+        self._consecutive_unsat += 1
+        return self._route(
+            tick=tick,
+            v_env=v_env,
+            v_sys=v_sys,
+            delta=delta,
+            epsilon=0.0,
+            sat=False,
+            failed=verdict.failed,
+            violations=(),
+            note=verdict.explain(),
+            forced=forced,
+        )
+
+    # ------------------------------------------------------------------- route
+    def _route(
+        self,
+        *,
+        tick: int,
+        v_env: float,
+        v_sys: float,
+        delta: Sequence[float],
+        epsilon: float,
+        sat: bool,
+        failed: Sequence[str],
+        violations: Sequence[str],
+        note: str,
+        forced: bool = False,
+    ) -> CycleRecord:
+        """Apply the feedforward operator selected by the UNSAT core."""
+        watchdog_expired = self._no_commit_run >= self._watchdog_budget
+        decision = self.router.route(
+            failed=failed,
+            state=self.temporal.x,
+            delta=delta,
+            violations=violations,
+            watchdog_expired=watchdog_expired,
+        )
+        if decision.steered:
+            self.temporal.commit(decision.state)
+
+        # The watchdog counts cycles *without a commit*, not cycles without
+        # movement: steering that never resolves the divergence is still a stall.
+        # A forced cycle re-arms the window so the safeguard keeps firing.
+        if forced:
+            self._no_commit_run = 0
+        else:
+            self._no_commit_run += 1
+
+        if decision.throttle_cycles:
+            self._throttle_until = tick + decision.throttle_cycles
+            self._throttle_gain = 0.4
+        if self._no_commit_run >= self._watchdog_budget:
+            self._force_probe = True
+
+        return CycleRecord(
+            tick=tick,
+            v_env=v_env,
+            v_sys=v_sys,
+            proposed_delta=tuple(delta),
+            epsilon=epsilon,
+            sat=sat,
+            committed=False,
+            mode=decision.mode,
+            stalled=not decision.steered,
+            note=f"{note} -> {decision.mode.value}: {decision.rationale}",
+        )
+
+
+class BaselineAgent:
+    """Blocking ``IF-TRUE`` gate: no sandbox, no routing, no watchdog."""
+
+    name = "Baseline Un-Gated Agent"
+
+    def __init__(
+        self,
+        temporal: TemporalLayer,
+        invariants: AtemporalInvariantLayer,
+        gain: float = 0.45,
+        deadband: float = 6.0,
+        fee_base: float = 0.5,
+        fee_rate: float = 0.06,
+        productive_tolerance: float = 25.0,
+    ) -> None:
+        self.temporal = temporal
+        self.invariants = invariants
+        self._gain = gain
+        self._deadband = deadband
+        self._fee_base = fee_base
+        self._fee_rate = fee_rate
+        self._productive_tolerance = productive_tolerance
+        self._envelope = invariants.models[0]
+
+    def _fee(self, delta: Sequence[float]) -> float:
+        return self._fee_base + self._fee_rate * math.dist(tuple(delta), tuple(0.0 for _ in delta))
+
+    def step(self, telemetry: Sequence[float], fresh: bool, tick: int) -> CycleRecord:
+        self.temporal.observe(telemetry, tick, coupled=fresh)
+        self.temporal.record_routing_ops(1)
+
+        current = self.temporal.x
+        v_env = self.temporal.v_env
+        v_sys = self.temporal.v_sys
+        delta = pursuit_delta(current.vector, telemetry, self._gain, self._deadband)
+
+        if not any(delta):
+            return CycleRecord(
+                tick=tick,
+                v_env=v_env,
+                v_sys=v_sys,
+                proposed_delta=delta,
+                epsilon=0.0,
+                sat=True,
+                committed=False,
+                note="idle: within deadband",
+            )
+
+        candidate: GroundState = current.moved(delta)
+
+        if not self._envelope.contains(candidate.vector):
+            # IF-TRUE gate blocks; no routing, no watchdog, no bounded probe.
+            return CycleRecord(
+                tick=tick,
+                v_env=v_env,
+                v_sys=v_sys,
+                proposed_delta=delta,
+                epsilon=0.0,
+                sat=False,
+                committed=False,
+                stalled=True,
+                note="open-loop WAIT: envelope check failed, no UNSAT routing",
+            )
+
+        # Commit without post-condition verification and without any atomic boundary.
+        self.temporal.commit(candidate)
+        fee = self._fee(delta)
+        violations = self.invariants.violations(candidate.vector)
+        return CycleRecord(
+            tick=tick,
+            v_env=v_env,
+            v_sys=v_sys,
+            proposed_delta=delta,
+            epsilon=fee,
+            sat=True,
+            committed=True,
+            productive=candidate.is_close(telemetry, self._productive_tolerance),
+            violation="; ".join(violations) if violations else None,
+            note="unchecked live commit" if not violations else "unchecked live commit INTO INVARIANT",
+        )
+
+
+class RunLedger:
+    """Accumulates :class:`CycleRecord` instances into a :class:`LedgerSummary`."""
+
+    def __init__(self, agent: str, idle_cost: float = DEFAULT_IDLE_COST, watchdog_limit: int = WATCHDOG_LIMIT) -> None:
+        self._summary = LedgerSummary(agent=agent)
+        self._idle_cost = idle_cost
+        self._watchdog_limit = watchdog_limit
+        self._stall_run = 0
+        self._was_valid = True
+
+    @property
+    def summary(self) -> LedgerSummary:
+        return self._summary
+
+    def record(self, rec: CycleRecord, *, final_state: Vector, valid_final_state: bool) -> None:
+        s = self._summary
+        s.ticks += 1
+        s.epsilon_burn += rec.epsilon
+        s.gate_sat += int(rec.sat)
+        s.gate_unsat += int(not rec.sat)
+        if rec.committed:
+            s.commits += 1
+            s.productive_commits += int(rec.productive)
+        if rec.sat and not rec.committed and rec.epsilon > 0.0:
+            s.reverts += 1
+        if rec.mode is not None:
+            key = rec.mode.value
+            s.routing_counts[key] = s.routing_counts.get(key, 0) + 1
+
+        if rec.violation:
+            s.violations += 1
+            if self._was_valid:
+                s.ruin_events += 1
+            self._was_valid = False
+        else:
+            self._was_valid = True
+
+        if rec.stalled:
+            s.stall_cycles += 1
+            s.idle_burn += self._idle_cost
+            self._stall_run += 1
+            s.max_stall_run = max(s.max_stall_run, self._stall_run)
+            if self._stall_run > self._watchdog_limit:
+                s.deadlock_cycles += 1
+        else:
+            self._stall_run = 0
+
+        s.final_state = final_state
+        s.valid_final_state = valid_final_state
+
+    def routing_histogram(self) -> dict[str, int]:
+        return {mode.value: self._summary.routing_counts.get(mode.value, 0) for mode in RoutingMode}
