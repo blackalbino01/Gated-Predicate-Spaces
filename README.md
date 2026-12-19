@@ -51,7 +51,7 @@ the standard library. No API keys, no network, no wall clock, no threads, no LLM
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q              # 166 tests, ~50 s
+python -m pytest tests -q              # 204 tests, ~50 s
 python benchmarks/run_comparison.py    # three-way, 240 ticks
 python benchmarks/run_ablation.py      # 32 subsets x 20 seeds, ~6 min
 python benchmarks/run_epsilon_sweep.py # eps_max calibration, ~1 min

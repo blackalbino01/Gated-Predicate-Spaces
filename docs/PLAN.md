@@ -160,7 +160,38 @@ Ship when all of these hold, and not before:
 - [ ] paper §10 upgraded only for what was actually measured
 - [ ] one command reproduces everything: `pip install -r requirements.txt && python -m pytest -q`
 
-## 7. Order of work
+## 7. Notation and cross-references
+
+| symbol | meaning | defined in |
+|---|---|---|
+| `Ω` | ground state — unbounded, no frame surjective onto it | §2 Q1 |
+| `F = (S, π, M, ε, ε_max)` | a frame | §2 Q1 |
+| `S` | state space | §2 Q1 |
+| `π : Ω → S` | the bounding map | §2 Q1 |
+| `M` | invariant family; universal form `obligation ≤ capacity` | §2 Q1 |
+| `ε`, `ε_max` | probe cost, probe budget | §2 Q1 |
+| `A_t` | admissible set at tick `t` | `STRUCTURE.md` §8 |
+| `C1…C5` | the five conditions | `STRUCTURE.md` §2 |
+| `P` | the gate | `STRUCTURE.md` §2 |
+
+Section numbers move when docs grow. **This table is the index of record**: when a
+section is renumbered, update every reference in `README.md`, `STRUCTURE.md`, this
+file, and the paper's `.tex` in the same commit. `§` is a reference, not a symbol —
+`S` is the state space.
+
+## 8. Results so far
+
+| experiment | outcome |
+|---|---|
+| Lemma R (refinement) | (i) holds, (ii) conservative, (iii) permissive refinement widens admission — demonstrated in the real gate |
+| sqlite3 exhaustive | 90/90 agreement with the engine's own constraint check |
+| sqlite3 dynamic | 0 false positives over 200 ticks; 0 violations |
+| `C1` ablation | 10 false positives without freshness tracking → 0 with it |
+| `C4` vacuity in sqlite | predicted, confirmed: no `CausalInversion` |
+| git conflict model | **1 prediction falsified** (adjacent lines conflict); corrected and recorded |
+| git `--abort` | `HEAD` and `write-tree` byte-identical after abort |
+
+## 9. Order of work
 
 1. **P1** — cheapest, and it either supports or breaks the central claim.
 2. **sqlite3** — first independent system, pre-registered.

@@ -199,7 +199,59 @@ All three cases are tested in `tests/test_refinement.py`, including (iii) throug
 the real gate rather than through Z3 alone. Case (i) is close to definitional; the
 content of the lemma is in (ii) and (iii).
 
-## 9. What it buys
+## 9. Oracles: the gate against systems that never heard of it
+
+An **adapter** is a model of a domain, and it tests whether the interface is
+sufficient. An **oracle** is a real system that already makes the decision, and it
+tests whether the gate's verdict matches an independent implementation. The second
+is the stronger test, because the semantics were written by someone else.
+
+### sqlite3 — `gps/oracles/sqlite_ledger.py`
+
+A table with `CHECK (qty BETWEEN 1 AND 10)` and `sku` as `PRIMARY KEY`. The
+invariant is written twice and separately: as SQL DDL that sqlite enforces, and as
+a Z3 predicate over the post-state. Then the gate decides and sqlite executes.
+
+| check | result |
+|---|---|
+| exhaustive agreement, 3 table states × 6 quantities × 5 keys (90 cases) | **90/90** |
+| 200-tick run, gate in front of the engine | 0 false positives, 0 violations |
+| `C4` vacuous, as predicted (one statement, constant cost) | no `CausalInversion` |
+| stale snapshot, freshness **not** tracked | **10 false positives** |
+| stale snapshot, freshness tracked | **0 false positives**, 10 `TemporalDelay` |
+
+The last two rows are the same world and the same seed with one variable changed.
+Ten cases where the gate said SAT and sqlite said `IntegrityError`; with `C1`
+enforced, those ten become `TemporalDelay` and the false positives go to zero. That
+is a measurement of what `C1` is for, against a real engine rather than a model.
+
+### git merge — `tests/test_git_conformance.py`
+
+Prediction: a merge conflicts iff both sides modify the same region.
+
+| ours / theirs | observed | naive model |
+|---|---|---|
+| same line | conflict | ✓ |
+| 1 and 3 | clean | ✓ |
+| the ends | clean | ✓ |
+| **adjacent lines** | **conflict** | **✗** |
+
+**One prediction failed.** git is not line-isolated — edits within one line of each
+other are one region, because the diff carries context. The correction is recorded
+in `docs/prereg/git.md` rather than folded back into the prediction, because a
+pre-registration that gets quietly updated is not a pre-registration.
+
+`git merge --abort` does restore `HEAD` and `write-tree` byte-identically and leaves
+no `MERGE_HEAD`. `C5` is exact there.
+
+### What the oracles establish, and what they do not
+
+They establish that `C3` is an accurate encoding of two independent engines' own
+admissibility tests, and that `C1` is load-bearing rather than decorative. They do
+not establish that the five conditions are exhaustive — both systems could be
+describing a subset — and they say nothing about `C2`, which neither domain exercises.
+
+## 10. What it buys
 
 Portability with accountability. To apply the framework you name five parameters, and
 then every claim becomes checkable in that domain. The paper does this twice
