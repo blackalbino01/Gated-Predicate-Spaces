@@ -16,8 +16,7 @@ smaller.
 ``ε_max`` is lowered in both places it lives — the gate's ``C4`` threshold and the
 sandbox's refusal ceiling — so the agent's *estimate* of what a probe costs and
 its *ability* to pay agree. Sweeping only one of them would model a system that
-believes it can afford what it cannot, which is a different (and interesting)
-experiment, but not this one.
+believes it can afford what it cannot: a different experiment, not this one.
 
 Run::
 

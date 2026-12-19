@@ -10,10 +10,10 @@ never happen. The search runs 500 overlapping adversarial schedules (spikes,
 traps, overloads, dropouts and multi-step drift, all allowed to collide) looking
 for a counterexample.
 
-The interesting number is not the strict count, which the sandbox makes zero by
-construction. It is the *absorbed* count: how often the gate alone would have
-committed ruin and the sandbox had to revert it. That measures how much of the
-safety property belongs to the gate and how much to the post-condition check.
+The strict count is zero by construction. The measured quantity is the *absorbed*
+count: how often the gate alone would have committed ruin and the sandbox had to
+revert it. That separates the safety property between the gate and the
+post-condition check.
 
 **2. Do the README numbers still hold?** The 240-tick seed=7 metrics are pinned
 exactly, so an edit to the environment, the gate or the router cannot silently
