@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 2.3.
+% Gated Predicate Spaces — Version 2.4.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -32,14 +32,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 2.3},
+  pdfsubject={Version 2.4},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v2.3)}
+\fancyhead[L]{\small Gated Predicate Spaces (v2.4)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -77,7 +77,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 2.3}
+  {\normalsize December 2026 --- Version 2.4}
 \end{center}
 
 \vspace{4pt}
@@ -114,7 +114,7 @@ one failure, and the five failures are the five conditions:
 There is no sixth relation. An act is a function of evidence, produced at a rate, landing in
 a state, established at a cost, and either reversible or not; a proposal that names none of
 these has not been described. The claim that the five are exhaustive is therefore a claim
-about the vocabulary of failure, and Section 7.4 tests it against one that this work did not
+about the vocabulary of failure, and Section~\ref{sec:errno} tests it against one that this work did not
 write.
 
 Two claims are established in what follows, and each is either proved, measured, or
@@ -174,7 +174,7 @@ vocabulary, 17 are capacity errors --- \texttt{ENOSPC}, \texttt{ENOMEM}, \texttt
 \textbf{Check.} \texttt{pytest tests/test\_repo\_hygiene.py -q} re-derives the 17 and the
 12.8\% from the enumeration, and fails if the paper and the map disagree.
 
-\section{The gate}
+\section{The gate}\label{sec:gate}
 
 A \emph{proposal} $p$ is a candidate act, with a post-state $x'$, a cost $\varepsilon(p)$,
 and an atomicity flag. The gate is the predicate
@@ -250,6 +250,44 @@ and the floor is what prevents the gate from closing permanently.
 
 \textbf{Check.} \texttt{pytest tests/test\_middleware.py -q} runs each constraint over a
 1{,}600-tick horizon and asserts the failure mode it closes.
+
+\subsection{What the gate assumes}\label{sec:assumes}
+
+Each of the five conditions is a predicate on a proposal, evaluated before the act. None of
+them can say whether the region the act is checked against is still the region when a state
+committed under it is examined at the next tick. That is a property of the interval, not of
+the proposal, and it is the one thing a gate cannot decide: the breach it permits involves no
+act, so there is no proposal to refuse.
+
+The claim is therefore conditional, and both halves of the condition are checkable.
+
+\begin{quote}
+If the five conditions hold of $p$, and the parameters $M$ is evaluated against are unchanged
+between the commit of $p$ and the next audit, then the standing state is in $M$.
+\end{quote}
+
+The contrapositive is the useful half. Every breach is either a proposal the gate wrongly
+admitted, or a region that moved under a state no act touched, and the two are counted
+separately: a domain reports \texttt{frame\_moves} and
+\texttt{frame\_moves\_into\_violation}. Without that split a breach is one number and the
+only available sentence is that the invariant held or did not.
+
+This is why stability is not a sixth condition. The five take a proposal; stability takes an
+interval. Adding it to the conjunction would require the gate to evaluate something no
+proposal can carry, and it would also break the counting argument of Section~\ref{sec:errno}, which
+counts the failures of acts and would find no constant for it --- not because the class is
+empty, but because it is invisible to a vocabulary of act failures by construction.
+
+A moving frame is not by itself a breach. The scheduler re-draws its capacity every tick, so
+its frame moves constantly, and almost every move is harmless because the standing queue is
+below both the old and the new capacity. The measured case is the one where it is not: with
+capacity allowed to fall below a queue already accepted, the scheduler breached on 15\%, 55\%
+and 90\% of 20 seeds at 120, 240 and 480 ticks. With capacity floored at the standing queue,
+0 of 240 runs breach and the frame still moves.
+
+\textbf{Check.} \texttt{pytest tests/test\_stability.py -q} builds a domain whose frame moves
+under a standing state, asserts the breach is attributed to the move and not to the gate, and
+asserts the scheduler's moves are counted without producing a breach.
 
 \section{The one asymmetry}
 
@@ -539,12 +577,12 @@ from the other four, all of which can be decided before the act.
 Each of the five conditions has at least one witness in a system this work did not write:
 $C_1$ in make, $C_2$ in the kernel's pipe, $C_3$ in sqlite3 and in the kernel's permission
 check, $C_4$ in z3, $C_5$ in git. That is a claim about coverage, not about exhaustiveness.
-Exhaustiveness rests on Section 7.4.
+Exhaustiveness rests on Section~\ref{sec:errno}.
 
 \textbf{Check.} The companion repository's suite: \texttt{pytest -q} there, with the framework
 installed, reproduces every row of Table~\ref{tab:oracles}.
 
-\subsection{Exhaustiveness by counting}
+\subsection{Exhaustiveness by counting}\label{sec:errno}
 
 Exhaustiveness is settled by counting rather than by argument. The POSIX error vocabulary is
 externally maintained, predates this work, and enumerates the ways an operation can fail. Every
@@ -579,7 +617,7 @@ not a sixth condition.
 
 Second, $C_4$ is almost absent from nature: one constant in 133, \texttt{ETIMEDOUT}, is a
 failure to afford deliberation. The one place a budget does appear is in solvers, where it is
-installed by the caller (Section 7.3). $C_4$ is supplied by whoever builds the system, not by
+installed by the caller (Section~\ref{sec:gate}). $C_4$ is supplied by whoever builds the system, not by
 the system's environment. Every other budget the operating system enforces is a budget on
 acting --- bytes, descriptors, locks, disk.
 
@@ -608,6 +646,7 @@ Benchmark figures & measured & \texttt{benchmarks/verify\_paper.py} \\
 TCP dynamics & modelled (RFC 5681) & \texttt{tests/test\_tcp\_conformance.py} \\
 Ladder order is not load-bearing for safety & measured & \texttt{benchmarks/ladder\_order.py} \\
 No breach over seeds and horizons & measured & \texttt{benchmarks/horizon\_sweep.py} \\
+Soundness given frame stability & proved, measured & \texttt{tests/test\_stability.py} \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim. ``Proved'' means derived from the definitions; ``measured''
@@ -643,12 +682,11 @@ prevents the real thing, not the clock.
         says when a system must stop, not how to make it faster.
   \item The residue of Section 2 is real: a frame cannot see what it cut away, so no result
         here rules out a failure mode that lives entirely in the discarded part.
-  \item The five conditions govern acts. A state can leave $M$ with no act at all: if the
-        environment moves a parameter of the invariant between ticks, there is no proposal to
-        refuse and no condition that could refuse it. Nothing here covers that class, and
-        nothing in the framework can, because the framework constrains decisions rather than
-        the world. The four domains avoid constructing the situation; that is a modelling
-        choice, not a theorem.
+  \item The five conditions govern acts, and soundness is conditional on frame stability
+        (Section~\ref{sec:assumes}). A state can leave $M$ with no act at all, when the environment moves a
+        parameter of the invariant between ticks. The condition is stated, checked at runtime
+        and measured, but it is an assumption about the world rather than a result about the
+        gate, and the four domains satisfy it partly by construction.
   \item The ladder order is not derived. It is a throughput choice validated by permutation,
         not by argument, and the argument offered for its top position does not support it.
 \end{itemize}
@@ -682,7 +720,7 @@ chosen by the caller, and the same failure set always produces the same operator
 A probe priced above the budget is refused for a different reason: the post-state in that row is
 admissible and would commit if it were affordable. It is refused because establishing
 admissibility costs more than the budget allows, which is the condition no operating system
-supplies (Section 7.4).
+supplies (Section~\ref{sec:errno}).
 
 The whole call is six lines.
 

@@ -29,6 +29,7 @@ import z3
 from pydantic import BaseModel, ConfigDict
 
 from ..models import GateResult, RoutingMode
+from ..stability import digest
 from ..unsat_router import FeedforwardRouter
 
 CONDITIONS: tuple[str, ...] = ("C1", "C2", "C3", "C4", "C5")
@@ -73,6 +74,8 @@ class DomainReport(BaseModel):
     epsilon_spent: float
     violations: tuple[str, ...]
     modes: dict[str, int]
+    frame_moves: int = 0
+    frame_moves_into_violation: int = 0
 
     @property
     def epsilon_per_commit(self) -> float:
@@ -117,6 +120,15 @@ class DomainAdapter(ABC):
     @abstractmethod
     def audit(self) -> tuple[str, ...]:
         """Check ``M`` on the committed state concretely; name any violation."""
+
+    def parameters(self) -> dict[str, object]:
+        """The values ``M`` is evaluated against, for the frame-stability check.
+
+        Empty by default: an invariant over constants only cannot move. An adapter whose
+        invariant reads a quantity the environment can change must report it here, and the
+        loop will count a change between ticks as a frame move.
+        """
+        return {}
 
     # -------------------------------------------------------------- plumbing
     def constants(self) -> dict[str, z3.ExprRef]:
@@ -218,21 +230,32 @@ class SchemaLoop:
         spent = 0.0
         violations: list[str] = []
         modes: dict[str, int] = {mode.value: 0 for mode in RoutingMode}
+        standing: tuple | None = None
+        frame_moves = 0
+        moves_into_violation = 0
 
         for t in range(ticks):
             ev = a.observe(t)
+            now = digest(a.parameters())
+            moved = standing is not None and now != standing
             proposal = a.propose(ev)
             result = self._gate.evaluate(ev, proposal)
             if result.sat:
                 a.commit(proposal)
                 commits += 1
                 spent += proposal.price
+                standing = digest(a.parameters())
             else:
                 refusals += 1
                 mode = FeedforwardRouter.select(result.failed)
                 a.operate(mode, ev)
                 modes[mode.value] += 1
-            violations.extend(a.audit())
+            audited = a.audit()
+            if moved:
+                frame_moves += 1
+                if audited and not result.sat:
+                    moves_into_violation += 1
+            violations.extend(audited)
 
         return DomainReport(
             domain=a.name,
@@ -242,4 +265,6 @@ class SchemaLoop:
             epsilon_spent=round(spent, 4),
             violations=tuple(violations),
             modes=modes,
+            frame_moves=frame_moves,
+            frame_moves_into_violation=moves_into_violation,
         )

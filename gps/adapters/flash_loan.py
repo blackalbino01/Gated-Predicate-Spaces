@@ -94,6 +94,10 @@ class FlashLoanAdapter(DomainAdapter):
         self._deferred += 1
         return f"wait for next block (deferred {self._deferred})"
 
+    def parameters(self) -> dict[str, object]:
+        """`fee_due` is a term of `M` that the market can move between ticks."""
+        return {"fee_due": self._fee_due}
+
     def audit(self) -> tuple[str, ...]:
         problems = []
         if self._capital < 0.0:

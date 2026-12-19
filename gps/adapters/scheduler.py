@@ -94,6 +94,10 @@ class SchedulerAdapter(DomainAdapter):
         self._slack = min(6, self._slack + 1)
         return f"hold arrivals one tick (deferred {self._deferred})"
 
+    def parameters(self) -> dict[str, object]:
+        """`capacity` is a term of `M` that the environment re-draws each tick."""
+        return {"capacity": self._capacity}
+
     def audit(self) -> tuple[str, ...]:
         problems = []
         if self._queue > self._capacity:
