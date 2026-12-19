@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 2.2.
+% Gated Predicate Spaces — Version 2.3.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -32,14 +32,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 2.2},
+  pdfsubject={Version 2.3},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v2.2)}
+\fancyhead[L]{\small Gated Predicate Spaces (v2.3)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -77,7 +77,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 2.2}
+  {\normalsize December 2026 --- Version 2.3}
 \end{center}
 
 \vspace{4pt}
@@ -373,8 +373,19 @@ The refusal is routed by a fixed ladder, $C_3 \succ C_5 \succ C_4 \succ C_1 \suc
 that the same failure always produces the same response. Determinism here is not aesthetic:
 it is what makes the operator observable, and therefore testable.
 
+The order is a throughput choice, not a safety one. Permuting the ladder through all 120
+orders leaves invariant violations at zero in every order, so what keeps the state inside $M$
+is the atomic post-condition and not the ladder. Throughput does depend on the order: every
+order lands on one of two outcomes, and the split is a single predicate --- $C_4$ ahead of both
+$C_1$ and $C_3$ commits more. The published order is in the slower class, 222 commits against
+226 at seed 7, and the alternative is never worse across seeds 1--10 at 120 and 240 ticks. The
+reason given for $C_3$ first, that a boundary breach is not negotiable, argues for the
+sandbox, which enforces it; the ladder cannot.
+
 \textbf{Check.} \texttt{pytest tests/test\_completeness.py -q} asserts that the routing
 table is total and deterministic over all 32 subsets of $\{C_1,\dots,C_5\}$.
+\texttt{python benchmarks/\allowbreak ladder\_order.py} permutes the ladder and reports the
+two outcome classes.
 
 \section{Evidence}
 
@@ -449,12 +460,22 @@ figure in Table~\ref{tab:bench} and fails on any disagreement with the paper.
 Four domains instantiate the same gate with different $M$: a flash loan (\texttt{Real}
 capital, \texttt{Int} block window), a scheduler (three \texttt{Int}s), a tool agent
 (\texttt{Int} tokens, \texttt{Int} retries, \texttt{Bool} conformance) and a TCP window. Over
-120 ticks each, with a shared gate and ladder: zero invariant violations, and all four
-operators exercised. This establishes that the interface is sufficient. It does not establish
-that the conditions are correct, because the domains were written here.
+120 ticks each, with a shared gate and ladder: all four operators exercised, and no
+invariant violations at the seed first tested. A seed is a point, not a rate. Across 20 seeds
+at 120, 240 and 480 ticks the scheduler breached its capacity invariant on 15\%, 55\% and 90\%
+of seeds respectively; the other three domains never breached.
+
+The cause was not the gate. The scheduler re-drew capacity each tick and could draw below a
+queue it had already accepted, so the region moved under a state that no act touched: at one
+such tick the gate admitted $q=8 \le \kappa=8$, nothing was committed for two ticks, and the
+environment then drew $\kappa=7$. With capacity floored at the standing queue the rate is 0 of
+240 runs. This establishes that the interface is sufficient. It does not establish that the
+conditions are correct, because the domains were written here.
 
 \textbf{Check.} \texttt{python benchmarks/\allowbreak run\_cross\_domain.py} runs the four
 domains and prints the violation count and the operator coverage per domain.
+\texttt{python benchmarks/\allowbreak horizon\_sweep.py} reports the breach rate over seeds
+and horizons.
 
 \subsection{Systems that already decide}
 
@@ -585,6 +606,8 @@ Capacity law holds across domains & measured & \texttt{benchmarks/run\_cross\_do
 Refinement (iii) widens admission & proved, tested & \texttt{tests/test\_refinement.py} \\
 Benchmark figures & measured & \texttt{benchmarks/verify\_paper.py} \\
 TCP dynamics & modelled (RFC 5681) & \texttt{tests/test\_tcp\_conformance.py} \\
+Ladder order is not load-bearing for safety & measured & \texttt{benchmarks/ladder\_order.py} \\
+No breach over seeds and horizons & measured & \texttt{benchmarks/horizon\_sweep.py} \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim. ``Proved'' means derived from the definitions; ``measured''
@@ -620,6 +643,14 @@ prevents the real thing, not the clock.
         says when a system must stop, not how to make it faster.
   \item The residue of Section 2 is real: a frame cannot see what it cut away, so no result
         here rules out a failure mode that lives entirely in the discarded part.
+  \item The five conditions govern acts. A state can leave $M$ with no act at all: if the
+        environment moves a parameter of the invariant between ticks, there is no proposal to
+        refuse and no condition that could refuse it. Nothing here covers that class, and
+        nothing in the framework can, because the framework constrains decisions rather than
+        the world. The four domains avoid constructing the situation; that is a modelling
+        choice, not a theorem.
+  \item The ladder order is not derived. It is a throughput choice validated by permutation,
+        not by argument, and the argument offered for its top position does not support it.
 \end{itemize}
 
 \section{A worked example}
