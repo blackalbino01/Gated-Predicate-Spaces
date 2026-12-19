@@ -24,6 +24,8 @@
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xurl}
 \urlstyle{same}
@@ -50,6 +52,10 @@
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4.8pt}
+
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 
 \titleformat{\section}{\large\bfseries}{\thesection.}{0.55em}{}
 \titlespacing*{\section}{0pt}{16.5pt}{11pt}
@@ -85,8 +91,11 @@
 
 \section{Problem}
 
-A bounded system must act on an incomplete picture of a world that does not wait for it.
-Five things can go wrong with any single act, and they are usually studied apart:
+A program reads a row, decides what to do with it, and writes the result back. Between the
+read and the write, five things can go wrong: the row changes, the system falls behind the
+rate at which work arrives, the write lands outside the region where the program's
+invariants hold, checking that it lands inside costs more than the deadline allows, and the
+write fails halfway. Stated in general terms:
 
 \begin{enumerate}[label=\textup{(\roman*)}]
   \item the picture is older than the act it licenses --- cache invalidation, stale reads;
@@ -99,10 +108,10 @@ Five things can go wrong with any single act, and they are usually studied apart
   \item the act cannot be taken back --- concurrency, distributed commit.
 \end{enumerate}
 
-Each has its own literature and its own machinery, and none of them refers to the others.
+Each failure has its own literature, its own machinery, and no reference to the other four.
 
-The question is what must hold, at the moment of acting, for an act to be admissible, and
-whether the set of requirements that answers it is complete.
+What must a system establish, before it acts, to know that none of the five applies --- and
+what would show that five is the whole list?
 
 This paper gives the frame (Section 2), the gate (Section 3), the one structural
 asymmetry between its conditions (Section 4), the dynamics the gate induces
@@ -164,7 +173,7 @@ with the conditions of Table~\ref{tab:conditions}. A proposal is admissible exac
 $P(p)$ is satisfiable; otherwise it is refused, and the refusal is routed rather than
 discarded (Section 6).
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{@{}llp{0.58\textwidth}@{}}
@@ -229,7 +238,7 @@ The five conditions are not interchangeable, and the difference is where a repai
 happen. Table~\ref{tab:repair} is the result of trying to repair each failure by changing
 the proposal alone.
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{@{}llp{0.46\textwidth}@{}}
@@ -287,13 +296,13 @@ three limits:
 Capacity is then measurable rather than metaphorical: $|\At|$, and the capacity law reads
 $\mathrm{obligation} \le |\At|$.
 
-\subsection{Refinement}
+\needspace{5\baselineskip}\subsection{Refinement}
 
 A frame is often cut finer without changing the world: $S'$ refines $S$ through
 $\rho : S' \to S$, with $\pi' = \rho \circ \pi$. What happens to admissibility depends
 entirely on how the invariant is carried across the refinement (Table~\ref{tab:refine}).
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{@{}llp{0.52\textwidth}@{}}
@@ -360,7 +369,7 @@ burned, because ``no violations at a small throughput cost'' otherwise compares 
 quantities that are not commensurable. The ablation covers all $2^5$ subsets over 20 seeds,
 640 runs. The figures are in Table~\ref{tab:bench}.
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{@{}p{0.58\textwidth}r@{}}
@@ -422,7 +431,7 @@ conformance tests and the pre-registrations that precede them are kept in a comp
 repository, separately from the mechanics, because they are evidence about the world
 rather than about the framework.
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{@{}lp{0.30\textwidth}p{0.36\textwidth}@{}}
@@ -487,7 +496,7 @@ error vocabulary is externally maintained, predates this work, and enumerates th
 operation can fail. Every constant is classified into exactly one bucket
 (Table~\ref{tab:errno}).
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{@{}lr@{\hspace{1.2em}}lr@{}}
