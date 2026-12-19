@@ -9,11 +9,13 @@ integer admission queue, and a mixed Int/Bool tool-call budget.
 from .base import DomainAdapter, DomainReport, Evidence, Proposal, SchemaGate, SchemaLoop
 from .flash_loan import FlashLoanAdapter
 from .scheduler import SchedulerAdapter
+from .tcp_congestion import TcpCongestionAdapter
 from .tool_agent import ToolAgentAdapter
 
 ADAPTERS: tuple[type[DomainAdapter], ...] = (
     FlashLoanAdapter,
     SchedulerAdapter,
+    TcpCongestionAdapter,
     ToolAgentAdapter,
 )
 
@@ -27,5 +29,6 @@ __all__ = [
     "SchemaGate",
     "SchemaLoop",
     "SchedulerAdapter",
+    "TcpCongestionAdapter",
     "ToolAgentAdapter",
 ]

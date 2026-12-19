@@ -128,8 +128,23 @@ invariant violations across all domains: 0
 operators exercised: 4/4
 ```
 
-Their state spaces share nothing: `Real` + `Int`, three `Int`s, and `Int` + `Int` +
-`Bool`. What transfers is the decision procedure, not the data.
+Their state spaces share nothing: `Real` + `Int`, three `Int`s, `Int` + `Int` +
+`Bool`, and a TCP window. What transfers is the decision procedure, not the data.
+
+### The one asymmetry: `C2` has no proposal-level repair
+
+`C3`, `C4` and `C5` can all be repaired by changing the proposal — land somewhere
+else, make the probe cheaper, wait for atomicity. `C1` is repaired by refreshing the
+snapshot. `C2` compares the *system's* rate against the world's, and no proposal can
+change the system's rate.
+
+So a sustained `C2` failure is a **frame-level** problem, not a transition-level one.
+Measured in the TCP domain (`docs/prereg/tcp.md`): with arrivals at 6 and service at
+5, the gate halts at tick 40 and stays halted, while the buffer would have overflowed
+at tick 52 — twelve ticks of warning that no operator can spend, because the repair
+is not in the transition. The halt is correct: the system cannot pretend to keep up.
+Under transient overload waiting is enough and the operator works; under permanent
+overload waiting is not a repair and the admissible set stays empty.
 
 **The caveat that keeps this honest.** These adapters were written by the same hand
 as the schema. They show that the interface is *sufficient* — three unrelated

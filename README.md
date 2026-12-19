@@ -51,7 +51,7 @@ the standard library. No API keys, no network, no wall clock, no threads, no LLM
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q              # 204 tests, ~50 s
+python -m pytest tests -q              # full suite, ~50 s
 python benchmarks/run_comparison.py    # three-way, 240 ticks
 python benchmarks/run_ablation.py      # 32 subsets x 20 seeds, ~6 min
 python benchmarks/run_epsilon_sweep.py # eps_max calibration, ~1 min
@@ -566,19 +566,27 @@ python benchmarks/run_cross_domain.py    # 120 ticks, seed 7
 ```
 
 ```
-domain       commits refusals  eps/commit violations   TemporalD  CausalInv  Narrative  ActiveAvo
-flash_loan        45       75        0.87          0          18          1         12         44
-scheduler         35       85        1.34          0          70          1         14          0
-tool_agent        37       83      238.65          0          48          1          7         27
+domain           commits refusals  eps/commit violations   TemporalD  CausalInv  Narrative  ActiveAvo
+flash_loan            45       75        0.87          0          18          1         12         44
+scheduler             35       85        1.34          0          70          1         14          0
+tcp_congestion       105       15        1.00          0          15          0          0          0
+tool_agent            37       83      238.65          0          48          1          7         27
 ------------------------------------------------------------------------------------------------
 invariant violations across all domains: 0
 operators exercised: 4/4
 adapters override the gate or the loop: 0
 ```
 
-The three state spaces share no structure: `Real` capital + `Int` block window,
-`Int` queue + `Int` slack + `Int` capacity, and `Int` tokens + `Int` retries +
+The four state spaces share no structure: `Real` capital + `Int` block window, three
+`Int`s (queue, slack, capacity), a TCP window, and `Int` tokens + `Int` retries +
 `Bool` conformance. What transfers is the decision procedure, not the data.
+
+`tcp_congestion` is the only domain with a real rate, and it produced the one
+asymmetry in the framework: **`C2` has no proposal-level repair.** Every other
+condition can be fixed by changing the proposal; `C2` compares the system's rate
+against the world's, and no proposal changes the system's rate. So a sustained `C2`
+failure is a frame-level problem — the gate halts, correctly, and the repair is
+capacity, not cleverness. Measured in `docs/prereg/tcp.md`.
 
 One honest caveat: these adapters were written by the same hand as the schema, so
 they show that the interface is *sufficient* — that three different domains can be

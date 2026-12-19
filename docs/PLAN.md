@@ -190,6 +190,9 @@ file, and the paper's `.tex` in the same commit. `§` is a reference, not a symb
 | `C4` vacuity in sqlite | predicted, confirmed: no `CausalInversion` |
 | git conflict model | **1 prediction falsified** (adjacent lines conflict); corrected and recorded |
 | git `--abort` | `HEAD` and `write-tree` byte-identical after abort |
+| TCP lead time | C2 fires 12 ticks before overflow = `buffer / deficit`, exact |
+| TCP operator | **1 prediction falsified** — C2 has no proposal-level repair |
+| TCP permanent overload | `A_t → ∅` permanently; halt is correct, repair is frame-level |
 
 ## 9. Order of work
 

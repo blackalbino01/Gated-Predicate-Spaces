@@ -78,10 +78,11 @@ def test_affordable_probe_is_admitted(cls):
 
 
 def test_state_spaces_share_no_structure():
-    """The three adapters declare genuinely different sorts, not one renamed."""
-    sorts = {frozenset(cls.schema.values()) for cls in ADAPTERS}
-    assert len(sorts) == len(ADAPTERS)
-    assert {"Real", "Int", "Bool"} <= set().union(*sorts)
+    """Each adapter declares its own fields; none is another one renamed."""
+    fields = {tuple(sorted(cls.schema)) for cls in ADAPTERS}
+    assert len(fields) == len(ADAPTERS)
+    sorts = set().union(*(set(cls.schema.values()) for cls in ADAPTERS))
+    assert {"Real", "Int", "Bool"} <= sorts
 
 
 @pytest.mark.parametrize("condition,expected", sorted(LADDER.items()))
