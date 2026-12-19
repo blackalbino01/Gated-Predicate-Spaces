@@ -34,7 +34,7 @@ def test_every_prereg_has_a_matching_experiment():
 
 def test_paper_and_source_agree_on_version():
     """The PDF is generated from the .tex; a mismatch means a stale artifact shipped."""
-    tex = (ROOT / "docs" / "src" / "Gated_Predicate_Spaces_v2.0.tex").read_text()
-    pdf = ROOT / "docs" / "Gated_Predicate_Spaces_v2.0.pdf"
+    tex = (ROOT / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text()
+    pdf = ROOT / "docs" / "Gated_Predicate_Spaces.pdf"
     assert pdf.exists()
     assert "Gated Predicate Spaces" in tex

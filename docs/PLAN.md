@@ -106,7 +106,7 @@ conjecture and attacked.
 
 | # | item | cost | blocked by |
 |---|---|---|---|
-| 1 | epigraph from the second essay, page 1 | 10 min | author's yes/no |
+| 1 | ~~epigraph, page 1~~ | done | placed in v2.2, attributed to the essay |
 | 2 | P1 refinement test on the three adapters | 2 h | — |
 | 3 | `sqlite3` adapter (independent, stdlib) | 3 h | — |
 | 4 | ground-state section (Q1) in the paper | 4 h | decision: paper or separate note |
@@ -197,7 +197,22 @@ file, and the paper's `.tex` in the same commit. `§` is a reference, not a symb
 | kernel capacity | `RLIMIT_FSIZE` matches the gate at every size incl. both sides of the boundary |
 | real `C2` (OS pipe) | 480/s offered vs 103/s served → C2 fails; pipe blocks at 0.149 s (predicted 0.170 s) |
 
-## 9. Order of work
+## 9. Paper status
+
+The paper was restructured in v2.2 from a specification-with-abstract into a
+problem-first paper: Section 1 states the problem and the result, Sections 2--6 give the
+mechanism, Section 7 gives the evidence in ascending order of independence, Section 8
+separates proved from measured from modelled, Section 9 states the limitations.
+
+Removed: the abstract, the "unified mechanics" framing, the prescription, and the claim
+that the five conditions are sufficient. Added: the capacity law at two levels, the `C2`
+asymmetry, the admissible-set dynamics, the refinement lemma, the oracles, the errno
+enumeration, and the honest ablation row showing `C1`/`C2` cost 1.2% and buy liveness
+rather than cost.
+
+Every figure in Section 7.1 is re-run by `benchmarks/verify_paper.py` on every push.
+
+## 10. Order of work
 
 1. **P1** — cheapest, and it either supports or breaks the central claim.
 2. **sqlite3** — first independent system, pre-registered.

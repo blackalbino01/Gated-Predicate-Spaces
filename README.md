@@ -1,8 +1,8 @@
 # Gated Predicate Spaces
 
 Reference implementation, benchmark suite and specification for *"Gated Predicate
-Spaces: A Unified Mechanics of Human Cognition, Provision, and Automated
-Reasoning"* (Hussaini Muhammad Auwal, December 2026).
+Spaces: Five Conditions for Admissible Action in Bounded Systems"* (Hussaini Muhammad
+Auwal, December 2026, Version 2.2).
 
 **The mechanism.** A system holds a model it will not rewrite and a pointer it may
 re-route. An update is admitted only when five conditions are jointly satisfiable
@@ -22,7 +22,7 @@ repository, and the benchmark figures are re-derived from that code on every pus
 | routing is total and deterministic over the five failure sets | proved | `gps/unsat_router.py`, `tests/test_invariants.py` |
 | CA1–CA4 hold over 1,600-tick horizons | measured | `tests/test_completeness.py` |
 | the gate costs 1.08 ε per valid commit against 7.46 and 6.53 | measured | `benchmarks/run_comparison.py` |
-| `C3 ∧ C4 ∧ C5` is the minimal load-bearing core | measured | `benchmarks/run_ablation.py` |
+| `C3` alone is not sufficient; the best proper subset (`C3∧C4∧C5`) is 1.2% cheaper than the full conjunction, while `C1`/`C2`/`C5` are load-bearing for liveness | measured | `run_ablation.py`, `run_stuck_false.py` |
 | cognition and flash loans are instances of one object | modeled | §3–§6 of the paper |
 
 **What this does not claim.**
@@ -721,8 +721,8 @@ tests/
   test_middleware.py     @gated_tool contract and wire formats
   test_adversarial.py    500-schedule false-negative search, golden pin
 docs/
-  Gated_Predicate_Spaces_v2.0.pdf   the specification, built from src/
-  src/Gated_Predicate_Spaces_v2.0.tex   the paper's source; rebuild with pdflatex
+  Gated_Predicate_Spaces.pdf      the specification, built from src/
+  src/Gated_Predicate_Spaces.tex  the paper's source; rebuild with pdflatex
   STRUCTURE.md                      what is domain-agnostic, and why
   GLOSSARY_AND_GUIDE.md             plain-English symbol map and reading order
 ```
@@ -731,10 +731,10 @@ docs/
 
 ## 13. Reference
 
-Hussaini Muhammad Auwal, *Gated Predicate Spaces: A Unified Mechanics of Human
-Cognition, Provision, and Automated Reasoning*, December 2026 (Version 2.0).
-The specification ships as `docs/Gated_Predicate_Spaces_v2.0.pdf`, typeset from
-`docs/src/Gated_Predicate_Spaces_v2.0.tex`; edit the source and rerun `pdflatex`
+Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible
+Action in Bounded Systems*, December 2026 (Version 2.2).
+The specification ships as `docs/Gated_Predicate_Spaces.pdf`, typeset from
+`docs/src/Gated_Predicate_Spaces.tex`; edit the source and rerun `pdflatex`
 twice rather than patching the PDF.
 
 The works cited in the paper name the vocabulary the specification is written in,

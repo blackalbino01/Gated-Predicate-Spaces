@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assert the paper's numbers against the code that produces them.
 
-Table 2 of ``docs/Gated_Predicate_Spaces_v2.0.pdf`` and the prose around it make
+Table 4 of ``docs/Gated_Predicate_Spaces.pdf`` and the prose around it make
 a couple of dozen quantitative claims. A claim in a paper is only worth what its
 reproduction costs, so this script re-runs every experiment at the configuration
 the paper states, compares the measured value with the printed one, and exits
@@ -69,10 +69,10 @@ def comparison_claims() -> list[Claim]:
         return (a["epsilon_burn"] + a["idle_burn"] + a["ruin_penalty"] * a["violations"]) / valid
 
     c = [
-        Claim("Table 2", "gated ruin cycles", 0.0, gps["ruin_events"], 0.0),
-        Claim("Table 2", "gated net ε per valid commit", 1.08, net(gps), 0.005),
-        Claim("Table 2", "naive net ε per valid commit", 7.46, net(naive), 0.005),
-        Claim("Table 2", "clamped net ε per valid commit", 6.53, net(clamped), 0.005),
+        Claim("Table 4", "gated ruin cycles", 0.0, gps["ruin_events"], 0.0),
+        Claim("Table 4", "gated net ε per valid commit", 1.08, net(gps), 0.005),
+        Claim("Table 4", "naive net ε per valid commit", 7.46, net(naive), 0.005),
+        Claim("Table 4", "clamped net ε per valid commit", 6.53, net(clamped), 0.005),
         Claim("§7", "naive invariant-violation cycles", 17.0, naive["violations"], 0.0),
         Claim("§7", "naive ruin events", 4.0, naive["ruin_events"], 0.0),
         Claim("§7", "clamped invariant-violation cycles", 17.0, clamped["violations"], 0.0),
@@ -106,10 +106,10 @@ def ablation_claims() -> list[Claim]:
         Claim("§7", "C3∧C4∧C5", 155.8, c345["ruin_adjusted_cost"], 0.06, "ε"),
         Claim("§7", "full vs best subset", 1.2, gap, 0.06, "%"),
         Claim("§7", "reverts with C3 removed", 17.9, no_c3["reverts"], 0.06),
-        Claim("Table 2", "reverts with C3 active", 0.0, full["reverts"], 0.0),
+        Claim("Table 4", "reverts with C3 active", 0.0, full["reverts"], 0.0),
         Claim("§7", "burn cost of removing C3", 27.2, penalty, 0.06, "ε"),
         Claim("§7", "burn penalty of removing C3", 17.3, 100 * penalty / full["ruin_adjusted_cost"], 0.06, "%"),
-        Claim("§7/Table 2", "burn cut by activating C3", 14.7, cut, 0.06, "%"),
+        Claim("§7/Table 4", "burn cut by activating C3", 14.7, cut, 0.06, "%"),
     ]
 
 
@@ -117,10 +117,10 @@ def sweep_claims() -> list[Claim]:
     d = run("run_epsilon_sweep.py", "--seeds", "20", "--ticks", "240")
     at = {b["eps_cap"]: b["routing"] for b in d["buckets"]}
     return [
-        Claim("Table 2", "CausalInversion above the cliff", 6.1, at[3.0]["CausalInversion"], 0.06),
-        Claim("Table 2", "CausalInversion at ε_max=1.5", 71.2, at[1.5]["CausalInversion"], 0.06),
-        Claim("Table 2", "ActiveAvoidance above the cliff", 20.2, at[3.0]["ActiveAvoidance"], 0.06),
-        Claim("Table 2", "ActiveAvoidance at ε_max=1.5", 2.1, at[1.5]["ActiveAvoidance"], 0.06),
+        Claim("Table 4", "CausalInversion above the cliff", 6.1, at[3.0]["CausalInversion"], 0.06),
+        Claim("Table 4", "CausalInversion at ε_max=1.5", 71.2, at[1.5]["CausalInversion"], 0.06),
+        Claim("Table 4", "ActiveAvoidance above the cliff", 20.2, at[3.0]["ActiveAvoidance"], 0.06),
+        Claim("Table 4", "ActiveAvoidance at ε_max=1.5", 2.1, at[1.5]["ActiveAvoidance"], 0.06),
     ]
 
 
