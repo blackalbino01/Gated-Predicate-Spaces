@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 2.4.
+% Gated Predicate Spaces — Version 2.5.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -22,6 +22,7 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{enumitem}
+\usepackage{multicol}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage{needspace}
@@ -32,14 +33,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 2.4},
+  pdfsubject={Version 2.5},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v2.4)}
+\fancyhead[L]{\small Gated Predicate Spaces (v2.5)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -77,7 +78,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 2.4}
+  {\normalsize December 2026 --- Version 2.5}
 \end{center}
 
 \vspace{4pt}
@@ -278,12 +279,11 @@ proposal can carry, and it would also break the counting argument of Section~\re
 counts the failures of acts and would find no constant for it --- not because the class is
 empty, but because it is invisible to a vocabulary of act failures by construction.
 
-A moving frame is not by itself a breach. The scheduler re-draws its capacity every tick, so
-its frame moves constantly, and almost every move is harmless because the standing queue is
-below both the old and the new capacity. The measured case is the one where it is not: with
-capacity allowed to fall below a queue already accepted, the scheduler breached on 15\%, 55\%
-and 90\% of 20 seeds at 120, 240 and 480 ticks. With capacity floored at the standing queue,
-0 of 240 runs breach and the frame still moves.
+A moving frame is not by itself a breach. The scheduler re-draws capacity every tick, so its
+frame moves constantly and almost every move is harmless, the standing queue being below both
+the old and the new capacity. The case where it is not: with capacity allowed to fall below a
+queue already accepted, the scheduler breached on 15\%, 55\% and 90\% of 20 seeds at 120, 240
+and 480 ticks; floored at the standing queue, 0 of 240 runs breach.
 
 \textbf{Check.} \texttt{pytest tests/test\_stability.py -q} builds a domain whose frame moves
 under a standing state, asserts the breach is attributed to the move and not to the gate, and
@@ -416,8 +416,14 @@ orders leaves invariant violations at zero in every order, so what keeps the sta
 is the atomic post-condition and not the ladder. Throughput does depend on the order: every
 order lands on one of two outcomes, and the split is a single predicate --- $C_4$ ahead of both
 $C_1$ and $C_3$ commits more. The published order is in the slower class, 222 commits against
-226 at seed 7, and the alternative is never worse across seeds 1--10 at 120 and 240 ticks. The
-reason given for $C_3$ first, that a boundary breach is not negotiable, argues for the
+226 at seed 7, and the alternative is never worse across seeds 1--10 at 120 and 240 ticks.
+The gain is work and not arithmetic: price per commit is unchanged between the two orders,
+40.64 against 39.92 at seed 7. That check is not optional, because commit count is not
+policy-invariant. A search over mappings from failure sets to operators finds $1.5\%$ more
+commits on held-out seeds at half the price per commit: a smaller act, not a better one, and
+the total order survives a measurement that could have refuted it.
+
+The reason given for $C_3$ first, that a boundary breach is not negotiable, argues for the
 sandbox, which enforces it; the ladder cannot.
 
 \textbf{Check.} \texttt{pytest tests/test\_completeness.py -q} asserts that the routing
@@ -687,8 +693,8 @@ prevents the real thing, not the clock.
         parameter of the invariant between ticks. The condition is stated, checked at runtime
         and measured, but it is an assumption about the world rather than a result about the
         gate, and the four domains satisfy it partly by construction.
-  \item The ladder order is not derived. It is a throughput choice validated by permutation,
-        not by argument, and the argument offered for its top position does not support it.
+  \item The ladder order is not derived: a throughput choice validated by permutation, whose
+        offered argument does not support its top position.
 \end{itemize}
 
 \section{A worked example}
@@ -801,9 +807,10 @@ The reference implementation and the source of this paper are at
 oracles and the evidence about systems nobody here wrote are kept in a companion repository, so
 that the framework does not pin facts it does not depend on.
 
+\needspace{8\baselineskip}
 \section*{References}
 \small
-\begin{enumerate}[label={[\arabic*]}, leftmargin=2.2em, itemsep=1pt, topsep=2pt]
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2.2em, itemsep=0pt, topsep=1pt]
   \item M. Allman, V. Paxson, E. Blanton. \emph{TCP Congestion Control}. RFC 5681, 2009.
   \item W. R. Stevens, S. A. Rago. \emph{Advanced Programming in the UNIX Environment}.
         Addison-Wesley, 2013. (POSIX error conditions.)
