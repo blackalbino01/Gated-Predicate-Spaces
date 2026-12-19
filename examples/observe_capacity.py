@@ -1,8 +1,12 @@
 """Check an observed filesystem against the capacity law, deductively.
 
 The law is `obligation <= capacity`. This observes what the filesystem reports and asks
-whether the row can satisfy the law. Nothing is inferred from the samples; the invariants
-are supplied below.
+what follows from it. Two invariants are supplied by hand: a naive identity that a program
+assumes when it calls `shutil.disk_usage()`, and a corrected one that accounts for the
+root reservation.
+
+The last row is the interesting one: it leaves the reservation unobserved, and the checker
+reports what the rest of the row can and cannot establish.
 
 The clock is read here, at the edge. `gps/observation.py` never reads one.
 
@@ -24,6 +28,15 @@ except ModuleNotFoundError:  # running from a checkout without `pip install -e .
 
 ROOT = Path(__file__).resolve().parents[1]
 
+SCHEMA = {"total": "Int", "used": "Int", "free": "Int", "reserved": "Int"}
+
+INVARIANTS = {
+    # What a program assumes when it calls shutil.disk_usage().
+    "naive": lambda v: v["used"] + v["free"] == v["total"],
+    # What is actually true: the reservation is capacity that exists and is not available.
+    "corrected": lambda v: v["used"] + v["free"] + v["reserved"] == v["total"],
+}
+
 
 def sample(at: int) -> Observation:
     st = os.statvfs(ROOT)
@@ -39,41 +52,37 @@ def sample(at: int) -> Observation:
     )
 
 
-INVARIANTS = {
-    # What a program assumes when it calls shutil.disk_usage().
-    "naive_identity": lambda v: v["used"] + v["free"] == v["total"],
-    # What is actually true: the reservation is capacity that exists and is not available.
-    "capacity_identity": lambda v: v["used"] + v["free"] + v["reserved"] == v["total"],
-    "used_within_total": lambda v: v["used"] <= v["total"],
-    "free_nonnegative": lambda v: v["free"] >= 0,
-}
+def unobserved_reservation(obs: Observation) -> Observation:
+    values = dict(obs.values)
+    values["reserved"] = None
+    return Observation(at=obs.at, values=values)
 
 
 def main() -> int:
-    observations = []
-    for tick in range(5):
-        observations.append(sample(tick))
-        if tick < 4:
-            time.sleep(0.05)
+    full = [sample(t) for t in range(3)]
+    partial = [unobserved_reservation(sample(3))]
 
-    verdicts = check(observations, INVARIANTS)
-
-    print("observed capacity, five samples of the real filesystem")
-    print("=" * 64)
-    for obs, verdict in zip(observations, verdicts, strict=True):
-        state = "ADMISSIBLE" if verdict.admissible else "VIOLATES " + ",".join(verdict.failed)
+    print("observed capacity, complete rows")
+    print("=" * 66)
+    for obs, verdict in zip(full, check(full, INVARIANTS, SCHEMA), strict=True):
         gap = obs.values["total"] - (obs.values["used"] + obs.values["free"])
-        print(f"  t={obs.at}  {state:<28} gap={gap:>12} B  reserved={obs.values['reserved']:>12} B")
+        print(f"  t={obs.at}  {verdict.outcome.value:<13} "
+              f"naive={verdict.detail['naive'].value:<13} "
+              f"corrected={verdict.detail['corrected'].value:<13} gap={gap}")
 
-    naive_failed = sum(1 for v in verdicts if "naive_identity" in v.failed)
-    corrected_failed = sum(1 for v in verdicts if "capacity_identity" in v.failed)
     print()
-    print(f"  naive identity violated in      {naive_failed}/{len(verdicts)} samples")
-    print(f"  corrected identity violated in  {corrected_failed}/{len(verdicts)} samples")
+    print("observed capacity, reservation NOT observed")
+    print("=" * 66)
+    for verdict in check(partial, INVARIANTS, SCHEMA):
+        print(f"  t={verdict.at}  {verdict.outcome.value:<13} "
+              f"naive={verdict.detail['naive'].value:<13} "
+              f"corrected={verdict.detail['corrected'].value:<13}")
+
     print()
-    print("  The gap is exactly the reservation. Capacity that exists is not capacity")
-    print("  that is available, so a law stated against the first is false about the")
-    print("  second — and the row shows which one the observer is entitled to use.")
+    print("  Complete rows: the naive identity is refuted, the corrected one holds.")
+    print("  Drop the reservation and the naive identity is still refuted, but the")
+    print("  corrected one becomes undetermined: the gap is visible, its cause is not.")
+    print("  What you may conclude is bounded by what you observed.")
     return 0
 
 

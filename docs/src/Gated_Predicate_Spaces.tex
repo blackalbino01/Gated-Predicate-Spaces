@@ -539,7 +539,7 @@ The three are kept apart deliberately.
         choice, not a theorem. Operator
         exhaustiveness is an argument about the four possible relations between failed
         evidence and a fixed frame, not a theorem.
-  \item \textbf{Measured.} Every number in Sections 4 and 7. The measurements are
+  \item \textbf{Measured.} Every number in Sections 4, 7 and 10. The measurements are
         deterministic where the domain is deterministic, and the one real-time measurement
         (the pipe) is reported as a benchmark with its own recorded inputs rather than as a
         test assertion.
@@ -567,6 +567,8 @@ The three are kept apart deliberately.
 \end{itemize}
 
 \section{A worked example}
+
+\subsection{An act}
 
 The smallest complete use of the framework is two proposals through one gate. The library
 installs with \texttt{pip install -e .}, the example is \texttt{examples/one\_decision.py},
@@ -612,6 +614,46 @@ else:
 
 Nothing in that call enumerates successors. The gate evaluates five predicates, and a
 refusal costs one evaluation rather than a discarded attempt.
+
+\subsection{An observation}
+
+The same machinery checks a measurement rather than an act: a row of observed facts is
+pinned, an invariant is negated, and the solver decides whether both can hold. Three
+answers are possible, and the third is why a solver is used rather than a comparison.
+
+\begin{itemize}
+  \item \textsc{holds} --- no completion of the row violates the invariant;
+  \item \textsc{violated} --- no completion satisfies it;
+  \item \textsc{undetermined} --- some completion does each, so the observation does not
+        decide it.
+\end{itemize}
+
+The third case is not a defect. An observation is often incomplete, and an incomplete
+observation frequently settles nothing. On a real filesystem:
+
+\begin{verbatim}
+t=0  violated  naive=violated  corrected=holds         gap=16777216
+t=1  violated  naive=violated  corrected=holds         gap=16777216
+t=3  violated  naive=violated  corrected=undetermined
+\end{verbatim}
+
+The first rows are complete. The naive identity
+\texttt{used + free = total} is refuted by exactly 16{,}777{,}216 bytes, and the corrected
+identity \texttt{used + free + reserved = total} holds exactly. The last row drops the reservation from the
+observation: the naive identity is still refuted, because the gap is visible, but the
+corrected identity becomes undetermined, because the gap could equally be reserved or
+lost. What may be concluded is bounded by what was observed, and the checker says so
+instead of filling the hole.
+
+The reservation is the residue of Section 2 with a byte count: capacity that exists in the
+state, is absent from the capacity the actor may spend, and is invisible to a program
+calling \texttt{shutil.disk\_usage()}. A capacity law stated against \texttt{total} is
+false about \texttt{free}.
+
+None of this was inferred from the samples. Both invariants were written by hand, from
+knowledge of how a filesystem reserves blocks. The checker refuted one and left the other
+undetermined; it could not have written either. Induction writes the constraint, deduction
+checks the row, and the paper is a compression of the first, not a substitute for it.
 
 \section{Conclusion}
 

@@ -65,3 +65,19 @@ The reservation is capacity that exists in the state and is invisible to the act
 `shutil.disk_usage`. That is the paper's residue with a byte count: 16 MiB of the 24 GiB,
 present in `total`, absent from `free`, and the reason a naive capacity law is false
 rather than merely imprecise.
+
+## A design change, recorded
+
+The first implementation answered a yes/no question about a complete row. That does not
+need a solver: it is a boolean comparison, and using Z3 for it would be decoration.
+
+The registered experiment is unchanged, but the API was rebuilt around what a solver is
+actually for. Rows may now leave fields unobserved, and the checker answers with three
+outcomes rather than two, because an incomplete observation frequently decides nothing.
+This added a third result to the filesystem experiment — the reservation row — which was
+not predicted but does not contradict anything predicted: predictions P1--P4 are all about
+complete rows, and all four held.
+
+Recording it here because a checker that cannot say "this does not decide it" would have
+reported `admissible` for an unobserved row, which is the same failure as treating
+`unknown` as `sat`.

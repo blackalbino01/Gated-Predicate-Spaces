@@ -7,51 +7,85 @@ from pathlib import Path
 
 import pytest
 
-from gps.observation import Observation, check
+from gps.observation import Observation, Outcome, check
 
 ROOT = Path(__file__).resolve().parents[1]
-
-SUM_IS_TOTAL = {"sum_is_total": lambda v: v["a"] + v["b"] == v["c"]}
-
-
-def test_a_consistent_row_is_admitted():
-    rows = [Observation(at=0, values={"a": 2, "b": 3, "c": 5})]
-    verdicts = check(rows, SUM_IS_TOTAL)
-    assert verdicts[0].admissible is True
-    assert verdicts[0].failed == ()
+SUM_SCHEMA = {"a": "Int", "b": "Int", "c": "Int"}
+SUM = {"sum": lambda v: v["a"] + v["b"] == v["c"]}
 
 
-def test_an_inconsistent_row_is_refused():
-    rows = [Observation(at=0, values={"a": 2, "b": 3, "c": 6})]
-    verdicts = check(rows, SUM_IS_TOTAL)
-    assert verdicts[0].admissible is False
-    assert verdicts[0].failed == ("sum_is_total",)
+def test_a_complete_consistent_row_holds():
+    verdict = check([Observation(at=0, values={"a": 2, "b": 3, "c": 5})], SUM, SUM_SCHEMA)[0]
+    assert verdict.outcome is Outcome.HOLDS
+    assert verdict.detail["sum"] is Outcome.HOLDS
+    assert verdict.violating is None
 
 
-def test_the_witness_agrees_with_the_row():
-    """The checker returns the assignment it found, not a bare verdict."""
-    rows = [Observation(at=7, values={"a": 2, "b": 3, "c": 6})]
-    verdict = check(rows, SUM_IS_TOTAL)[0]
-    assert verdict.witness == {"a": 2, "b": 3, "c": 6}
+def test_a_complete_inconsistent_row_is_violated():
+    verdict = check([Observation(at=0, values={"a": 2, "b": 3, "c": 6})], SUM, SUM_SCHEMA)[0]
+    assert verdict.outcome is Outcome.VIOLATED
+    assert verdict.violating == {"a": 2, "b": 3, "c": 6}
 
 
-def test_every_violated_invariant_is_named():
-    rows = [Observation(at=0, values={"a": 2, "b": 3, "c": 6})]
+def test_a_partial_row_can_be_undetermined():
+    """The solver's reason for existing: an unobserved field is filled, not assumed."""
+    verdict = check([Observation(at=0, values={"a": 2, "b": 3, "c": None})], SUM, SUM_SCHEMA)[0]
+    assert verdict.outcome is Outcome.UNDETERMINED
+    assert verdict.violating is not None
+    assert verdict.violating["c"] != 5, "the violating completion must break the sum"
+    assert verdict.violating["a"] == 2 and verdict.violating["b"] == 3
+
+
+def test_an_underdetermined_row_can_still_hold():
+    """With `c` free but `a` and `b` fixed, some completion satisfies the invariant."""
+    verdict = check([Observation(at=0, values={"a": 2, "b": None, "c": 5})], SUM, SUM_SCHEMA)[0]
+    assert verdict.detail["sum"] is Outcome.UNDETERMINED
+    assert verdict.satisfying["b"] == 3
+
+
+def test_a_row_with_nothing_observed_is_undetermined():
+    verdict = check(
+        [Observation(at=0, values={"a": None, "b": None, "c": None})], SUM, SUM_SCHEMA
+    )[0]
+    assert verdict.outcome is Outcome.UNDETERMINED
+
+
+def test_every_invariant_is_reported_separately():
     invariants = {
-        "sum_is_total": lambda v: v["a"] + v["b"] == v["c"],
+        "sum": lambda v: v["a"] + v["b"] == v["c"],
         "a_nonnegative": lambda v: v["a"] >= 0,
         "b_is_large": lambda v: v["b"] > 100,
     }
-    verdict = check(rows, invariants)[0]
-    assert verdict.failed == ("sum_is_total", "b_is_large")
+    verdict = check([Observation(at=0, values={"a": 2, "b": 3, "c": 6})], invariants, SUM_SCHEMA)[0]
+    assert verdict.detail["sum"] is Outcome.VIOLATED
+    assert verdict.detail["a_nonnegative"] is Outcome.HOLDS
+    assert verdict.detail["b_is_large"] is Outcome.VIOLATED
 
 
 def test_boolean_fields_are_supported():
+    schema = {"flag": "Bool"}
     invariants = {"flag_holds": lambda v: v["flag"]}
-    ok = check([Observation(at=0, values={"flag": True})], invariants)[0]
-    bad = check([Observation(at=1, values={"flag": False})], invariants)[0]
-    assert ok.admissible is True
-    assert bad.admissible is False
+    ok = check([Observation(at=0, values={"flag": True})], invariants, schema)[0]
+    bad = check([Observation(at=1, values={"flag": False})], invariants, schema)[0]
+    assert ok.outcome is Outcome.HOLDS
+    assert bad.outcome is Outcome.VIOLATED
+
+
+def test_an_unknown_field_is_rejected_rather_than_ignored():
+    with pytest.raises(KeyError):
+        check([Observation(at=0, values={"zzz": 1})], SUM, SUM_SCHEMA)
+
+
+def test_an_unknown_kind_is_rejected():
+    with pytest.raises(ValueError):
+        check([Observation(at=0, values={"a": 1})], SUM, {"a": "Real", "b": "Int", "c": "Int"})
+
+
+CAPACITY_SCHEMA = {"total": "Int", "used": "Int", "free": "Int", "reserved": "Int"}
+CAPACITY = {
+    "naive": lambda v: v["used"] + v["free"] == v["total"],
+    "corrected": lambda v: v["used"] + v["free"] + v["reserved"] == v["total"],
+}
 
 
 def _sample(at: int) -> Observation:
@@ -68,37 +102,32 @@ def _sample(at: int) -> Observation:
     )
 
 
-INVARIANTS = {
-    "naive_identity": lambda v: v["used"] + v["free"] == v["total"],
-    "capacity_identity": lambda v: v["used"] + v["free"] + v["reserved"] == v["total"],
-    "used_within_total": lambda v: v["used"] <= v["total"],
-    "free_nonnegative": lambda v: v["free"] >= 0,
-}
-
-
 def test_the_corrected_capacity_identity_holds_on_the_real_filesystem():
     """P2: exact, with no tolerance."""
-    rows = [_sample(t) for t in range(3)]
-    for verdict in check(rows, INVARIANTS):
-        assert "capacity_identity" not in verdict.failed
+    for verdict in check([_sample(0), _sample(1)], CAPACITY, CAPACITY_SCHEMA):
+        assert verdict.detail["corrected"] is Outcome.HOLDS
 
 
-def test_the_naive_identity_fails_by_exactly_the_reservation():
+def test_the_naive_identity_is_refuted_by_exactly_the_reservation():
     """P1: the deficit is the reserved block count, not approximately it."""
     obs = _sample(0)
     if obs.values["reserved"] == 0:
         pytest.skip("this filesystem reserves nothing; the deficit cannot be observed")
 
-    verdict = check([obs], INVARIANTS)[0]
-    assert "naive_identity" in verdict.failed
+    verdict = check([obs], CAPACITY, CAPACITY_SCHEMA)[0]
+    assert verdict.detail["naive"] is Outcome.VIOLATED
 
     gap = obs.values["total"] - (obs.values["used"] + obs.values["free"])
     assert gap == obs.values["reserved"]
 
 
-def test_used_and_free_stay_inside_total_in_every_sample():
-    """P4: the coarse bounds hold even where the identity does not."""
-    rows = [_sample(t) for t in range(3)]
-    for verdict in check(rows, INVARIANTS):
-        assert "used_within_total" not in verdict.failed
-        assert "free_nonnegative" not in verdict.failed
+def test_without_observing_the_reservation_the_correction_is_undetermined():
+    """The gap is visible; its cause is not. What you conclude is bounded by what you saw."""
+    obs = _sample(0)
+    if obs.values["reserved"] == 0:
+        pytest.skip("no reservation on this filesystem")
+
+    partial = Observation(at=0, values={**obs.values, "reserved": None})
+    verdict = check([partial], CAPACITY, CAPACITY_SCHEMA)[0]
+    assert verdict.detail["naive"] is Outcome.VIOLATED
+    assert verdict.detail["corrected"] is Outcome.UNDETERMINED

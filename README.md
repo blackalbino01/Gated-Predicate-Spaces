@@ -27,6 +27,8 @@ repository, and the benchmark figures are re-derived from that code on every pus
 | `C3` agrees with the kernel's permission check on all five modes | measured | `tests/test_permissions_conformance.py` |
 | `C4` refuses an unaffordable probe; cost is not a function of input size | measured | `tests/test_z3_budget.py` |
 | all 133 errno constants map onto the five conditions with zero residue | measured | `gps/analysis/errno_map.py`, `docs/EXHAUSTIVENESS.md` |
+| an observed row is checked deductively, with `undetermined` when it does not decide | measured | `tests/test_observation.py` |
+| the naive capacity identity is refuted by exactly the filesystem reservation | measured | `tests/test_observation.py`, `examples/observe_capacity.py` |
 | cognition and flash loans are instances of one object | modeled | §3–§6 of the paper |
 
 **What this does not claim.**
@@ -728,7 +730,47 @@ $ python benchmarks/run_comparison.py --ticks 800 --seed 11 --json
 
 ---
 
-## 12. Layout
+## 12. Checking an observation
+
+The gate decides an act. The same machinery checks a measurement: pin the observed facts,
+negate the invariant, and ask the solver whether both can hold. That is satisfiability,
+not inference — the invariant is supplied by hand.
+
+```python
+from gps.observation import Observation, check
+
+schema = {"total": "Int", "used": "Int", "free": "Int", "reserved": "Int"}
+invariants = {
+    "naive":     lambda v: v["used"] + v["free"] == v["total"],
+    "corrected": lambda v: v["used"] + v["free"] + v["reserved"] == v["total"],
+}
+
+row = Observation(at=0, values={"total": 100, "used": 60, "free": 40, "reserved": None})
+verdict = check([row], invariants, schema)[0]
+
+verdict.outcome               # Outcome.UNDETERMINED
+verdict.detail["naive"]       # Outcome.HOLDS
+verdict.detail["corrected"]   # Outcome.UNDETERMINED
+verdict.violating             # {'total': 100, 'used': 60, 'free': 40, 'reserved': 1}
+```
+
+Three outcomes, because an incomplete observation often decides nothing:
+
+| outcome | meaning |
+|---|---|
+| `HOLDS` | no completion of the row violates the invariant |
+| `VIOLATED` | no completion satisfies it |
+| `UNDETERMINED` | some completion does each; the observation does not decide |
+
+Set a field to `None` to mark it unobserved. The solver fills it rather than assuming it,
+and reports the completion it used in `violating` / `satisfying`.
+
+`examples/observe_capacity.py` runs this against the real filesystem. The naive identity
+`used + free == total` is refuted by exactly the root reservation (16 MiB of 24 GiB on the
+development machine); the corrected identity holds exactly. Drop the reservation from the
+observation and the correction becomes undetermined — the gap is visible, its cause is not.
+
+## 13. Layout
 
 ```
 LICENSE            MIT
@@ -741,6 +783,7 @@ gps/
   adapters/        the schema instantiated: flash loan, scheduler, tool agent, TCP window
   oracles/         real systems that already decide: sqlite3 ledger, kernel file-size limit
   analysis/        errno classified against the five conditions
+  observation.py   checking an observed row against an invariant, deductively
   engine.py        gated loop, two baselines, run ledger, ruin pricing
   environment.py   seeded adversarial telemetry
   scenario.py      manifolds M1/M2, factories
@@ -754,7 +797,8 @@ benchmarks/
   run_cross_domain.py    one gate, one ladder, four unrelated state spaces
   real_rate.py           a real rate on a real pipe, clock read at the edge
 examples/
-  one_decision.py        the worked example in Section 10 of the paper
+  one_decision.py        the worked example in Section 10.1 of the paper
+  observe_capacity.py    the observation check in Section 10.2, on a real filesystem
   tool_agent_demo.py
 tests/
   test_invariants.py     C1-C5, atomicity, epsilon conservation
@@ -775,7 +819,7 @@ scripts/
 
 ---
 
-## 13. Reference
+## 14. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible
 Action in Bounded Systems*, December 2026 (Version 2.2).
