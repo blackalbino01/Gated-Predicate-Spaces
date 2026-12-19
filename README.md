@@ -75,6 +75,39 @@ python examples/tool_agent_demo.py     # LLM tool-call gating, no API key
 
 ---
 
+## 0. Quick start
+
+```bash
+pip install -e .                  # or scripts/setup.sh, which also installs the LaTeX toolchain
+python examples/one_decision.py   # the worked example the paper walks through
+python -m pytest tests -q
+```
+
+The smallest complete use — one proposal, one verdict, one operator:
+
+```python
+from gps.adapters import FlashLoanAdapter
+from gps.adapters.base import Proposal, SchemaGate
+from gps.unsat_router import FeedforwardRouter
+
+adapter = FlashLoanAdapter(seed=7)
+gate = SchemaGate(adapter)
+ev = adapter.observe(0)
+
+result = gate.evaluate(ev, Proposal(
+    post={"capital": -3.0, "fee_due": 100.9, "blocks_left": 0},
+    price=1.0,
+    atomic=True,
+))
+
+print(result.sat, result.failed)                        # False ('C3',)
+print(FeedforwardRouter.select(result.failed).value)    # ActiveAvoidance
+```
+
+The gate returns the conditions that failed, not a bare verdict, so the router can map the
+failure set to an operator deterministically. Nothing is discarded and nothing is retried
+blindly. Section 10 of the paper runs this exact example and prints its output.
+
 ## 1. Architecture
 
 ```
@@ -701,7 +734,9 @@ gps/
   gate.py          Z3 five-condition gate, unsat cores
   sandbox.py       atomic probe / commit / rollback, ε ledger
   unsat_router.py  T1–T4 operators, selection ladder
-  adapters/        the schema instantiated: flash loan, scheduler, tool agent
+  adapters/        the schema instantiated: flash loan, scheduler, tool agent, TCP window
+  oracles/         real systems that already decide: sqlite3 ledger, kernel file-size limit
+  analysis/        errno classified against the five conditions
   engine.py        gated loop, two baselines, run ledger, ruin pricing
   environment.py   seeded adversarial telemetry
   scenario.py      manifolds M1/M2, factories
@@ -711,9 +746,11 @@ benchmarks/
   run_ablation.py        all 2^5 condition subsets
   run_epsilon_sweep.py   eps_max calibration sweep
   run_stuck_false.py     one condition pinned permanently false
-  verify_paper.py        asserts the paper's Table 2 figures against the code
-  run_cross_domain.py    one gate, one ladder, three unrelated state spaces
+  verify_paper.py        asserts the paper's Table 4 figures against the code
+  run_cross_domain.py    one gate, one ladder, four unrelated state spaces
+  real_rate.py           a real rate on a real pipe, clock read at the edge
 examples/
+  one_decision.py        the worked example in Section 10 of the paper
   tool_agent_demo.py
 tests/
   test_invariants.py     C1-C5, atomicity, epsilon conservation
@@ -721,10 +758,15 @@ tests/
   test_middleware.py     @gated_tool contract and wire formats
   test_adversarial.py    500-schedule false-negative search, golden pin
 docs/
-  Gated_Predicate_Spaces.pdf      the specification, built from src/
+  Gated_Predicate_Spaces.pdf      the paper, built from src/
   src/Gated_Predicate_Spaces.tex  the paper's source; rebuild with pdflatex
-  STRUCTURE.md                      what is domain-agnostic, and why
-  GLOSSARY_AND_GUIDE.md             plain-English symbol map and reading order
+  STRUCTURE.md                    what is domain-agnostic, and why
+  EXHAUSTIVENESS.md               are five conditions enough, by enumeration
+  GLOSSARY_AND_GUIDE.md           plain-English symbol map and reading order
+  PLAN.md                         open questions, results, order of work
+  prereg/                         predictions committed before each experiment
+scripts/
+  setup.sh                        python deps + LaTeX toolchain, one command
 ```
 
 ---

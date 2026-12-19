@@ -211,7 +211,7 @@ enforced in code and measured over 1{,}600-tick horizons.
   \item \textbf{CA1, rolling replenishment.} Expenditure is bounded over a rolling window
         rather than a lifetime: $\varepsilon \le \Men$ per probe and $\sum \varepsilon$
         over the window $\le \varepsilon_{\text{window}}$. Without it, a long enough run
-        guarantees eventual exhaustion regardless of how well each individual act is gated.
+        exhausts capacity regardless of how well each individual act is gated.
   \item \textbf{CA2, gain-capped inversion.} Causal inversion is displacement-capped,
         $\lVert u \rVert \le \delta_{\max}$, so counter-effort cannot run away into a
         boundary corner under a persistent lure.
@@ -507,8 +507,9 @@ The three are kept apart deliberately.
 
 \begin{itemize}
   \item \textbf{Proved.} Cases (i) and (ii) of the refinement lemma follow from the
-        definition of $\rho^{-1}$. The identity $C_4 = C_3$ applied to the act of checking
-        is definitional once $\varepsilon$ is read as an obligation. Operator
+        definition of $\rho^{-1}$. The correspondence $C_4 = C_3$ applied to the act of checking
+        follows once $\varepsilon$ is read as an obligation; that reading is a modelling
+        choice, not a theorem. Operator
         exhaustiveness is an argument about the four possible relations between failed
         evidence and a fixed frame, not a theorem.
   \item \textbf{Measured.} Every number in Sections 4 and 7. The measurements are
@@ -538,13 +539,61 @@ The three are kept apart deliberately.
         here rules out a failure mode that lives entirely in the discarded part.
 \end{itemize}
 
+\section{A worked example}
+
+The smallest complete use of the framework is two proposals through one gate. The library
+installs with \texttt{pip install -e .}, the example is \texttt{examples/one\_decision.py},
+and the block below is what it prints.
+
+\begin{verbatim}
+evidence  age=1.0  v_env=1.377  v_sys=2.5
+budget    eps_cap=4.0
+
+keeps the invariant        ADMIT   failed=-            cost=1.00
+ends underwater            REFUSE  failed=C3           cost=1.00
+                           routed to ActiveAvoidance
+probe over budget          REFUSE  failed=C4           cost=8.00
+                           routed to CausalInversion
+\end{verbatim}
+
+Four things are visible in eight lines.
+
+The admitted proposal and the first refused one differ only in their post-state --- same
+shape, same cost --- and the gate separates them because $M$ does not hold at the end.
+
+The refusal names the conditions that failed rather than returning a verdict, so the router
+has something to work with. $C_3$ maps to active avoidance and $C_4$ to causal inversion;
+neither is chosen by the caller, and the same failure set always produces the same operator.
+
+The third row is the one that matters for use. A probe priced above the budget is not
+rejected as a bad idea: the post-state in that row is admissible and would commit if it
+were affordable. It is refused because establishing admissibility costs more than the
+budget allows, which is the condition no operating system supplies (Section 7.4).
+
+The whole call is six lines.
+
+\begin{verbatim}
+adapter = FlashLoanAdapter(seed=7)
+gate = SchemaGate(adapter)
+ev = adapter.observe(0)
+result = gate.evaluate(ev, proposal)
+if result.sat:
+    adapter.commit(proposal)
+else:
+    mode = FeedforwardRouter.select(result.failed)
+\end{verbatim}
+
+Nothing in that call enumerates successors. The gate evaluates five predicates, and a
+refusal costs one evaluation rather than a discarded attempt.
+
 \section{Conclusion}
 
-Five conditions, one gate, and one asymmetry. The conditions are not new individually ---
-every system that survives has some form of all but one of them. What is new is that they
-are the \emph{same} five across domains, that their universal form is a capacity law, that
-one of them has no repair inside the system, and that the set is exhaustive over an
-independent vocabulary of failure with no residue.
+Five conditions, one gate, and one asymmetry. None of the five is new on its own: four of
+them appear in the POSIX vocabulary as things an operating system already checks, and the
+fifth does not appear at all. What this work adds is that the same five hold across the
+domains tested here, that their universal form is a capacity law, that one of them has no
+repair inside the system, and that the set covers an independent vocabulary of failure with
+no residue.
 
 The one condition that nature does not supply is the bound on deliberation. That is the
 practical consequence: a system can copy four of the five from its environment, and must
