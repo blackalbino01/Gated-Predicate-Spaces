@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this specification or its reference implementation, please cite it as below."
+type: software
+title: "Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded Systems"
+abstract: >-
+  Reference implementation of the Gated Predicate Spaces specification: a Z3-verified
+  five-condition gate, an atomic probe-commit-rollback sandbox, four feedforward
+  operators for the UNSAT case, and a priced-ruin benchmark against naive and
+  clamped-budget baselines. Deterministic, offline, no network and no ambient clock.
+authors:
+  - family-names: Auwal
+    given-names: Hussaini Muhammad
+version: 2.2.0
+date-released: "2026-12-16"
+license: MIT
+repository-code: "https://github.com/blackalbino01/Gated-Predicate-Spaces"
+keywords:
+  - gated predicate spaces
+  - satisfiability
+  - Z3
+  - invariant preservation
+  - feedforward routing
+  - atomic sandbox
+  - agent middleware

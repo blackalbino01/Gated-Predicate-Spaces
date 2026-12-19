@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+.ruff_cache/
+
+# LaTeX build products (the .tex is the source; the PDF in docs/ is the artifact)
+*.aux
+*.log
+*.out
+docs/src/*.pdf

@@ -1,0 +1,749 @@
+% Gated Predicate Spaces — Version 2.2.
+%
+% Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
+%
+% Every number in this paper is produced by code in this repository. Section 8 states,
+% for each claim, whether it is proved, measured or modelled, and where it is checked.
+
+\documentclass[10pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[
+  letterpaper,
+  left=63.4pt, right=63.4pt,
+  top=59.2pt, bottom=44pt,
+  headheight=13pt, headsep=9pt, footskip=14.75pt
+]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
+  pdfauthor={Hussaini Muhammad Auwal},
+  pdfsubject={Version 2.2},
+  pdfkeywords={gated predicate spaces, Z3, invariant preservation,
+               feedforward routing, atomic probe, capacity}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Gated Predicate Spaces (v2.2)}
+\fancyhead[R]{\small Hussaini Muhammad Auwal}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\small Page \thepage}
+
+\fancypagestyle{firstpage}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\normalsize \thepage}%
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.8pt}
+
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.55em}{}
+\titlespacing*{\section}{0pt}{16.5pt}{11pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.55em}{}
+\titlespacing*{\subsection}{0pt}{11.5pt}{10pt}
+
+\setlist[itemize]{leftmargin=1.35em, itemsep=2.5pt, topsep=4pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=2.2em, labelwidth=1.8em, align=left, itemsep=3pt, topsep=4pt, parsep=0pt}
+
+\newcommand{\Men}{\varepsilon_{\max}}
+\newcommand{\venv}{v_{\mathrm{env}}}
+\newcommand{\vsys}{v_{\mathrm{sys}}}
+\newcommand{\At}{A_t}
+
+\begin{document}
+\thispagestyle{firstpage}
+
+\begin{center}
+  {\Large\bfseries Gated Predicate Spaces:\\[2pt]
+   Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
+  {\normalsize Hussaini Muhammad Auwal}\\[0pt]
+  {\normalsize December 2026 --- Version 2.2}
+\end{center}
+
+\vspace{4pt}
+\begin{quote}
+\small\itshape
+\noindent We want limitlessness, forgetting that bound itself is a blessing.
+\end{quote}
+\begin{flushright}
+\small --- from the author's essay
+\end{flushright}
+
+\section{The problem}
+
+Let $S$ be the state space of a system, $x \in S$ its state at a tick, and $p$ a candidate
+act with post-state $x'$. An act is admissible if it may be taken; what decides that,
+before the act, from what the system knows at the tick, is the subject of the paper.
+
+An act stands in five relations to the frame that licenses it: to the evidence it is
+computed from, to the rate at which the system can produce acts, to the state it produces,
+to the cost of establishing that state, and to its own undo. Each relation admits exactly
+one failure, and the five failures are the five conditions:
+
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item the evidence is older than the act it licenses --- cache invalidation, stale reads;
+  \item the system cannot move as fast as the world it is tracking --- control theory,
+        queueing;
+  \item the act lands outside the region where the system's invariants still hold ---
+        transaction processing, type systems;
+  \item establishing that (iii) holds costs more than the moment allows --- real-time
+        scheduling;
+  \item the act cannot be taken back --- concurrency, distributed commit.
+\end{enumerate}
+
+There is no sixth relation. An act is a function of evidence, produced at a rate, landing in
+a state, established at a cost, and either reversible or not; a proposal that names none of
+these has not been described. The claim that the five are exhaustive is therefore a claim
+about the vocabulary of failure, and Section 7.4 tests it against one that this work did not
+write.
+
+Two claims are established in what follows, and each is either proved, measured, or
+explicitly modelled (Section 8):
+
+\begin{itemize}
+  \item[(A)] $P(p) = C_1 \wedge C_2 \wedge C_3 \wedge C_4 \wedge C_5$ decides admissibility:
+        a proposal is admissible exactly when $P(p)$ is satisfiable.
+  \item[(B)] The five conditions are exhaustive over the failure vocabulary a POSIX system
+        publishes, with no residue.
+\end{itemize}
+
+Every section ends with the command that checks what it asserts. The reader who runs those
+commands is checking the paper, not reading it.
+
+\section{The frame}
+
+Let $\Omega$ be a ground: anything unbounded, with no frame surjective onto it. A
+\emph{frame} is a tuple
+\[
+  F = (S,\ \pi,\ M,\ \varepsilon,\ \Men)
+\]
+where $\pi : \Omega \to S$ is the bounding map, $M$ is a family of constraints on $S$,
+$\varepsilon$ is the cost of a probe and $\Men$ its budget.
+
+$\pi$ is a compression, and every compression discards something. What it discards is the
+\emph{residue}: the part of $\Omega$ that no constraint in $M$ can refer to, because it did
+not survive the cut. A frame cannot be correct about its own residue. That is a property of
+the construction, not a defect to be repaired: a frame with no residue would be surjective
+onto $\Omega$, and would not be a frame.
+
+\subsection{Time is an input}
+
+The frame carries a temporal coordinate: a tick index $t$, a staleness $age$, a horizon
+$\tau$, and two rates, $\venv$ (how fast the world offers work) and $\vsys$ (how fast the
+system can serve it). All five are explicit inputs. A clock read inside the model would be
+a hidden input, and two runs of the same program would then disagree.
+
+\textbf{Check.} \texttt{pytest tests/test\_no\_ambient\_clock.py -q}. The test fails if the
+library reads a clock.
+
+\subsection{The form of $M$}
+
+Across every domain examined here, the constraints in $M$ have one shape:
+\[
+  \mathrm{obligation}(x) \;\le\; \mathrm{capacity}(x).
+\]
+A flash loan must repay no more than it can repay; a scheduler must admit no more work than
+it can serve; an agent must commit no more spend than it holds; a sender must keep no more
+in flight than its window allows. The content of $M$ is domain-specific; its form is not.
+
+The form is not an artefact of the domains chosen. Of the 69 boundary errors in the POSIX
+vocabulary, 17 are capacity errors --- \texttt{ENOSPC}, \texttt{ENOMEM}, \texttt{EDQUOT},
+\texttt{EMFILE}, \texttt{EFBIG}, \texttt{ENOBUFS}, \texttt{EOVERFLOW} and ten others ---
+12.8\% of the entire vocabulary, and each one is the same inequality.
+
+\textbf{Check.} \texttt{pytest tests/test\_repo\_hygiene.py -q} re-derives the 17 and the
+12.8\% from the enumeration, and fails if the paper and the map disagree.
+
+\section{The gate}
+
+A \emph{proposal} $p$ is a candidate act, with a post-state $x'$, a cost $\varepsilon(p)$,
+and an atomicity flag. The gate is the predicate
+\[
+  P(p) \;=\; C_1 \wedge C_2 \wedge C_3 \wedge C_4 \wedge C_5
+\]
+with the conditions of Table~\ref{tab:conditions}. A proposal is admissible exactly when
+$P(p)$ is satisfiable. Otherwise it is refused, and the set of failed conditions is routed
+rather than discarded (Section 6).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llp{0.58\textwidth}@{}}
+\toprule
+ & Condition & Tests \\
+\midrule
+$C_1$ & freshness & $age \le \tau$: the evidence is not older than the horizon \\
+$C_2$ & rate & $\vsys \ge \venv$ and $\vsys \ge$ floor: the system can move as fast as the world \\
+$C_3$ & invariant & $x' \in M$: the act lands inside the region where the invariants hold \\
+$C_4$ & budget & $\varepsilon(p) \le \Men$: the check is affordable \\
+$C_5$ & atomicity & \texttt{probe\_permitted}: the act can be undone if it fails \\
+\bottomrule
+\end{tabular}
+\caption{The five conditions. $C_3$ is the only one whose content is domain-specific; the
+other four are structural and live in the shared gate.}
+\label{tab:conditions}
+\end{table}
+
+\textbf{Check.} \texttt{pytest tests/test\_invariants.py -q}. Every row of
+Table~\ref{tab:conditions} is a case; a proposal that violates one condition returns
+\texttt{failed} equal to that condition's name and no other.
+
+\subsection{The law at two levels}
+
+$\varepsilon$ is a term, a cost functional; $\varepsilon \le \Men$ is the predicate. The
+capacity law of Section 2.2 therefore appears twice:
+
+\begin{itemize}
+  \item at the \emph{domain} level, as a constraint inside $M$, tested by $C_3$;
+  \item at the \emph{probe} level, as $\varepsilon \le \Men$, tested by $C_4$.
+\end{itemize}
+
+$C_4$ is $C_3$ applied to the act of checking. The gate obeys the law it enforces, one level
+up. $\Men$ is therefore not a tuning parameter: it is the framework's own capacity
+constraint, and a gate without one has no capacity to respect.
+
+\subsection{Long-horizon closure}
+
+The five conditions decide one act. Four further constraints close failure modes that appear
+only when the loop runs long enough for a transient to become a fixed point. All four are
+enforced in code and measured over 1{,}600-tick horizons.
+
+\begin{itemize}
+  \item \textbf{CA1, rolling replenishment.} Expenditure is bounded over a rolling window
+        rather than a lifetime: $\varepsilon \le \Men$ per probe and $\sum \varepsilon$
+        over the window $\le \varepsilon_{\text{window}}$. Without it, a long enough run
+        exhausts capacity regardless of how well each individual act is gated.
+  \item \textbf{CA2, gain-capped inversion.} Causal inversion is displacement-capped,
+        $\lVert u \rVert \le \delta_{\max}$, so counter-effort cannot run away into a
+        boundary corner under a persistent lure.
+  \item \textbf{CA3, safe-envelope intersection.} Avoidance projects onto
+        $\partial M_{\mathrm{safe}} = \bigcap_i \partial M_i$, the intersection of every
+        boundary including protected boxes, so lateral steering cannot drift into a floor
+        it is not currently pointed at.
+  \item \textbf{CA4, routing floor.} $\vsys \ge v_{\min} > 0$, so evaluation capacity
+        cannot decay into permanent $C_2$ lockout.
+\end{itemize}
+
+CA4 is the counterpart of Section 4: that section shows $C_2$ has no proposal-level repair,
+and CA4 is the frame-level one. A system whose own rate can decay to zero has no way back,
+and the floor is what prevents the gate from closing permanently.
+
+\textbf{Check.} \texttt{pytest tests/test\_middleware.py -q} runs each constraint over a
+1{,}600-tick horizon and asserts the failure mode it closes.
+
+\section{The one asymmetry}
+
+The five conditions are not interchangeable. The difference is where a repair can happen.
+Table~\ref{tab:repair} is the result of attempting to repair each failure by changing the
+proposal alone.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llp{0.46\textwidth}@{}}
+\toprule
+ & Repair locus & How the failure is removed \\
+\midrule
+$C_3$ & proposal & choose a different post-state \\
+$C_4$ & proposal & make the probe cheaper, or split it \\
+$C_5$ & proposal & wait until the act can be atomic \\
+$C_1$ & evidence & refresh the snapshot \\
+$C_2$ & \textbf{frame} & raise the system's rate, or shed load upstream \\
+\bottomrule
+\end{tabular}
+\caption{Where each condition's failure can be repaired. $C_2$ is the only one with no
+proposal-level repair.}
+\label{tab:repair}
+\end{table}
+
+$C_2$ compares the system's own rate against the world's. No proposal can change the
+system's rate, so no operator has anything to act on. This was established by prediction
+failure rather than by argument: a throttling operator was expected to restore progress
+under overload, and the throttled run came out identical to the unthrottled one.
+
+Two measurements fix the consequence. In a model of RFC~5681 with arrivals at 6 and service
+at 5 per tick, $C_2$ fails at tick 40 and the buffer would overflow at tick 52 --- a lead
+time of exactly $\text{buffer}/\text{deficit}$ ticks, twelve here, during which no
+proposal-level repair exists. On a real OS pipe whose reader is five times slower than its
+writer (480/s offered, 103/s served), $C_2$ is false from the first measurement, and the
+pipe blocks 149\,ms later against a predicted 170\,ms.
+
+A sustained $C_2$ failure is therefore a frame-level problem. The gate halts, and the halt
+is correct: the system cannot pretend to keep up. Under transient overload, waiting is
+sufficient and the operator works. Under permanent overload, waiting is not a repair.
+
+\textbf{Check.} \texttt{pytest tests/test\_tcp\_conformance.py -q} asserts the lead time and
+the halt; \texttt{python benchmarks/\allowbreak run\_comparison.py} reproduces the pipe figures.
+
+\section{The admissible set}
+
+The gate is a filter. What it admits at tick $t$ is
+\[
+  \At = \{\, p \;:\; P(p) = \mathrm{SAT} \,\}.
+\]
+The system's life is the trajectory of $\At$, not of its state, and that trajectory has
+three limits:
+
+\begin{itemize}
+  \item $\At \to \varnothing$: no admissible act. Feedback cannot recover, because
+        correction is only defined on states the system can still leave. The gate has to be
+        feedforward: it is not an optimisation over feedback, it is the precondition for
+        feedback having anything to steer.
+  \item $\At \to \{p^\ast\}$: one admissible act remains, and it is the one already taken.
+        Monotone constraint-tightening produces this, so it is structurally forced by
+        closure rather than a psychological accident. The only in-system thing that widens
+        $\At$ without changing $M$ is the atomic probe; $C_5$ is the valve.
+  \item $\At$ large, $M$ holding: the system can act, and can act differently.
+\end{itemize}
+
+Capacity is then measurable rather than metaphorical: $|\At|$, and the capacity law reads
+$\mathrm{obligation} \le |\At|$.
+
+\subsection{Refinement}
+
+A frame is often cut finer without changing the world: $S'$ refines $S$ through
+$\rho : S' \to S$, with $\pi' = \rho \circ \pi$. What happens to admissibility depends
+entirely on how the invariant is carried across the refinement (Table~\ref{tab:refine}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llp{0.52\textwidth}@{}}
+\toprule
+ & Condition & Consequence \\
+\midrule
+(i)   & $M' = \rho^{-1}(M)$ & $p'$ admissible in $F'$ iff $\rho(p')$ admissible in $F$ \\
+(ii)  & $M' \subseteq \rho^{-1}(M)$ & admissible in $F'$ implies admissible in $F$ \\
+(iii) & $M' \supseteq \rho^{-1}(M)$ & admissible in $F'$ does \emph{not} imply admissible in $F$ \\
+\bottomrule
+\end{tabular}
+\caption{Refinement. Case (iii) is the hazard: a permissive refinement silently widens what
+the gate admits.}
+\label{tab:refine}
+\end{table}
+
+Case (i) says a lossless refinement is free. Case (iii) is the one that requires checking:
+refining a model can silently widen what it permits, because the finer frame no longer
+carries the constraint the coarser one did. This is the ordinary shape of a safety
+regression, and the reason refinement is checked rather than assumed. All three cases are
+tested, including (iii) through the real gate.
+
+\textbf{Check.} \texttt{pytest tests/test\_refinement.py -q} constructs a permissive
+refinement and asserts that the gate admits a proposal the coarse frame refuses.
+
+\needspace{5\baselineskip}\subsection{The four operators}
+
+When $P(p)$ is unsatisfiable the system does not discard the evidence. It transforms it,
+and there are exactly four ways to relate evidence to a frame that cannot accept it:
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \textbf{active avoidance} --- do not take the evidence in;
+  \item \textbf{narrative absorption} --- take it in, reinterpreted so that it no longer
+        conflicts;
+  \item \textbf{causal inversion} --- shrink the claim until the evidence can support it;
+  \item \textbf{temporal delay} --- postpone judgement.
+\end{enumerate}
+
+These are exhaustive for a \emph{closed} frame: a failed constraint can be rejected,
+reinterpreted, reduced, or deferred, and those are the only relations it can have to a
+frame that does not change. A fifth response exists --- change the frame --- and it lies
+outside the system by construction. Closure is what makes four the complete number.
+
+The refusal is routed by a fixed ladder, $C_3 \succ C_5 \succ C_4 \succ C_1 \succ C_2$, so
+that the same failure always produces the same response. Determinism here is not aesthetic:
+it is what makes the operator observable, and therefore testable.
+
+\textbf{Check.} \texttt{pytest tests/test\_completeness.py -q} asserts that the routing
+table is total and deterministic over all 32 subsets of $\{C_1,\dots,C_5\}$.
+
+\section{Evidence}
+
+The framework is a reference library with no network, no ambient clock, no threads and no
+model calls, tested against systems that were not built with it in mind. Four kinds of check
+are reported, in ascending order of independence: benchmarks whose environments are ours,
+domains whose environments are ours, systems that already decide, and a vocabulary that
+already enumerates failure.
+
+\subsection{Synthetic benchmarks}
+
+All three agents in the comparison run against the same telemetry stream --- identical
+spikes, traps, overloads and dropouts --- so the columns differ only in capability. The naive
+agent knows its invariants and does not enforce them. The clamped agent enforces them by
+clamping, with a budget, but has no gate and no protected-state intersection. The gated agent
+adds the five conditions and the routing ladder. The difference between the last two columns
+is the gate and nothing else.
+
+Ruin is priced: a cycle spent outside the safe boundary costs a penalty on top of what was
+burned, because ``no violations at a small throughput cost'' otherwise compares two
+quantities that are not commensurable. The ablation covers all $2^5$ subsets over 20 seeds,
+640 runs, at 240 ticks.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}p{0.58\textwidth}r@{}}
+\toprule
+Measurement & Value \\
+\midrule
+net $\varepsilon$ per valid commit --- naive / clamped / gated & 7.46 / 6.53 / 1.08 \\
+invariant-violation cycles --- naive / clamped / gated & 17 / 17 / 0 \\
+ruin events --- naive / clamped / gated & 4 / 4 / 0 \\
+cost reduction, gated vs clamped / vs naive & 6.0--6.9$\times$ / 6.9$\times$ \\
+priced cost $\varepsilon$ --- no gate / $C_3$ only / $C_3{\wedge}C_4{\wedge}C_5$ / full & 236.1 / 198.1 / 155.8 / 157.6 \\
+full conjunction vs best proper subset & $+1.2\%$ \\
+deadlock cycles with $C_1$ / $C_2$ / $C_5$ pinned false & 211.9 / 211.9 / 232.0 \\
+CausalInversion at $\Men = 3.0$ / $1.5$ & 6.1 / 71.2 \\
+ActiveAvoidance at $\Men = 3.0$ / $1.5$ & 20.2 / 2.1 \\
+\bottomrule
+\end{tabular}
+\caption{Synthetic benchmarks, 240 ticks. Every figure is re-run by
+\texttt{benchmarks/\allowbreak verify\_paper.py} on every push.}
+\label{tab:bench}
+\end{table}
+
+Table~\ref{tab:bench} separates the five conditions into three roles.
+
+\textbf{$C_3$ is the safety condition.} Removing it produces 17 violation cycles, 4 ruin
+events and 17.9 reverts; with it, zero of each. The gated column is the only one at zero.
+
+\textbf{$C_1$, $C_2$ and $C_5$ are liveness conditions.} Pinning any one of them false
+produces no additional violations and no additional ruin. It produces deadlock: 211.9 cycles
+for $C_1$, 211.9 for $C_2$, 232.0 for $C_5$. They do not keep the system safe; they keep it
+able to move.
+
+\textbf{$C_4$ selects the operator.} Sweeping $\Men$ produces a cliff rather than a
+gradient: CausalInversion runs at 6.1 above the cliff and 71.2 below it, while
+ActiveAvoidance moves the other way. A budget does not degrade behaviour smoothly; it changes
+which transformation the system reaches for.
+
+The cost of the two liveness conditions is stated in the fifth row from the bottom: the full
+conjunction is 1.2\% \emph{more} expensive than the best proper subset
+($C_3{\wedge}C_4{\wedge}C_5$). On this metric $C_1$ and $C_2$ do not pay for themselves; they
+pay for liveness, which the benchmark prices at zero until they are removed.
+
+\textbf{Check.} \texttt{python benchmarks/\allowbreak verify\_paper.py} re-derives every
+figure in Table~\ref{tab:bench} and fails on any disagreement with the paper.
+
+\subsection{Domains of our own construction}
+
+Four domains instantiate the same gate with different $M$: a flash loan (\texttt{Real}
+capital, \texttt{Int} block window), a scheduler (three \texttt{Int}s), a tool agent
+(\texttt{Int} tokens, \texttt{Int} retries, \texttt{Bool} conformance) and a TCP window. Over
+120 ticks each, with a shared gate and ladder: zero invariant violations, and all four
+operators exercised. This establishes that the interface is sufficient. It does not establish
+that the conditions are correct, because the domains were written here.
+
+\textbf{Check.} \texttt{python benchmarks/\allowbreak run\_cross\_domain.py} runs the four
+domains and prints the violation count and the operator coverage per domain.
+
+\subsection{Systems that already decide}
+
+An \emph{oracle} is a real system that already makes the decision; the gate's verdict is
+compared with the system's own (Table~\ref{tab:oracles}). The oracle adapters, the conformance
+tests and the pre-registrations that precede them are kept in a companion repository,
+separately from the mechanics, because they are evidence about the world rather than about the
+framework.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lp{0.30\textwidth}p{0.36\textwidth}@{}}
+\toprule
+System & Check & Result \\
+\midrule
+sqlite3 & invariant written twice: SQL DDL and a Z3 predicate & 90/90 agreement over
+  (3 table states $\times$ 6 quantities $\times$ 5 keys) \\
+sqlite3 & 200 ticks in front of the engine & 0 false positives, 0 violations \\
+sqlite3 & world takes the key between read and write & 10 false positives without $C_1$;
+  0 with it, and 10 \texttt{TemporalDelay} \\
+git & merge conflict model & 1 prediction \emph{falsified}: adjacent lines conflict \\
+git & \texttt{merge --abort} & \texttt{HEAD} and \texttt{write-tree} byte-identical \\
+kernel & \texttt{RLIMIT\_FSIZE} & gate matches at every size, both sides of the boundary \\
+kernel & real pipe, 480/s offered, 103/s served & $C_2$ false at $t=0$; pipe blocks at
+  149\,ms (predicted 170\,ms) \\
+make & staleness ($C_1$) & agrees on every mtime ordering; on a cycle make warns and
+  continues, the gate refuses \\
+kernel & file permissions ($C_3$) & gate and kernel agree on all five modes, read and write \\
+z3 & probe budget ($C_4$) & \texttt{unknown} below the limit; the gate refuses; one decision
+  costs 45{,}133 units \\
+\bottomrule
+\end{tabular}
+\caption{Oracles. The $C_1$ row is an ablation: same world, same seed, one variable changed.}
+\label{tab:oracles}
+\end{table}
+
+The sqlite3 ablation is the clearest single result. With freshness untracked, ten cases arose
+in which the gate admitted a write and the engine raised \texttt{IntegrityError}. With $C_1$
+enforced, those ten became deferrals and the false positives went to zero. That is a
+measurement of what $C_1$ is for, against an engine rather than a model.
+
+The git row is the opposite kind of result, and is kept for that reason: a naive model of
+merge conflicts said two edits on different lines would merge cleanly, and git conflicted. The
+prediction is recorded as falsified in the pre-registration rather than amended after the
+fact.
+
+The make row is a predicted divergence rather than a match. make drops a circular dependency,
+prints a warning and continues; the gate refuses, because a cyclic graph has no rank
+assignment and the constraint is unsatisfiable. make trades correctness for progress; the gate
+does not trade, and the pre-registration said so before the oracle existed.
+
+The z3 row is the only real $C_4$ witness available. Deciding one instance of
+\texttt{pigeonhole(7)} costs 45{,}133 resource units; under a budget of 5{,}000 the solver
+returns \texttt{unknown} rather than a wrong answer, and the gate refuses. Cost is not a
+function of input size: a 1{,}000-variable instance is decided under a budget that the
+49-variable one exhausts. $C_4$ therefore cannot be evaluated before the probe from a size
+estimate; it has to be a limit imposed during it. That is a different engineering requirement
+from the other four, all of which can be decided before the act.
+
+Each of the five conditions has at least one witness in a system this work did not write:
+$C_1$ in make, $C_2$ in the kernel's pipe, $C_3$ in sqlite3 and in the kernel's permission
+check, $C_4$ in z3, $C_5$ in git. That is a claim about coverage, not about exhaustiveness.
+Exhaustiveness rests on Section 7.4.
+
+\textbf{Check.} The companion repository's suite: \texttt{pytest -q} there, with the framework
+installed, reproduces every row of Table~\ref{tab:oracles}.
+
+\subsection{Exhaustiveness by counting}
+
+Exhaustiveness is settled by counting rather than by argument. The POSIX error vocabulary is
+externally maintained, predates this work, and enumerates the ways an operation can fail. Every
+constant is classified into exactly one bucket (Table~\ref{tab:errno}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lr@{\hspace{1.2em}}lr@{}}
+\toprule
+Bucket & Count & Bucket & Count \\
+\midrule
+$C_3$ boundary      & 69 (51.9\%) & precondition (malformed request) & 14 (10.5\%) \\
+$C_1$ staleness     & 23 (17.3\%) & substrate fault                  &  4 (3.0\%) \\
+$C_2$ rate          &  7 (5.3\%)  & obsolete, no modern semantics    & 11 (8.3\%) \\
+$C_5$ atomicity     &  4 (3.0\%)  & \textbf{residue}                 &  \textbf{0} \\
+$C_4$ budget        &  1 (0.8\%)  &                                  &             \\
+\bottomrule
+\end{tabular}
+\caption{All 133 POSIX error constants, classified. Of the 69 boundary errors, 17 are capacity
+errors.}
+\label{tab:errno}
+\end{table}
+
+Two things follow.
+
+First, the two exclusions are principled rather than convenient. A malformed request is not a
+proposal, and the gate quantifies over proposals; this is a typing precondition, prior to the
+five. A substrate fault is a world that does not behave as declared, which no decision
+procedure can be correct about; the framework's answer to that is the residue of Section 2,
+not a sixth condition.
+
+Second, $C_4$ is almost absent from nature: one constant in 133, \texttt{ETIMEDOUT}, is a
+failure to afford deliberation. The one place a budget does appear is in solvers, where it is
+installed by the caller (Section 7.3). $C_4$ is supplied by whoever builds the system, not by
+the system's environment. Every other budget the operating system enforces is a budget on
+acting --- bytes, descriptors, locks, disk.
+
+\textbf{Check.} \texttt{pytest tests/test\_completeness.py -q} asserts that the classification
+is total (every constant lands in exactly one bucket) and that the residue is empty.
+
+\section{What is proved, measured, and modelled}
+
+Each claim in this paper carries one of three statuses, and Table~\ref{tab:status} gives the
+artifact that checks it.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}p{0.40\textwidth}p{0.17\textwidth}p{0.33\textwidth}@{}}
+\toprule
+Claim & Status & Checked by \\
+\midrule
+$P(p)$ decides admissibility & proved, tested & \texttt{tests/test\_invariants.py} \\
+The five conditions are exhaustive & measured & \texttt{tests/test\_completeness.py} \\
+Four operators are exhaustive & argument & \texttt{tests/test\_completeness.py} \\
+$C_2$ has no proposal-level repair & measured & \texttt{tests/test\_tcp\_conformance.py} \\
+Capacity law holds across domains & measured & \texttt{benchmarks/run\_cross\_domain.py} \\
+Refinement (iii) widens admission & proved, tested & \texttt{tests/test\_refinement.py} \\
+Benchmark figures & measured & \texttt{benchmarks/verify\_paper.py} \\
+TCP dynamics & modelled (RFC 5681) & \texttt{tests/test\_tcp\_conformance.py} \\
+\bottomrule
+\end{tabular}
+\caption{Status of each claim. ``Proved'' means derived from the definitions; ``measured''
+means produced by a run in this repository; ``modelled'' means the system is a model, not the
+thing itself.}
+\label{tab:status}
+\end{table}
+
+Three qualifications belong with the table. Cases (i) and (ii) of the refinement lemma follow
+from the definition of $\rho^{-1}$; the correspondence $C_4 = C_3$ applied to the act of
+checking follows once $\varepsilon$ is read as an obligation, and that reading is a modelling
+choice, not a theorem. Operator exhaustiveness is an argument about the four relations failed
+evidence can have to a fixed frame, not a theorem.
+
+The measurements are deterministic where the domain is deterministic. The one real-time
+measurement (the pipe) is reported as a benchmark with its own recorded inputs rather than as a
+test assertion, because the figure belongs to the machine that produced it. The figures in
+Section 10 come from the development machine; what the test suite checks there is the relation
+--- the deficit equals the reservation --- not the constant.
+
+The TCP dynamics of Section 4 are a model of RFC~5681, not the kernel. The network is what
+prevents the real thing, not the clock.
+
+\section{Limitations}
+
+\begin{itemize}
+  \item Exhaustiveness is established over one vocabulary, not over all possible failure.
+        \texttt{errno} is large, independent and practically motivated, which is stronger than
+        an argument and weaker than a proof.
+  \item Four of the eight domains are of our own construction, so they test the interface, not
+        the conditions.
+  \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
+        says when a system must stop, not how to make it faster.
+  \item The residue of Section 2 is real: a frame cannot see what it cut away, so no result
+        here rules out a failure mode that lives entirely in the discarded part.
+\end{itemize}
+
+\section{A worked example}
+
+\subsection{An act}
+
+The smallest complete use of the framework is two proposals through one gate. The library
+installs with \texttt{pip install -e .}, the example is
+\texttt{examples/one\_decision.py}, and the block below is its output.
+
+\begin{verbatim}
+evidence  age=1.0  v_env=1.377  v_sys=2.5
+budget    eps_cap=4.0
+
+keeps the invariant        ADMIT   failed=-            cost=1.00
+ends underwater            REFUSE  failed=C3           cost=1.00
+                           routed to ActiveAvoidance
+probe over budget          REFUSE  failed=C4           cost=8.00
+                           routed to CausalInversion
+\end{verbatim}
+
+The admitted proposal and the first refused one differ only in their post-state --- same shape,
+same cost --- and the gate separates them because $M$ does not hold at the end.
+
+The refusal names the conditions that failed rather than returning a verdict, so the router has
+something to work with. $C_3$ maps to active avoidance and $C_4$ to causal inversion; neither is
+chosen by the caller, and the same failure set always produces the same operator.
+
+A probe priced above the budget is refused for a different reason: the post-state in that row is
+admissible and would commit if it were affordable. It is refused because establishing
+admissibility costs more than the budget allows, which is the condition no operating system
+supplies (Section 7.4).
+
+The whole call is six lines.
+
+\begin{verbatim}
+adapter = FlashLoanAdapter(seed=7)
+gate = SchemaGate(adapter)
+ev = adapter.observe(0)
+result = gate.evaluate(ev, proposal)
+if result.sat:
+    adapter.commit(proposal)
+else:
+    mode = FeedforwardRouter.select(result.failed)
+\end{verbatim}
+
+Nothing in that call enumerates successors. The gate evaluates five predicates, and a refusal
+costs one evaluation rather than a discarded attempt.
+
+\textbf{Check.} \texttt{python examples/one\_decision.py} prints the block above;
+\texttt{pytest tests/test\_example.py -q} asserts the three verdicts and the two operators.
+
+\subsection{An observation}
+
+The same machinery checks a measurement rather than an act: a row of observed facts is pinned,
+an invariant is negated, and the solver decides whether both can hold. Three answers are
+possible, and the third is why a solver is used rather than a comparison.
+
+\begin{itemize}
+  \item \textsc{holds} --- no completion of the row violates the invariant;
+  \item \textsc{violated} --- no completion satisfies it;
+  \item \textsc{undetermined} --- some completion does each, so the observation does not
+        decide it.
+\end{itemize}
+
+The third case is a result, not a defect. An observation is often incomplete, and an incomplete
+observation frequently settles nothing. On a real filesystem:
+
+\begin{verbatim}
+t=0  violated  naive=violated  corrected=holds         gap=16777216
+t=1  violated  naive=violated  corrected=holds         gap=16777216
+t=3  violated  naive=violated  corrected=undetermined
+\end{verbatim}
+
+The first rows are complete. On the development machine the naive identity
+\texttt{used + free = total} is refuted by exactly 16{,}777{,}216 bytes --- 4{,}096 reserved
+blocks at 4{,}096 bytes each --- and the corrected identity
+\texttt{used + free + reserved = total} holds exactly. The constant belongs to that filesystem;
+the relation is what the test checks, on whichever filesystem it runs. The last row drops the
+reservation from the observation: the naive identity is still refuted, because the gap is
+visible, but the corrected identity becomes undetermined, because the gap could equally be
+reserved or lost. What may be concluded is bounded by what was observed, and the checker says
+so instead of filling the hole.
+
+The reservation is the residue of Section 2 with a byte count: capacity that exists in the
+state, is absent from the capacity the actor may spend, and is invisible to a program calling
+\texttt{shutil.disk\_usage()}. A capacity law stated against \texttt{total} is false about
+\texttt{free}.
+
+Neither invariant was inferred from the samples. Both were written by hand, from knowledge of
+how a filesystem reserves blocks. The checker refuted one and left the other undetermined; it
+could not have written either. Induction writes the constraint, deduction checks the row.
+
+\textbf{Check.} \texttt{pytest tests/test\_observation.py -q} runs the three outcomes,
+including the incomplete row.
+
+\section{Conclusion}
+
+Five conditions, one gate, one asymmetry. Four of the five appear in the POSIX vocabulary as
+things an operating system already checks; the fifth does not appear at all. The claims that
+carry the paper are that the same five hold across the domains tested here, that their universal
+form is a capacity law, that one of them has no repair inside the system, and that the set
+covers an independent vocabulary of failure with no residue.
+
+The one condition nature does not supply is the bound on deliberation. A system can copy four
+of the five from its environment, and must choose the fifth.
+
+The reference implementation and the source of this paper are at
+\url{https://github.com/blackalbino01/Gated-Predicate-Spaces}. Both run offline with \texttt{z3-solver} and the standard library. The pre-registrations, the
+oracles and the evidence about systems nobody here wrote are kept in a companion repository, so
+that the framework does not pin facts it does not depend on.
+
+\section*{References}
+\small
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2.2em, itemsep=1pt, topsep=2pt]
+  \item M. Allman, V. Paxson, E. Blanton. \emph{TCP Congestion Control}. RFC 5681, 2009.
+  \item W. R. Stevens, S. A. Rago. \emph{Advanced Programming in the UNIX Environment}.
+        Addison-Wesley, 2013. (POSIX error conditions.)
+  \item SQLite Consortium. \emph{SQLite Documentation}: constraints, transactions, and result
+        codes.
+  \item Software Freedom Conservancy. \emph{git} documentation: \texttt{git-merge},
+        \texttt{git-merge-base}, and the index.
+  \item W. R. Ashby. \emph{An Introduction to Cybernetics}. Chapman \& Hall, 1956. (Requisite
+        variety.)
+\end{enumerate}
+
+\end{document}
