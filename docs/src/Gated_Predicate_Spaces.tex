@@ -440,6 +440,12 @@ git & \texttt{merge --abort} & \texttt{HEAD} and \texttt{write-tree} byte-identi
 kernel & \texttt{RLIMIT\_FSIZE} & gate matches at every size, both sides of the boundary \\
 kernel & real pipe, 480/s offered, 103/s served & $C_2$ false at $t=0$; pipe blocks at
   149\,ms (predicted 170\,ms) \\
+make & staleness ($C_1$) & agrees on every mtime ordering; on a cycle make warns and
+  continues, the gate refuses \\
+kernel & file permissions ($C_3$) & gate and kernel agree on all five modes, read and
+  write \\
+z3 & probe budget ($C_4$) & \texttt{unknown} below the limit; the gate refuses; one
+  decision costs 45{,}133 units \\
 \bottomrule
 \end{tabular}
 \caption{Oracles. The $C_1$ row is an ablation: same world, same seed, one variable changed.}
@@ -455,6 +461,20 @@ The git row is the opposite kind of result, and is kept for that reason: a naive
 merge conflicts said two edits on different lines would merge cleanly, and git conflicted.
 The prediction is recorded as falsified in the pre-registration rather than amended after
 the fact.
+
+The make row is a predicted divergence rather than a match. make drops a circular
+dependency, prints a warning and continues; the gate refuses, because a cyclic graph has no
+rank assignment and the constraint is unsatisfiable. make trades correctness for progress.
+The gate does not trade, and the pre-registration said so before the oracle existed.
+
+The z3 row is the only real $C_4$ witness available, and it is worth saying what it shows.
+Deciding one instance of \texttt{pigeonhole(7)} costs 45{,}133 resource units; under a
+budget of 5{,}000 the solver returns \texttt{unknown} rather than a wrong answer, and the
+gate refuses. More usefully, cost is not a function of input size: a 1{,}000-variable
+instance is decided under a budget that the 49-variable one exhausts. So $C_4$ cannot be
+evaluated before the probe from a size estimate; it has to be a limit imposed during it.
+That is a different engineering requirement from the other four, all of which can be
+decided before the act.
 
 \subsection{Is five enough?}
 
@@ -491,7 +511,9 @@ procedure can be correct about; the framework's answer to that is the residue of
 Section 2, not a sixth condition.
 
 Second, and more usefully: \textbf{$C_4$ is almost absent from nature}. One constant in
-133, \texttt{ETIMEDOUT}, is a failure to afford deliberation. Every other budget the
+133, \texttt{ETIMEDOUT}, is a failure to afford deliberation. The one place a budget does
+appear is in solvers, where it is installed by the caller (Section 7.3) --- which is the
+point. $C_4$ is supplied by whoever builds the system, not by the system's environment. Every other budget the
 operating system enforces is a budget on acting --- bytes, descriptors, locks, disk. The
 system bounds what you may do; it does not bound what it costs you to find out whether you
 may.

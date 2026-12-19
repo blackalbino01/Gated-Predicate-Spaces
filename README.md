@@ -23,6 +23,10 @@ repository, and the benchmark figures are re-derived from that code on every pus
 | CA1–CA4 hold over 1,600-tick horizons | measured | `tests/test_completeness.py` |
 | the gate costs 1.08 ε per valid commit against 7.46 and 6.53 | measured | `benchmarks/run_comparison.py` |
 | `C3` alone is not sufficient; the best proper subset (`C3∧C4∧C5`) is 1.2% cheaper than the full conjunction, while `C1`/`C2`/`C5` are load-bearing for liveness | measured | `run_ablation.py`, `run_stuck_false.py` |
+| `C1` agrees with GNU make on staleness, including the cycle divergence | measured | `tests/test_make_conformance.py` |
+| `C3` agrees with the kernel's permission check on all five modes | measured | `tests/test_permissions_conformance.py` |
+| `C4` refuses an unaffordable probe; cost is not a function of input size | measured | `tests/test_z3_budget.py` |
+| all 133 errno constants map onto the five conditions with zero residue | measured | `gps/analysis/errno_map.py`, `docs/EXHAUSTIVENESS.md` |
 | cognition and flash loans are instances of one object | modeled | §3–§6 of the paper |
 
 **What this does not claim.**
