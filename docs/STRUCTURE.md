@@ -140,7 +140,66 @@ ask whether its observed failure modes land in the five and its repairs in the f
 That experiment has not been run, and until it is, §10 of the paper's "modeled" row
 stays where it is.
 
-## 8. What it buys
+## 8. The admissible set
+
+The gate is a filter. What it admits at time `t` is
+
+```
+A_t = { p : P(p) = SAT }
+```
+
+The system's life is the trajectory of `A_t`, not of its state. Three limits:
+
+- `A_t → ∅` — no admissible move. **Death.** Feedback cannot recover, because
+  correction is only defined on states you can still leave. This is why the gate
+  must be feedforward: it is not an optimisation over feedback, it is the
+  precondition for feedback having anything to steer.
+- `A_t → {p*}` — one admissible move left, and it is the one already taken.
+  **The familiarity trap.** Monotone constraint-tightening produces it, so it is
+  structurally forced by closure rather than a psychological accident. The only
+  in-system thing that widens `A_t` without touching `M` is the atomic probe:
+  `C5` is the anti-ossification valve.
+- `A_t` large, `M` holding — **health**.
+
+Capacity is then measurable rather than metaphorical: `|A_t|`. The
+capacity–obligation law is `obligation ≤ |A_t|`.
+
+### The law at two levels
+
+`ε` is a term (a cost functional), not a predicate; `ε ≤ ε_max` is the predicate.
+
+- **Domain level** — `obligation(x) ≤ capacity(x)`, a constraint inside `M`,
+  tested by `C3`.
+- **Probe level** — `ε ≤ ε_max`, the same law with the *act of checking* as its
+  object: the obligation is the cost of finding out, the capacity is the budget,
+  tested by `C4`.
+
+So `C4` is `C3` applied to the gate's own operation. The gate obeys the law it
+enforces — self-similar at one level of reflection. This is why `ε_max` is not an
+engineering knob: it is the framework's own capacity constraint, and removing it
+leaves the gate with no capacity to respect.
+
+### Lemma R (refinement)
+
+Let `F = (S, π, M, ε, ε_max)` and `F′ = (S′, ρ∘π, M′, ε, ε_max)`.
+
+| case | condition | consequence |
+|---|---|---|
+| (i) | `M′ = ρ⁻¹(M)` | `p′` admissible in `F′` ⟺ `ρ(p′)` admissible in `F` |
+| (ii) | `M′ ⊊ ρ⁻¹(M)` | admissible in `F′` ⟹ admissible in `F` (conservative) |
+| (iii) | `M′ ⊋ ρ⁻¹(M)` | admissible in `F′` ⇏ admissible in `F` (**permissive, unsafe**) |
+
+Case (i) says a lossless refinement is free: cut the state finer and the verdicts
+agree. Case (iii) is the warning — refining a model can *silently widen* what it
+permits, because the finer frame no longer carries the constraint the coarse one
+did. That is the standard way a model upgrade becomes a safety regression, and it
+is why refinement must be checked, not assumed.
+
+All three cases are tested in `tests/test_refinement.py`, including (iii) through
+the real gate rather than through Z3 alone. Case (i) is close to definitional; the
+content of the lemma is in (ii) and (iii).
+
+## 9. What it buys
 
 Portability with accountability. To apply the framework you name five parameters, and
 then every claim becomes checkable in that domain. The paper does this twice

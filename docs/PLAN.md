@@ -44,6 +44,15 @@ guarantees precision inside a frame, never the correctness of the frame.** A bad
 is invisible to the gate. That is not a defect to be fixed; it is what "the limit is
 the boundary" means once written down.
 
+**Decided (author, this round).** (A) `obligation ≤ capacity` is the universal form
+of `M` — universal in form, domain-specific in content. (B) Emotion-as-trace goes in
+as a hypothesis with a falsifier. (C) The familiarity trap is named as a terminal
+condition. (D) The paper is descriptive, not prescriptive.
+
+**Result so far.** Lemma R (refinement) is stated and tested — `docs/STRUCTURE.md`
+§8, `tests/test_refinement.py`. Case (iii) is the one that matters: a permissive
+refinement silently widens what the gate admits, demonstrated through the real gate.
+
 ### Q1b — Can a frame be wrong, and would we notice?
 
 The framework cannot see `Ω`, but it can see its own proposals fail. That gives one
