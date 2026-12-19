@@ -195,6 +195,7 @@ file, and the paper's `.tex` in the same commit. `§` is a reference, not a symb
 | TCP permanent overload | `A_t → ∅` permanently; halt is correct, repair is frame-level |
 | errno exhaustiveness | 133/133 classified, **residue 0**; C3 51.9%, C4 0.8% |
 | kernel capacity | `RLIMIT_FSIZE` matches the gate at every size incl. both sides of the boundary |
+| real `C2` (OS pipe) | 480/s offered vs 103/s served → C2 fails; pipe blocks at 0.149 s (predicted 0.170 s) |
 
 ## 9. Order of work
 

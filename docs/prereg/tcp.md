@@ -1,9 +1,14 @@
 # Pre-registration: TCP congestion control (RFC 5681 model)
 
 **This is a model, not the kernel.** There is no TCP stack in the standard library, and
-driving the real one would need a network and a wall clock, both excluded by this
-project. So the weaker claim is made explicitly: the dynamics below are RFC 5681's
-slow-start and congestion-avoidance rules, implemented deterministically.
+driving a real one needs a network, which this project excludes. So the weaker claim is
+made explicitly: the dynamics below are RFC 5681's slow-start and congestion-avoidance
+rules, implemented deterministically.
+
+(An earlier version of this paragraph also blamed the wall clock. That was wrong. The
+library must not read a clock, but a harness may measure elapsed time and pass it in;
+`benchmarks/real_rate.py` does exactly that against a real OS pipe. The network is the
+real blocker here.)
 
 Why it is worth running anyway: it is the only domain that exercises `C2`. A
 bottleneck queue has a genuine rate, so `v_sys ≥ v_env` is not vacuous here.

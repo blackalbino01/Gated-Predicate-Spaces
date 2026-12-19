@@ -261,6 +261,14 @@ no `MERGE_HEAD`. `C5` is exact there.
 
 ### What the oracles establish, and what they do not
 
+A third kind of check sits at the edge of the library rather than inside it.
+`benchmarks/real_rate.py` measures a real rate on a real OS pipe — 480 chunks/s offered
+against 103/s served — hands both numbers to the gate as evidence, and finds `C2` false
+from the first tick while the pipe itself blocks at 0.149 s. The clock is read by the
+harness and never by `gps/`; `tests/test_no_ambient_clock.py` enforces that. This is the
+only real-`C2` witness, and it exists because the rule is about *ambient* time, not about
+time.
+
 They establish that `C3` is an accurate encoding of two independent engines' own
 admissibility tests, and that `C1` is load-bearing rather than decorative. They do
 not establish that the five conditions are exhaustive — both systems could be

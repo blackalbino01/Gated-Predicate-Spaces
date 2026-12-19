@@ -51,7 +51,15 @@ why exactly five conditions are exhaustive, and why the routing ladder has the o
 has.
 
 Offline by construction: **Python 3.11+, `z3-solver`, `pydantic`, `pytest`** and
-the standard library. No API keys, no network, no wall clock, no threads, no LLM.
+the standard library. No API keys, no network, no threads, no LLM.
+
+Time is *modeled*, not *read*. The library never calls `time.time()` or
+`datetime.now()`: a clock read is a hidden input, and a benchmark that depends on one
+cannot be reproduced. Instead time enters as explicit data — the tick index, `age`,
+`τ`, `v_env`, `v_sys`, `ε` — which is what `C1` and `C2` are statements about. A
+harness may measure real elapsed time at the edge and pass it in; the model cannot
+tell the difference. See `benchmarks/real_rate.py` for a rate measured against a real
+OS pipe with a real clock, kept outside the library.
 
 ```bash
 pip install -r requirements.txt
@@ -672,7 +680,7 @@ router cannot silently change a figure in this README.
 
 ## 11. Determinism
 
-Seeded `random.Random` only. No wall clock, no `time.time()`, no network, no
+Seeded `random.Random` only. No ambient clock, no `time.time()`, no network, no
 threads, no LLM, no floating-point reduction over unordered sets. Two runs of
 `benchmarks/run_comparison.py` with the same `--seed` and `--ticks` produce
 byte-identical ledgers.

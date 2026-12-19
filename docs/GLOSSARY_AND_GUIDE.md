@@ -90,7 +90,7 @@ It changes only through `TemporalLayer.commit`, which only the sandbox calls.
 
 ### `v_env` — how fast reality is moving
 
-Measured as the rate of change of the state, not as a wall clock. In the code it is
+Measured as the rate of change of the state, not as an ambient clock read. In the code it is
 derived from how far the state actually moved over the last few ticks.
 
 *Chess:* how fast your opponent is moving. In bullet, `v_env` is high even if you are
@@ -486,3 +486,29 @@ and still be useless, because preservation and liveness are different problems s
 by different components. The sandbox solves the first. The five-condition conjunction
 solves the second. Confusing them is what makes people believe a gate is a safety
 mechanism when it is really a cost mechanism.
+
+
+---
+
+## Time: modeled versus ambient
+
+The framework needs time and cannot be stated without it. `C1` says how old a sample is.
+`C2` compares two rates. `ε` is a cost. `τ` is a horizon. Strip the temporal layer out and
+`C1` and `C2` stop meaning anything.
+
+What the library must not do is *read* a clock. A clock read is a hidden input: the same
+program then produces different results on different machines, and the benchmark suite
+loses the reproducibility it depends on. So the rule is narrower than "no time":
+
+- **Modeled time** — tick index `t`, staleness `age`, horizon `τ`, rates `v_env` and
+  `v_sys`, cost `ε` — is an explicit input, and the framework is meaningless without it.
+- **Ambient time** — `time.time()`, `datetime.now()` called from inside `gps/` — is
+  forbidden, because the model cannot see it.
+
+The clock lives at the edge, as a sensor. A harness measures elapsed real time and hands
+it in as evidence; the model cannot tell the difference, and the result stays reproducible
+because the harness records what it fed in.
+
+Put in the author's terms: the temporal layer is *timeless* — it is a coordinate, not a
+clock — but acting within it must be *timely*, and timeliness can only be judged against
+a reference. The layer does not need a clock. The act does.
