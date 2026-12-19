@@ -539,7 +539,11 @@ The three are kept apart deliberately.
         choice, not a theorem. Operator
         exhaustiveness is an argument about the four possible relations between failed
         evidence and a fixed frame, not a theorem.
-  \item \textbf{Measured.} Every number in Sections 4, 7 and 10. The measurements are
+  \item \textbf{Measured.} Every number in Sections 4 and 7 is re-run by
+        \texttt{benchmarks/verify\_paper.py} on every push. The figures in Section 10 are
+        from the development machine: what the test suite checks there is the relation ---
+        the deficit equals the reservation --- not the constant, because the constant is a
+        property of that filesystem. The measurements are
         deterministic where the domain is deterministic, and the one real-time measurement
         (the pipe) is reported as a benchmark with its own recorded inputs rather than as a
         test assertion.
@@ -637,9 +641,10 @@ t=1  violated  naive=violated  corrected=holds         gap=16777216
 t=3  violated  naive=violated  corrected=undetermined
 \end{verbatim}
 
-The first rows are complete. The naive identity
+The first rows are complete. On the development machine the naive identity
 \texttt{used + free = total} is refuted by exactly 16{,}777{,}216 bytes, and the corrected
-identity \texttt{used + free + reserved = total} holds exactly. The last row drops the reservation from the
+identity \texttt{used + free + reserved = total} holds exactly. The constant belongs to
+that filesystem; the relation is what the test checks, on whichever filesystem it runs. The last row drops the reservation from the
 observation: the naive identity is still refuted, because the gap is visible, but the
 corrected identity becomes undetermined, because the gap could equally be reserved or
 lost. What may be concluded is bounded by what was observed, and the checker says so

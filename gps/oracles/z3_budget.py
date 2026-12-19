@@ -49,8 +49,12 @@ def probe(constraints: list[z3.BoolRef], rlimit: int) -> tuple[str, int]:
     solver.add(constraints)
     verdict = str(solver.check())
     stats = solver.statistics()
+    # z3's Statistics is not a dict: `"rlimit count" in stats` is False even when the
+    # key is present, so the membership test has to go through keys().
     cumulative = (
-        int(stats.get_key_value("rlimit count")) if "rlimit count" in stats.keys() else 0
+        int(stats.get_key_value("rlimit count"))  # noqa: SIM118
+        if "rlimit count" in stats.keys()
+        else 0
     )
     return verdict, cumulative
 

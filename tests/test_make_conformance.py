@@ -58,7 +58,7 @@ def test_a_cycle_is_dropped_by_make_and_refused_by_the_gate():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "Makefile").write_text("a: b\n\t@echo a\nb: a\n\t@echo b\n")
-        run = subprocess.run(["make"], cwd=root, capture_output=True, text=True)
+        run = subprocess.run(["make"], cwd=root, capture_output=True, text=True, check=False)
 
         assert run.returncode == 0, "make is expected to continue past a cycle"
         assert "Circular" in run.stderr

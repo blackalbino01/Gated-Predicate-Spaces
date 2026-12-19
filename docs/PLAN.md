@@ -1,21 +1,25 @@
 # Plan: from a working schema to a precise one
 
 Status: **frozen for planning.** No code or paper changes until the items below are
-agreed. Current release: v2.1.0.
+agreed. Current release: v2.2.0.
 
 ## 1. Where it stands
 
 | artifact | state |
 |---|---|
-| `docs/src/*.tex` → `docs/*.pdf` | 7 pages, builds clean, 166 tests cited |
-| gate, sandbox, router, ledger | 133 tests, figures re-derived in CI |
+| `docs/src/*.tex` → `docs/*.pdf` | 9 pages, builds clean, every figure re-derived in CI |
+| gate, sandbox, router, ledger | 301 tests, figures re-derived in CI |
 | `docs/STRUCTURE.md` | schema reading, exhaustiveness argument, ladder derivation |
-| `gps/adapters/` | 3 domains, shared gate, 0 violations, 33 conformance tests |
-| paper §10 | proved / measured / modeled, with falsifiers |
+| `gps/adapters/` | 3 synthetic domains, shared gate, 0 violations |
+| `gps/oracles/` | 6 independent systems: sqlite3, git, kernel (rlimit, pipe, permissions), make, z3 |
+| `gps/observation.py` | an observed row checked against an invariant, three-valued |
+| paper §8 | proved / measured / modeled, with falsifiers |
 
-What is *not* established: that the five conditions are exhaustive, that the ladder
-order is forced, that the schema survives refinement, and that any of it holds for a
-domain nobody here designed.
+What is *not* established: that the five conditions are exhaustive (the errno
+enumeration is one vocabulary), that the ladder order is forced, and that the schema
+survives refinement. What *is* now established: every condition has at least one witness
+in a system nobody here designed, and one of those divergences (make on cycles) was
+predicted before the oracle existed.
 
 ## 2. The precision gap
 
@@ -196,6 +200,10 @@ file, and the paper's `.tex` in the same commit. `§` is a reference, not a symb
 | errno exhaustiveness | 133/133 classified, **residue 0**; C3 51.9%, C4 0.8% |
 | kernel capacity | `RLIMIT_FSIZE` matches the gate at every size incl. both sides of the boundary |
 | real `C2` (OS pipe) | 480/s offered vs 103/s served → C2 fails; pipe blocks at 0.149 s (predicted 0.170 s) |
+| make staleness | agrees on every mtime ordering; on a cycle make warns and continues, the gate refuses — **predicted** |
+| kernel permissions | gate and kernel agree on all five modes, read and write |
+| z3 budget | `unknown` below the limit, gate refuses; one decision costs 45,133 units; cost is not a function of input size |
+| observation check | naive capacity identity refuted by exactly the reservation; drop the reservation and the correction becomes undetermined |
 
 ## 9. Paper status
 
@@ -210,7 +218,12 @@ asymmetry, the admissible-set dynamics, the refinement lemma, the oracles, the e
 enumeration, and the honest ablation row showing `C1`/`C2` cost 1.2% and buy liveness
 rather than cost.
 
-Every figure in Section 7.1 is re-run by `benchmarks/verify_paper.py` on every push.
+Every figure in Sections 4 and 7 is re-run by `benchmarks/verify_paper.py` on every push.
+Section 10.2's figures are from the development machine; the test suite checks the relation
+there, not the constant.
+
+Section 10 is now two modes of use: 10.1 an act through the gate, 10.2 an observation
+checked against an invariant.
 
 ## 10. Order of work
 

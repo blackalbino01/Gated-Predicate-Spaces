@@ -82,13 +82,15 @@ def set_mtime(path: Path, offset: int) -> None:
 
 def make_says_current(root: Path) -> bool:
     """`make -q` exits 0 when everything is up to date, 1 when something is stale."""
-    run = subprocess.run(["make", "-q"], cwd=root, capture_output=True, text=True)
+    run = subprocess.run(["make", "-q"], cwd=root, capture_output=True, text=True, check=False)
     return run.returncode == 0
 
 
 def make_would_rebuild(root: Path, target: str = "out.txt") -> bool:
     """`make -n` prints a recipe when it would rebuild, and "up to date" when it would not."""
-    run = subprocess.run(["make", "-n", target], cwd=root, capture_output=True, text=True)
+    run = subprocess.run(
+        ["make", "-n", target], cwd=root, capture_output=True, text=True, check=False
+    )
     return "up to date" not in run.stdout
 
 
