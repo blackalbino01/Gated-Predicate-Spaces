@@ -8,12 +8,18 @@ rather than generated, so that the two cases differ only in the post-state.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 try:
     from gps.adapters import FlashLoanAdapter
     from gps.adapters.base import Proposal, SchemaGate
     from gps.unsat_router import FeedforwardRouter
-except ModuleNotFoundError:  # pragma: no cover
-    raise SystemExit("install first:  pip install -e .   (from the repository root)")
+except ModuleNotFoundError:  # running from a checkout without `pip install -e .`
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from gps.adapters import FlashLoanAdapter
+    from gps.adapters.base import Proposal, SchemaGate
+    from gps.unsat_router import FeedforwardRouter
 
 FEE = 100.9
 
