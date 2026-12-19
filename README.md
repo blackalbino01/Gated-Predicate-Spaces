@@ -129,25 +129,32 @@ python benchmarks/verify_paper.py   # every figure the paper prints
 
 ---
 
-## 5. Specification → code
+## 5. Symbols → code
 
 | paper | symbol | implementation |
 |---|---|---|
 | §2 state manifold | `Σ = {G, V, M, P}` | `models.GroundState`, `layers.TemporalLayer`, `layers.AtemporalInvariantLayer` |
+| §2 ground state | `x(t) = ⟨s(t), m(t), p(t)⟩` | `GroundState.vector`, `.coupled` |
+| §2 invariant | `M_i`, `∂M_i`, `∂M_i/∂t = 0` | `models.InvariantModel`, `.domain`, `ConfigDict(frozen=True)` |
+| §2 envelope | `∂M_safe = ⋂ M_i` | `layers.AtemporalInvariantLayer.safe_envelope` |
+| §3 telemetry | `v_env`, `v_sys` | `layers.TemporalLayer.v_env`, `.v_sys` |
 | §3 gate | `P(x) → {SAT, UNSAT}` | `gate.DeductiveRoutingGate.evaluate()` |
-| §4 `C1` | `age ≤ τ_stale` | `gate.CONDITION_NAMES[0]` |
-| §4 `C2` | `v_sys ≥ v_env` | `gate.CONDITION_NAMES[1]`, `CA4` floor |
-| §4 `C3` | `x ⊕ Δ ∈ ∂M` | `gate.CONDITION_NAMES[2]`, re-checked by the sandbox |
-| §4 `C4` | `ε ≤ ε_max` | `gate.CONDITION_NAMES[3]`, `CA1` window |
+| §4 `C1` | `t − t_last_fresh ≤ τ_stale` | `gate.CONDITION_NAMES[0]`, `GateConfig.tau_stale` |
+| §4 `C2` | `v_sys ≥ v_env` and `v_sys ≥ v_min` | `gate.CONDITION_NAMES[1]`, `GateConfig.v_min` |
+| §4 `C3` | `x ⊕ Δ_pred ∈ ∂M_safe` | `gate.CONDITION_NAMES[2]`, `GateSnapshot.predicted` |
+| §4 `C4` | `ε ≤ ε_max` and `Σε_window ≤ ε_window` | `gate.CONDITION_NAMES[3]`, `GateConfig.eps_cap`, `.eps_window_budget` |
 | §4 `C5` | `probe_permitted` | `gate.CONDITION_NAMES[4]` |
 | §5 routing | `T_k` | `unsat_router.ROUTING_TABLE` |
-| §6 sandbox | borrow → verify → repay-or-revert | `sandbox.AtomicFlashLoanEvaluator` |
-| §10.2 observation | row + invariant → verdict | `observation.check` |
+| §5 correction | `δ_max` | `models.DELTA_MAX` → `FeedforwardRouter.delta_max` |
+| §6 sandbox | `ε`, borrow → verify → repay-or-revert | `sandbox.AtomicFlashLoanEvaluator.fee` |
 | §7 safeguards | four mechanisms | `engine.GatedAgent` |
+| §10.2 observation | row + invariant → verdict | `observation.check`, `Outcome` |
 
 The gate is evaluated twice in different forms: as a pre-condition on `x(t)` over the
 snapshot, and as a post-condition on `x(t) ⊕ Δ` in the sandbox's shadow copy. The second
-makes rollback atomic; the first makes refusal cheap.
+makes rollback atomic; the first makes refusal cheap. `C3` is the condition that depends
+on this: it tests the predicted post-state, not the present one, because the sandbox
+guarantees the present is legal and a test on it could never fail.
 
 ---
 
@@ -236,8 +243,6 @@ tests/             203 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex
-  STRUCTURE.md                    what is domain-agnostic, and why
-  GLOSSARY.md                     symbol -> formal meaning -> code
 scripts/setup.sh
 ```
 
