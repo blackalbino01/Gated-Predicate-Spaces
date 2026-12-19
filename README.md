@@ -82,11 +82,11 @@ distinguish it from any other input.
 | the gate costs 1.08 `ε` per valid commit against 7.46 and 6.53 | measured | `benchmarks/run_comparison.py` |
 | `C3 ∧ C4 ∧ C5` is 1.2% cheaper than the full conjunction; `C1`/`C2`/`C5` are load-bearing for liveness | measured | `benchmarks/run_ablation.py`, `run_stuck_false.py` |
 | an observed row is checked deductively; `UNDETERMINED` when the row does not decide | measured | `tests/test_observation.py` |
-| `C1` agrees with GNU make on staleness, including the cycle divergence | measured | companion repository |
-| `C3` agrees with the kernel's permission check on all five modes | measured | companion repository |
-| `C4` refuses an unaffordable probe; cost is not a function of input size | measured | companion repository |
-| all 133 errno constants map onto the five conditions with zero residue | measured | companion repository |
-| the naive capacity identity is refuted by exactly the filesystem reservation | measured | companion repository |
+| `C1` agrees with GNU make on staleness, including the cycle divergence | measured | separate experiments repository |
+| `C3` agrees with the kernel's permission check on all five modes | measured | separate experiments repository |
+| `C4` refuses an unaffordable probe; cost is not a function of input size | measured | separate experiments repository |
+| all 133 errno constants map onto the five conditions with zero residue | measured | separate experiments repository |
+| the naive capacity identity is refuted by exactly the filesystem reservation | measured | separate experiments repository |
 | cognition and flash loans are instances of one object | modeled | §3–§6 of the paper |
 
 ---
@@ -245,12 +245,6 @@ docs/
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex
 scripts/setup.sh
 ```
-
-**Companion repository.** Evidence about systems nobody here wrote — sqlite3, git, the
-kernel, GNU make, z3 — with the pre-registrations that precede each experiment, the errno
-enumeration, and the real-rate harness. This package is a dependency of it. The split is
-structural: this repository holds the mechanics and the tests of the mechanics; that one
-holds evidence about the world, which changes on a different schedule.
 
 ---
 
