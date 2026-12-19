@@ -42,6 +42,10 @@ repository, and the benchmark figures are re-derived from that code on every pus
   subjects.
 
 §10 of the paper states this in full, together with what would falsify the account.
+`docs/EXHAUSTIVENESS.md` answers "are five conditions enough?" by classifying all 133
+`errno` constants: residue zero, and `C4` turns out to be the one condition that nature
+almost never supplies — 1 of 133 — which is why a bound on deliberation must be chosen.
+
 `docs/STRUCTURE.md` states the schema reading: what the framework takes as parameters,
 why exactly five conditions are exhaustive, and why the routing ladder has the order it
 has.

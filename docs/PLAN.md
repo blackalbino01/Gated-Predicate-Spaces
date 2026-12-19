@@ -155,7 +155,7 @@ Ship when all of these hold, and not before:
 - [ ] P1 (refinement) tested and reported, pass or fail
 - [ ] at least two independent-system adapters, pre-registered, results committed
 - [ ] zero invariant violations across every domain in CI
-- [ ] Q3 search documented: every failure mode found mapped, or a sixth condition named
+- [x] Q3 search documented: 133/133 errno constants classified, residue 0 (`docs/EXHAUSTIVENESS.md`)
 - [ ] Q1 written down, with the frame-validation limit stated plainly
 - [ ] paper §10 upgraded only for what was actually measured
 - [ ] one command reproduces everything: `pip install -r requirements.txt && python -m pytest -q`
@@ -193,6 +193,8 @@ file, and the paper's `.tex` in the same commit. `§` is a reference, not a symb
 | TCP lead time | C2 fires 12 ticks before overflow = `buffer / deficit`, exact |
 | TCP operator | **1 prediction falsified** — C2 has no proposal-level repair |
 | TCP permanent overload | `A_t → ∅` permanently; halt is correct, repair is frame-level |
+| errno exhaustiveness | 133/133 classified, **residue 0**; C3 51.9%, C4 0.8% |
+| kernel capacity | `RLIMIT_FSIZE` matches the gate at every size incl. both sides of the boundary |
 
 ## 9. Order of work
 

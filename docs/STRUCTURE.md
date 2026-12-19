@@ -266,7 +266,29 @@ admissibility tests, and that `C1` is load-bearing rather than decorative. They 
 not establish that the five conditions are exhaustive — both systems could be
 describing a subset — and they say nothing about `C2`, which neither domain exercises.
 
-## 10. What it buys
+## 10. Exhaustiveness
+
+Answered by enumeration rather than assertion: every constant in `errno` — 133 of
+them, written by people who never heard of this framework — is classified into exactly
+one bucket. Residue: zero. Full argument and caveats in `docs/EXHAUSTIVENESS.md`.
+
+Two results from it:
+
+- **`C4` is almost absent from nature.** One constant in 133 (`ETIMEDOUT`) budgets
+  deliberation. Every other budget in the OS is on *acting* — bytes, descriptors,
+  locks. Four conditions are found; `C4` is installed. A bound on `ε` is the only one
+  of the five that must be chosen rather than discovered, which is why the third essay
+  is about imposing one.
+- **Capacity is the largest recognisable family.** 17 of the 69 boundary errors are
+  literally `obligation > capacity`, which makes the universal form of `M` an
+  observation about the OS's own vocabulary rather than a hypothesis about it.
+
+The kernel was asked directly as well: `RLIMIT_FSIZE` admits exactly `limit` bytes and
+refuses `limit + 1` (`gps/oracles/fsize_limit.py`, `tests/test_fsize_conformance.py`).
+The gate's verdict matched the kernel at every size tested, including both sides of
+the boundary.
+
+## 11. What it buys
 
 Portability with accountability. To apply the framework you name five parameters, and
 then every claim becomes checkable in that domain. The paper does this twice
