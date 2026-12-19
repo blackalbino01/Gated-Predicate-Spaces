@@ -1,6 +1,7 @@
 """TCP congestion control: the one domain where C2 can be wrong.
 
-Predictions were committed in ``docs/prereg/tcp.md`` before this file existed. Three
+Predictions were committed in the companion repository's ``docs/prereg/tcp.md``
+before this file existed. Three
 held and one did not, and the one that did not is the result worth keeping.
 
 The lead time is the point. A rate deficit is visible before the buffer overflows, by

@@ -139,7 +139,7 @@ snapshot. `C2` compares the *system's* rate against the world's, and no proposal
 change the system's rate.
 
 So a sustained `C2` failure is a **frame-level** problem, not a transition-level one.
-Measured in the TCP domain (`docs/prereg/tcp.md`): with arrivals at 6 and service at
+Measured in the TCP domain (the companion repository's `docs/prereg/tcp.md`): with arrivals at 6 and service at
 5, the gate halts at tick 40 and stays halted, while the buffer would have overflowed
 at tick 52 — twelve ticks of warning that no operator can spend, because the repair
 is not in the transition. The halt is correct: the system cannot pretend to keep up.
@@ -221,7 +221,7 @@ sufficient. An **oracle** is a real system that already makes the decision, and 
 tests whether the gate's verdict matches an independent implementation. The second
 is the stronger test, because the semantics were written by someone else.
 
-### sqlite3 — `gps/oracles/sqlite_ledger.py`
+### sqlite3 — `oracles/sqlite_ledger.py` in the companion repository
 
 A table with `CHECK (qty BETWEEN 1 AND 10)` and `sku` as `PRIMARY KEY`. The
 invariant is written twice and separately: as SQL DDL that sqlite enforces, and as
@@ -253,7 +253,7 @@ Prediction: a merge conflicts iff both sides modify the same region.
 
 **One prediction failed.** git is not line-isolated — edits within one line of each
 other are one region, because the diff carries context. The correction is recorded
-in `docs/prereg/git.md` rather than folded back into the prediction, because a
+in the companion repository's `docs/prereg/git.md` rather than folded back into the prediction, because a
 pre-registration that gets quietly updated is not a pre-registration.
 
 `git merge --abort` does restore `HEAD` and `write-tree` byte-identically and leaves
@@ -262,7 +262,7 @@ no `MERGE_HEAD`. `C5` is exact there.
 ### What the oracles establish, and what they do not
 
 A third kind of check sits at the edge of the library rather than inside it.
-`benchmarks/real_rate.py` measures a real rate on a real OS pipe — 480 chunks/s offered
+The companion repository's `benchmarks/real_rate.py` measures a real rate on a real OS pipe — 480 chunks/s offered
 against 103/s served — hands both numbers to the gate as evidence, and finds `C2` false
 from the first tick while the pipe itself blocks at 0.149 s. The clock is read by the
 harness and never by `gps/`; `tests/test_no_ambient_clock.py` enforces that. This is the
@@ -278,7 +278,7 @@ describing a subset — and they say nothing about `C2`, which neither domain ex
 
 Answered by enumeration rather than assertion: every constant in `errno` — 133 of
 them, written by people who never heard of this framework — is classified into exactly
-one bucket. Residue: zero. Full argument and caveats in `docs/EXHAUSTIVENESS.md`.
+one bucket. Residue: zero. Full argument and caveats in the companion repository's `docs/EXHAUSTIVENESS.md`.
 
 Two results from it:
 
@@ -292,7 +292,7 @@ Two results from it:
   observation about the OS's own vocabulary rather than a hypothesis about it.
 
 The kernel was asked directly as well: `RLIMIT_FSIZE` admits exactly `limit` bytes and
-refuses `limit + 1` (`gps/oracles/fsize_limit.py`, `tests/test_fsize_conformance.py`).
+refuses `limit + 1` (the companion repository's `oracles/fsize_limit.py` and `tests/test_fsize_conformance.py`).
 The gate's verdict matched the kernel at every size tested, including both sides of
 the boundary.
 

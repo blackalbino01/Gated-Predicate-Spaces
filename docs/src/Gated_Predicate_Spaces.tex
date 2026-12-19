@@ -421,7 +421,10 @@ establish that the conditions are correct, because the domains were written by u
 \subsection{Systems that already decide}
 
 An \emph{oracle} is a real system that already makes the decision; the gate's verdict is
-compared with the system's own (Table~\ref{tab:oracles}).
+compared with the system's own (Table~\ref{tab:oracles}). The oracle adapters, the
+conformance tests and the pre-registrations that precede them are kept in a companion
+repository, separately from the mechanics, because they are evidence about the world
+rather than about the framework.
 
 \begin{table}[h]
 \centering
@@ -539,8 +542,10 @@ The three are kept apart deliberately.
         choice, not a theorem. Operator
         exhaustiveness is an argument about the four possible relations between failed
         evidence and a fixed frame, not a theorem.
-  \item \textbf{Measured.} Every number in Sections 4 and 7 is re-run by
-        \texttt{benchmarks/verify\_paper.py} on every push. The figures in Section 10 are
+  \item \textbf{Measured.} Every number in Section 4 and in the synthetic benchmarks of
+        Section 7 is re-run by \texttt{benchmarks/verify\_paper.py} on every push; the
+        oracle figures in Section 7.2 are re-run by the companion repository's test suite.
+        The figures in Section 10 are
         from the development machine: what the test suite checks there is the relation ---
         the deficit equals the reservation --- not the constant, because the constant is a
         property of that filesystem. The measurements are
@@ -673,9 +678,11 @@ The one condition that nature does not supply is the bound on deliberation. That
 practical consequence: a system can copy four of the five from its environment, and must
 choose the fifth.
 
-The reference implementation, the pre-registrations, the oracles and the benchmarks are at
+The reference implementation and the source of this paper are at
 \url{https://github.com/blackalbino01/Gated-Predicate-Spaces}, and run offline with
-\texttt{z3-solver} and the standard library.
+\texttt{z3-solver} and the standard library. The pre-registrations, the oracles and the
+evidence about systems nobody here wrote are kept in a companion repository, so that the
+framework does not pin facts it does not depend on.
 
 \section*{References}
 \small

@@ -23,12 +23,12 @@ repository, and the benchmark figures are re-derived from that code on every pus
 | CA1–CA4 hold over 1,600-tick horizons | measured | `tests/test_completeness.py` |
 | the gate costs 1.08 ε per valid commit against 7.46 and 6.53 | measured | `benchmarks/run_comparison.py` |
 | `C3` alone is not sufficient; the best proper subset (`C3∧C4∧C5`) is 1.2% cheaper than the full conjunction, while `C1`/`C2`/`C5` are load-bearing for liveness | measured | `run_ablation.py`, `run_stuck_false.py` |
-| `C1` agrees with GNU make on staleness, including the cycle divergence | measured | `tests/test_make_conformance.py` |
-| `C3` agrees with the kernel's permission check on all five modes | measured | `tests/test_permissions_conformance.py` |
-| `C4` refuses an unaffordable probe; cost is not a function of input size | measured | `tests/test_z3_budget.py` |
-| all 133 errno constants map onto the five conditions with zero residue | measured | `gps/analysis/errno_map.py`, `docs/EXHAUSTIVENESS.md` |
+| `C1` agrees with GNU make on staleness, including the cycle divergence | measured | companion repository |
+| `C3` agrees with the kernel's permission check on all five modes | measured | companion repository |
+| `C4` refuses an unaffordable probe; cost is not a function of input size | measured | companion repository |
+| all 133 errno constants map onto the five conditions with zero residue | measured | companion repository |
 | an observed row is checked deductively, with `undetermined` when it does not decide | measured | `tests/test_observation.py` |
-| the naive capacity identity is refuted by exactly the filesystem reservation | measured | `tests/test_observation.py`, `examples/observe_capacity.py` |
+| the naive capacity identity is refuted by exactly the filesystem reservation | measured | companion repository |
 | cognition and flash loans are instances of one object | modeled | §3–§6 of the paper |
 
 **What this does not claim.**
@@ -48,7 +48,7 @@ repository, and the benchmark figures are re-derived from that code on every pus
   subjects.
 
 §10 of the paper states this in full, together with what would falsify the account.
-`docs/EXHAUSTIVENESS.md` answers "are five conditions enough?" by classifying all 133
+The companion repository's `docs/EXHAUSTIVENESS.md` answers "are five conditions enough?" by classifying all 133
 `errno` constants: residue zero, and `C4` turns out to be the one condition that nature
 almost never supplies — 1 of 133 — which is why a bound on deliberation must be chosen.
 
@@ -64,7 +64,7 @@ Time is *modeled*, not *read*. The library never calls `time.time()` or
 cannot be reproduced. Instead time enters as explicit data — the tick index, `age`,
 `τ`, `v_env`, `v_sys`, `ε` — which is what `C1` and `C2` are statements about. A
 harness may measure real elapsed time at the edge and pass it in; the model cannot
-tell the difference. See `benchmarks/real_rate.py` for a rate measured against a real
+tell the difference. See the companion repository's `benchmarks/real_rate.py` for a rate measured against a real
 OS pipe with a real clock, kept outside the library.
 
 ```bash
@@ -637,7 +637,7 @@ asymmetry in the framework: **`C2` has no proposal-level repair.** Every other
 condition can be fixed by changing the proposal; `C2` compares the system's rate
 against the world's, and no proposal changes the system's rate. So a sustained `C2`
 failure is a frame-level problem — the gate halts, correctly, and the repair is
-capacity, not cleverness. Measured in `docs/prereg/tcp.md`.
+capacity, not cleverness. Measured in the companion repository's `docs/prereg/tcp.md`.
 
 One honest caveat: these adapters were written by the same hand as the schema, so
 they show that the interface is *sufficient* — that three different domains can be
@@ -765,7 +765,7 @@ Three outcomes, because an incomplete observation often decides nothing:
 Set a field to `None` to mark it unobserved. The solver fills it rather than assuming it,
 and reports the completion it used in `violating` / `satisfying`.
 
-`examples/observe_capacity.py` runs this against the real filesystem. The naive identity
+The companion repository's `examples/observe_capacity.py` runs this against the real filesystem. The naive identity
 `used + free == total` is refuted by exactly the root reservation (16 MiB of 24 GiB on the
 development machine); the corrected identity holds exactly. Drop the reservation from the
 observation and the correction becomes undetermined — the gap is visible, its cause is not.
@@ -781,8 +781,6 @@ gps/
   sandbox.py       atomic probe / commit / rollback, ε ledger
   unsat_router.py  T1–T4 operators, selection ladder
   adapters/        the schema instantiated: flash loan, scheduler, tool agent, TCP window
-  oracles/         real systems that already decide: sqlite3 ledger, kernel file-size limit
-  analysis/        errno classified against the five conditions
   observation.py   checking an observed row against an invariant, deductively
   engine.py        gated loop, two baselines, run ledger, ruin pricing
   environment.py   seeded adversarial telemetry
@@ -795,10 +793,8 @@ benchmarks/
   run_stuck_false.py     one condition pinned permanently false
   verify_paper.py        asserts the paper's Table 4 figures against the code
   run_cross_domain.py    one gate, one ladder, four unrelated state spaces
-  real_rate.py           a real rate on a real pipe, clock read at the edge
 examples/
   one_decision.py        the worked example in Section 10.1 of the paper
-  observe_capacity.py    the observation check in Section 10.2, on a real filesystem
   tool_agent_demo.py
 tests/
   test_invariants.py     C1-C5, atomicity, epsilon conservation
@@ -809,13 +805,18 @@ docs/
   Gated_Predicate_Spaces.pdf      the paper, built from src/
   src/Gated_Predicate_Spaces.tex  the paper's source; rebuild with pdflatex
   STRUCTURE.md                    what is domain-agnostic, and why
-  EXHAUSTIVENESS.md               are five conditions enough, by enumeration
   GLOSSARY_AND_GUIDE.md           plain-English symbol map and reading order
-  PLAN.md                         open questions, results, order of work
-  prereg/                         predictions committed before each experiment
 scripts/
   setup.sh                        python deps + LaTeX toolchain, one command
 ```
+
+**Companion repository.** Evidence about systems nobody here wrote — sqlite3, git, the
+kernel, GNU make, z3 — lives in a separate repository, together with the
+pre-registrations that precede each experiment, the errno enumeration, and the real-rate
+harness. The framework here is a dependency of it, not a copy: install this package, then
+run that suite. The split is deliberate. This repository holds the mechanics, the tests of
+the mechanics, and the paper. That one holds evidence about the world, which changes on a
+different schedule and would otherwise pin the framework to facts it does not depend on.
 
 ---
 
