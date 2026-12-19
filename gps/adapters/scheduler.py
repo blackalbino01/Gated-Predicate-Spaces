@@ -52,7 +52,11 @@ class SchedulerAdapter(DomainAdapter):
         self._arrival_rate = 0.8 + 3.0 * burst
         self._arrivals = min(3, int(round(self._arrival_rate)))
         self._preemptible = self._rng.random() > 0.10
-        self._capacity = 8 - (1 if self._rng.random() < 0.25 else 0)
+        drawn = 8 - (1 if self._rng.random() < 0.25 else 0)
+        # Capacity never falls below the queue already accepted. A scheduler that
+        # deprovisioned under load would breach its own invariant with no act to blame,
+        # which is a property of the world, not of any proposal the gate could refuse.
+        self._capacity = max(drawn, self._queue)
         lag = 1.0 if self._arrival_rate < 2.0 else 3.0
         return Evidence(
             values={"queue": self._queue, "slack": self._slack, "capacity": self._capacity},
