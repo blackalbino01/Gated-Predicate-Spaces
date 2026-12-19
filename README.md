@@ -30,7 +30,7 @@ one of four operators. Time is an input, not a clock. Python 3.11+, `z3-solver`,
 | `C2` | velocity matching | `v_sys ≥ v_env` and `v_sys ≥ v_min` | the system cannot keep up |
 | `C3` | manifold preservation | `x ⊕ Δ ∈ ∂M` | the step leaves the envelope |
 | `C4` | bounded simulation cost | `ε ≤ ε_max` and `Σε_window ≤ ε_window` | the probe is unaffordable |
-| `C5` | probe permission | `probe_permitted` | the system may not act this cycle |
+| `C5` | atomicity | `probe_permitted` | the act cannot be undone, so it cannot be probed |
 
 `P(x) = C1 ∧ C2 ∧ C3 ∧ C4 ∧ C5`. The gate returns **every** failed condition, not Z3's
 minimal unsat core: a core names one sufficient reason for UNSAT, which is the wrong input
@@ -143,7 +143,7 @@ python benchmarks/verify_paper.py   # every figure the paper prints
 | §4 `C2` | `v_sys ≥ v_env` and `v_sys ≥ v_min` | `gate.CONDITION_NAMES[1]`, `GateConfig.v_min` |
 | §4 `C3` | `x ⊕ Δ_pred ∈ ∂M_safe` | `gate.CONDITION_NAMES[2]`, `GateSnapshot.predicted` |
 | §4 `C4` | `ε ≤ ε_max` and `Σε_window ≤ ε_window` | `gate.CONDITION_NAMES[3]`, `GateConfig.eps_cap`, `.eps_window_budget` |
-| §4 `C5` | `probe_permitted` | `gate.CONDITION_NAMES[4]` |
+| §4 `C5` | act can be undone, so it may be probed | `gate.CONDITION_NAMES[4]` |
 | §5 routing | `T_k` | `unsat_router.ROUTING_TABLE` |
 | §5 correction | `δ_max` | `models.DELTA_MAX` → `FeedforwardRouter.delta_max` |
 | §6 sandbox | `ε`, borrow → verify → repay-or-revert | `sandbox.AtomicFlashLoanEvaluator.fee` |
