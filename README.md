@@ -51,12 +51,13 @@ the standard library. No API keys, no network, no wall clock, no threads, no LLM
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q              # 133 tests, ~45 s
+python -m pytest tests -q              # 166 tests, ~50 s
 python benchmarks/run_comparison.py    # three-way, 240 ticks
 python benchmarks/run_ablation.py      # 32 subsets x 20 seeds, ~6 min
 python benchmarks/run_epsilon_sweep.py # eps_max calibration, ~1 min
 python benchmarks/run_stuck_false.py   # forced-false sensitivity, ~80 s
 python benchmarks/verify_paper.py      # every figure the paper prints, ~9 min
+python benchmarks/run_cross_domain.py  # same gate across three unrelated domains
 python examples/tool_agent_demo.py     # LLM tool-call gating, no API key
 ```
 
@@ -542,7 +543,52 @@ profiles differ accordingly — 232.0 versus 211.9 deadlock cycles for the pinne
 
 ---
 
-## 7. Anti-inversion safeguards
+## 7. Cross-domain adapters
+
+The framework is a schema, not a description of one system. `gps/adapters/` makes
+that executable: three unrelated state spaces driven by **the same gate, the same
+ladder and the same loop**, with no adapter overriding either.
+
+An adapter supplies sorts, one invariant predicate (`C3`), a price, an atomicity
+flag and four runtime hooks. It does **not** supply `C1`, `C2`, `C4`, `C5`, the
+routing ladder, or the loop — those are structural and shared:
+
+| condition | form | supplied by |
+|---|---|---|
+| `C1` | `coupled ∧ age ≤ τ` | the schema |
+| `C2` | `v_sys ≥ v_env ∧ v_sys ≥ v_floor` | the schema |
+| `C3` | `M(x′)` | **the adapter** |
+| `C4` | `ε ≤ ε_max ∧ ε > 0` | the schema (adapter prices the probe) |
+| `C5` | `atomic` | the schema (adapter reports atomicity) |
+
+```bash
+python benchmarks/run_cross_domain.py    # 120 ticks, seed 7
+```
+
+```
+domain       commits refusals  eps/commit violations   TemporalD  CausalInv  Narrative  ActiveAvo
+flash_loan        45       75        0.87          0          18          1         12         44
+scheduler         35       85        1.34          0          70          1         14          0
+tool_agent        37       83      238.65          0          48          1          7         27
+------------------------------------------------------------------------------------------------
+invariant violations across all domains: 0
+operators exercised: 4/4
+adapters override the gate or the loop: 0
+```
+
+The three state spaces share no structure: `Real` capital + `Int` block window,
+`Int` queue + `Int` slack + `Int` capacity, and `Int` tokens + `Int` retries +
+`Bool` conformance. What transfers is the decision procedure, not the data.
+
+One honest caveat: these adapters were written by the same hand as the schema, so
+they show that the interface is *sufficient* — that three different domains can be
+expressed through it — not that the domains are independent evidence. A genuinely
+independent test is a system someone else built, where you check whether its
+failure modes land in the five.
+
+---
+
+## 8. Anti-inversion safeguards
 
 §7 of the paper names four mechanisms that keep the loop from inverting into
 "infinite retry". All four are in `engine.GatedAgent`:
@@ -560,7 +606,7 @@ progress, and counting movement would hide exactly that failure.
 
 ---
 
-## 8. Tests
+## 9. Tests
 
 ```
 $ python -m pytest tests -q
@@ -581,7 +627,7 @@ router cannot silently change a figure in this README.
 
 ---
 
-## 9. Assumptions and limits
+## 10. Assumptions and limits
 
 * **A1 — steering projection.** Every `T_k` projects its output into `∂M_safe`
   and caps displacement. Without this, `−u(t)` is a positive feedback loop.
@@ -612,7 +658,7 @@ router cannot silently change a figure in this README.
 
 ---
 
-## 10. Determinism
+## 11. Determinism
 
 Seeded `random.Random` only. No wall clock, no `time.time()`, no network, no
 threads, no LLM, no floating-point reduction over unordered sets. Two runs of
@@ -625,7 +671,7 @@ $ python benchmarks/run_comparison.py --ticks 800 --seed 11 --json
 
 ---
 
-## 11. Layout
+## 12. Layout
 
 ```
 LICENSE            MIT
@@ -635,6 +681,7 @@ gps/
   gate.py          Z3 five-condition gate, unsat cores
   sandbox.py       atomic probe / commit / rollback, ε ledger
   unsat_router.py  T1–T4 operators, selection ladder
+  adapters/        the schema instantiated: flash loan, scheduler, tool agent
   engine.py        gated loop, two baselines, run ledger, ruin pricing
   environment.py   seeded adversarial telemetry
   scenario.py      manifolds M1/M2, factories
@@ -645,6 +692,7 @@ benchmarks/
   run_epsilon_sweep.py   eps_max calibration sweep
   run_stuck_false.py     one condition pinned permanently false
   verify_paper.py        asserts the paper's Table 2 figures against the code
+  run_cross_domain.py    one gate, one ladder, three unrelated state spaces
 examples/
   tool_agent_demo.py
 tests/
@@ -661,7 +709,7 @@ docs/
 
 ---
 
-## 12. Reference
+## 13. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: A Unified Mechanics of Human
 Cognition, Provision, and Automated Reasoning*, December 2026 (Version 2.0).

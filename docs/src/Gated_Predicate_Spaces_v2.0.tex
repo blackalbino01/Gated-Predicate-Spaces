@@ -101,7 +101,7 @@ cataloged across disciplines as defense mechanisms, ideological positions, and
 procrastination. We formalize the architecture across a Temporal Layer and an Atemporal
 Invariant Layer, clarify the structural correspondence and critical burn boundary between
 cognitive gating and atomic flash loans, and summarize empirical verification from a
-deterministic Z3 reference suite (133 tests, 500 adversarial schedules, $2^5$ condition
+deterministic Z3 reference suite (166 tests, 500 adversarial schedules, $2^5$ condition
 ablations, and $\Men$ phase-sweep experiments). The five conditions are necessary as a
 diagnostic frame, but sufficient only when closed under four long-horizon stability
 invariants.
@@ -558,7 +558,11 @@ flash loans are one formal object instantiated twice. That demonstrates the obje
 more than one reading; it does not establish that every domain admits one. What is
 domain-agnostic is the schema of \S2---it quantifies over models rather than assuming
 one---and a new domain is tested by naming its five parameters and checking the
-conditions, not by re-deriving the architecture.
+conditions, not by re-deriving the architecture. Three further instantiations ship
+with this paper as adapters (a capital ledger, an admission queue, a tool-call
+budget); they are driven by the same gate and the same ladder without modification,
+which shows the interface is sufficient, not that the domains are independent
+evidence.
 
 \textbf{The baselines are internal.} Both controls were built for this paper. There is no
 comparison against an external planner, a search-based agent, or human subjects, so the

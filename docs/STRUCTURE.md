@@ -100,7 +100,47 @@ universality claim.
 Each is checkable in a concrete domain. None has been found; the search has not been
 exhaustive, and saying so is part of the claim.
 
-## 7. What it buys
+## 7. The adapter interface
+
+`gps/adapters/` is the schema as code. An adapter supplies five things:
+
+| hook | what it provides | example |
+|---|---|---|
+| `schema` | field → z3 sort | `{"capital": "Real", "blocks_left": "Int"}` |
+| `invariants(post)` | `C3`: `M` as a predicate | `capital ≥ 0 ∧ window ≥ 0` |
+| `price(proposal)` | `ε` for one probe | gas, CPU slice, tokens |
+| atomicity | `C5` | single block, preemptible, dry run |
+| `observe / propose / commit / operate / audit` | runtime hooks | domain dynamics |
+
+It supplies **no** formula for `C1`, `C2` or `C4`, no ladder, and no loop. Those
+are built once in `base.py` and shared. `tests/test_cross_domain.py` asserts that
+no adapter overrides `SchemaGate.evaluate` or `SchemaLoop.run` — if one could, the
+schema claim would be decorative.
+
+Three domains, 120 ticks, seed 7 (`python benchmarks/run_cross_domain.py`):
+
+```
+domain       commits refusals  eps/commit violations   TemporalD  CausalInv  Narrative  ActiveAvo
+flash_loan        45       75        0.87          0          18          1         12         44
+scheduler         35       85        1.34          0          70          1         14          0
+tool_agent        37       83      238.65          0          48          1          7         27
+invariant violations across all domains: 0
+operators exercised: 4/4
+```
+
+Their state spaces share nothing: `Real` + `Int`, three `Int`s, and `Int` + `Int` +
+`Bool`. What transfers is the decision procedure, not the data.
+
+**The caveat that keeps this honest.** These adapters were written by the same hand
+as the schema. They show that the interface is *sufficient* — three unrelated
+domains can be expressed through it without touching the gate — not that the
+domains are independent evidence. The independent test is a system someone else
+built: take a real scheduler, a real transaction manager, a real agent runtime, and
+ask whether its observed failure modes land in the five and its repairs in the four.
+That experiment has not been run, and until it is, §10 of the paper's "modeled" row
+stays where it is.
+
+## 8. What it buys
 
 Portability with accountability. To apply the framework you name five parameters, and
 then every claim becomes checkable in that domain. The paper does this twice
