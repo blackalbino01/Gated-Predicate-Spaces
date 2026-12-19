@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gated-predicate-spaces"
 version = "2.2.0"
-description = "Reference implementation of Gated Predicate Spaces: gated predicate routing, atomic probe sandbox, and UNSAT feedforward steering"
+description = "Five conditions for admissible action in bounded systems."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
