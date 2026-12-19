@@ -476,6 +476,11 @@ evaluated before the probe from a size estimate; it has to be a limit imposed du
 That is a different engineering requirement from the other four, all of which can be
 decided before the act.
 
+Taken together, each of the five conditions now has at least one witness in a system this
+work did not write: $C_1$ in make, $C_2$ in the kernel's pipe, $C_3$ in sqlite3 and in the
+kernel's permission check, $C_4$ in z3, $C_5$ in git. That is a claim about coverage, not
+about exhaustiveness. Exhaustiveness rests on Section 7.4, and on one vocabulary.
+
 \subsection{Is five enough?}
 
 The exhaustiveness question is answered by counting rather than by argument. The POSIX
