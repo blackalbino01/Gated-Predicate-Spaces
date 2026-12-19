@@ -25,6 +25,7 @@
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
 \urlstyle{same}
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
@@ -309,7 +310,7 @@ the gate admits.}
 \label{tab:refine}
 \end{table}
 
-Case (i) says a lossless refinement is free. Case (iii) is the one worth stating: refining
+Case (i) says a lossless refinement is free. Case (iii) is the one that needs checking: refining
 a model can silently widen what it permits, because the finer frame no longer carries the
 constraint the coarser one did. This is the ordinary shape of a safety regression, and it
 is why refinement has to be checked rather than assumed. All three cases are tested,
@@ -378,7 +379,7 @@ ActiveAvoidance at $\Men = 3.0$ / $1.5$ & 20.2 / 2.1 \\
 \bottomrule
 \end{tabular}
 \caption{Synthetic benchmarks, 240 ticks. Every figure is re-run by
-\texttt{benchmarks/verify\_paper.py} on every push.}
+\texttt{benchmarks/\allowbreak verify\_paper.py} on every push.}
 \label{tab:bench}
 \end{table}
 
@@ -465,7 +466,7 @@ dependency, prints a warning and continues; the gate refuses, because a cyclic g
 rank assignment and the constraint is unsatisfiable. make trades correctness for progress.
 The gate does not trade, and the pre-registration said so before the oracle existed.
 
-The z3 row is the only real $C_4$ witness available, and it is worth saying what it shows.
+The z3 row is the only real $C_4$ witness available.
 Deciding one instance of \texttt{pigeonhole(7)} costs 45{,}133 resource units; under a
 budget of 5{,}000 the solver returns \texttt{unknown} rather than a wrong answer, and the
 gate refuses. More usefully, cost is not a function of input size: a 1{,}000-variable
@@ -538,8 +539,8 @@ The three are kept apart deliberately.
         exhaustiveness is an argument about the four possible relations between failed
         evidence and a fixed frame, not a theorem.
   \item \textbf{Measured.} Every number in Section 4 and in the synthetic benchmarks of
-        Section 7 is re-run by \texttt{benchmarks/verify\_paper.py} on every push; the
-        oracle figures in Section 7.2 are re-run by the companion repository's test suite.
+        Section 7 is re-run by \texttt{benchmarks/\allowbreak verify\_paper.py} on every push; the
+        oracle figures in Section 7.3 are re-run by the companion repository's test suite.
         The figures in Section 10 are
         from the development machine: what the test suite checks there is the relation ---
         the deficit equals the reservation --- not the constant, because the constant is a
@@ -589,8 +590,6 @@ probe over budget          REFUSE  failed=C4           cost=8.00
                            routed to CausalInversion
 \end{verbatim}
 
-Four things are visible in eight lines.
-
 The admitted proposal and the first refused one differ only in their post-state --- same
 shape, same cost --- and the gate separates them because $M$ does not hold at the end.
 
@@ -598,7 +597,7 @@ The refusal names the conditions that failed rather than returning a verdict, so
 has something to work with. $C_3$ maps to active avoidance and $C_4$ to causal inversion;
 neither is chosen by the caller, and the same failure set always produces the same operator.
 
-The third row is the one that matters for use. A probe priced above the budget is not
+A probe priced above the budget is not
 rejected as a bad idea: the post-state in that row is admissible and would commit if it
 were affordable. It is refused because establishing admissibility costs more than the
 budget allows, which is the condition no operating system supplies (Section 7.4).
@@ -674,8 +673,12 @@ practical consequence: a system can copy four of the five from its environment, 
 choose the fifth.
 
 The reference implementation and the source of this paper are at
-\url{https://github.com/blackalbino01/Gated-Predicate-Spaces}, and run offline with
-\texttt{z3-solver} and the standard library. The pre-registrations, the oracles and the
+
+\begin{center}
+\url{https://github.com/blackalbino01/Gated-Predicate-Spaces}
+\end{center}
+
+Both run offline with \texttt{z3-solver} and the standard library. The pre-registrations, the oracles and the
 evidence about systems nobody here wrote are kept in a companion repository, so that the
 framework does not pin facts it does not depend on.
 
