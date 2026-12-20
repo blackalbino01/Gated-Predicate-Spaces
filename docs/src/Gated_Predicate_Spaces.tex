@@ -2,7 +2,7 @@
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
-% Every number in this paper is produced by code in this repository. Section 8 states,
+% Every number in this paper is produced by code in this repository. The status section states,
 % for each claim, whether it is proved, measured or modelled, and where it is checked.
 
 \documentclass[10pt]{article}
@@ -124,7 +124,7 @@ about the vocabulary of failure, and Section~\ref{sec:errno} tests it against on
 write.
 
 Two claims are established in what follows, and each is either proved, measured, or
-explicitly modelled (Section 8):
+explicitly modelled (Section~\ref{sec:status}):
 
 \begin{itemize}
   \item[(A)] $P(p) = C_1 \wedge C_2 \wedge C_3 \wedge C_4 \wedge C_5$ decides admissibility:
@@ -136,7 +136,7 @@ explicitly modelled (Section 8):
 Every section ends with the command that checks what it asserts. The reader who runs those
 commands is checking the paper, not reading it.
 
-\section{The frame}
+\section{The frame}\label{sec:frame}
 
 Let $\Omega$ be a ground: anything unbounded, with no frame surjective onto it. A
 \emph{frame} is a tuple
@@ -162,7 +162,7 @@ a hidden input, and two runs of the same program would then disagree.
 \textbf{Check.} \texttt{pytest tests/test\_no\_ambient\_clock.py -q}. The test fails if the
 library reads a clock.
 
-\subsection{The form of $M$}
+\subsection{The form of $M$}\label{sec:form}
 
 Across every domain examined here, the constraints in $M$ have one shape:
 \[
@@ -189,7 +189,7 @@ and an atomicity flag. The gate is the predicate
 \]
 with the conditions of Table~\ref{tab:conditions}. A proposal is admissible exactly when
 $P(p)$ is satisfiable. Otherwise it is refused, and the set of failed conditions is routed
-rather than discarded (Section 6).
+rather than discarded (Section~\ref{sec:evidence}).
 
 \begin{table}[htbp]
 \centering
@@ -217,7 +217,7 @@ Table~\ref{tab:conditions} is a case; a proposal that violates one condition ret
 \subsection{The law at two levels}
 
 $\varepsilon$ is a term, a cost functional; $\varepsilon \le \Men$ is the predicate. The
-capacity law of Section 2.2 therefore appears twice:
+capacity law of Section~\ref{sec:form} therefore appears twice:
 
 \begin{itemize}
   \item at the \emph{domain} level, as a constraint inside $M$, tested by $C_3$;
@@ -250,7 +250,7 @@ enforced in code and measured over 1{,}600-tick horizons.
         cannot decay into permanent $C_2$ lockout.
 \end{itemize}
 
-CA4 is the counterpart of Section 4: that section shows $C_2$ has no proposal-level repair,
+CA4 is the counterpart of Section~\ref{sec:asymmetry}: that section shows $C_2$ has no proposal-level repair,
 and CA4 is the frame-level one. A system whose own rate can decay to zero has no way back,
 and the floor is what prevents the gate from closing permanently.
 
@@ -294,7 +294,7 @@ and 480 ticks; floored at the standing queue, 0 of 240 runs breach.
 under a standing state, asserts the breach is attributed to the move and not to the gate, and
 asserts the scheduler's moves are counted without producing a breach.
 
-\section{The one asymmetry}
+\section{The one asymmetry}\label{sec:asymmetry}
 
 The five conditions are not interchangeable. The difference is where a repair can happen.
 Table~\ref{tab:repair} is the result of attempting to repair each failure by changing the
@@ -436,7 +436,7 @@ table is total and deterministic over all 32 subsets of $\{C_1,\dots,C_5\}$.
 \texttt{python benchmarks/\allowbreak ladder\_order.py} permutes the ladder and reports the
 two outcome classes.
 
-\section{Evidence}
+\section{Evidence}\label{sec:evidence}
 
 The framework is a reference library with no network, no ambient clock, no threads and no
 model calls, tested against systems that were not built with it in mind. Four kinds of check
@@ -659,7 +659,7 @@ Two things follow.
 First, the two exclusions are principled rather than convenient. A malformed request is not a
 proposal, and the gate quantifies over proposals; this is a typing precondition, prior to the
 five. A substrate fault is a world that does not behave as declared, which no decision
-procedure can be correct about; the framework's answer to that is the residue of Section 2,
+procedure can be correct about; the framework's answer to that is the residue of Section~\ref{sec:frame},
 not a sixth condition.
 
 Second, $C_4$ is almost absent from nature: one constant in 133, \texttt{ETIMEDOUT}, is a
@@ -717,7 +717,7 @@ fails if a constant lands in the wrong bucket, fails if a condition loses its la
 fails if any constant is unaudited, and fails if the capacity check stops seeing a
 disagreement.
 
-\section{What is proved, measured, and modelled}
+\section{What is proved, measured, and modelled}\label{sec:status}
 
 Each claim in this paper carries one of three statuses, and Table~\ref{tab:status} gives the
 artifact that checks it.
@@ -765,10 +765,10 @@ evidence can have to a fixed frame, not a theorem.
 The measurements are deterministic where the domain is deterministic. The one real-time
 measurement (the pipe) is reported as a benchmark with its own recorded inputs rather than as a
 test assertion, because the figure belongs to the machine that produced it. The figures in
-Section 9 come from the development machine; what the test suite checks there is the relation
+Section~\ref{sec:worked} come from the development machine; what the test suite checks there is the relation
 --- the deficit equals the reservation --- not the constant.
 
-The TCP dynamics of Section 4 are a model of RFC~5681, not the kernel. The network is what
+The TCP dynamics of Section~\ref{sec:asymmetry} are a model of RFC~5681, not the kernel. The network is what
 prevents the real thing, not the clock.
 
 \section{Limitations}
@@ -781,7 +781,7 @@ prevents the real thing, not the clock.
         not the conditions.
   \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
         says when a system must stop, not how to make it faster.
-  \item The residue of Section 2 is real: a frame cannot see what it cut away, so no result
+  \item The residue of Section~\ref{sec:frame} is real: a frame cannot see what it cut away, so no result
         here rules out a failure mode that lives entirely in the discarded part.
   \item The five conditions govern acts, and soundness is conditional on frame stability
         (Section~\ref{sec:assumes}). A state can leave $M$ with no act at all, when the environment moves a
@@ -801,7 +801,7 @@ prevents the real thing, not the clock.
         offered argument does not support its top position.
 \end{itemize}
 
-\section{A worked example}
+\section{A worked example}\label{sec:worked}
 
 \subsection{An act}
 
@@ -883,7 +883,7 @@ visible, but the corrected identity becomes undetermined, because the gap could 
 reserved or lost. What may be concluded is bounded by what was observed, and the checker says
 so instead of filling the hole.
 
-The reservation is the residue of Section 2 with a byte count: capacity that exists in the
+The reservation is the residue of Section~\ref{sec:frame} with a byte count: capacity that exists in the
 state, is absent from the capacity the actor may spend, and is invisible to a program calling
 \texttt{shutil.disk\_usage()}. A capacity law stated against \texttt{total} is false about
 \texttt{free}.
