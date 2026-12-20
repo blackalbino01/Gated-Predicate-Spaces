@@ -84,7 +84,7 @@ the claim is decided in code; the paper's own table gives the method.
 | Proposition 2 | `P(p)` is satisfiable iff the proposal is admissible | `gps/gate.py`, `tests/test_invariants.py` |
 | Theorem 1 | soundness, conditional on frame stability | `gps/sandbox.py`, `gps/stability.py` (`FrameClock`), `tests/test_stability.py` |
 | Proposition 3 | `C2` alone admits no proposal-level repair | `gps/unsat_router.py` (routing), `tests/test_tcp_conformance.py` |
-| Proposition 4 | refinement (i)–(iii) | `tests/test_refinement.py` — the relation is checked, not implemented |
+| Proposition 4 | refinement (i)–(iii) | `gps/refinement.py` (`compare_regions`), `tests/test_refinement.py`, `tests/test_refinement_api.py` |
 | Proposition 5 | four operators exhaust a closed frame | `gps/unsat_router.py` (`ROUTING_TABLE`), `tests/test_completeness.py` |
 
 The routing table in the paper is compared row for row with `ROUTING_TABLE` by
@@ -139,7 +139,7 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 209 tests, ~48 s
+python -m pytest tests -q           # 215 tests, ~48 s
 python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
@@ -266,7 +266,7 @@ gps/
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
 examples/          one_decision.py (paper §9.1), tool_agent_demo.py
-tests/             209 tests
+tests/             215 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex

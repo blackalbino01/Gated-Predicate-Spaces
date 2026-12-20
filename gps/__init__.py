@@ -14,6 +14,7 @@ Public surface::
     gated_tool, GatedAgentWrapper            # LLM tool-call middleware
     CompletenessAxiom, COMPLETENESS_AXIOMS   # CA1–CA4 long-horizon guarantees
     Observation, Outcome, check              # checking an observed row, deductively
+    Refinement, Relation, compare_regions    # does a schema change widen admission?
 """
 
 from .engine import BaselineAgent, GatedAgent, RunLedger, pursuit_delta
@@ -36,6 +37,7 @@ from .models import (
     RoutingMode,
 )
 from .observation import Observation, Outcome, check
+from .refinement import Refinement, Relation, compare_regions
 from .sandbox import AtomicFlashLoanEvaluator, AtomicityViolation, SandboxLedger
 from .unsat_router import DEFAULT_MODE, ROUTING_TABLE, FeedforwardRouter
 
@@ -69,6 +71,8 @@ __all__ = [
     "Outcome",
     "PointerUpdate",
     "ProbeOutcome",
+    "Refinement",
+    "Relation",
     "RoutingDecision",
     "RoutingMode",
     "RunLedger",
@@ -77,8 +81,9 @@ __all__ = [
     "ToolCall",
     "ToolSpec",
     "check",
+    "compare_regions",
     "gated_tool",
     "pursuit_delta",
 ]
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
