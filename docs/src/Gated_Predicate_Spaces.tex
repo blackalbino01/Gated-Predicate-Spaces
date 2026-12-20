@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.3.
+% Gated Predicate Spaces — Version 3.4.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.3},
+  pdfsubject={Version 3.4},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.3)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.4)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 3.3}
+  {\normalsize December 2026 --- Version 3.4}
 \end{center}
 
 \vspace{4pt}
@@ -154,8 +154,8 @@ $C_5$ are relations between a proposal and the frame that licenses it.}
 \end{table}
 
 \begin{definition}[Admissible set]\label{def:admissible}
-$\At = \{\, p : P(p) = \mathrm{SAT} \,\}$. A proposal is admissible if and only if
-$p \in \At$.
+$\At = \{\, p \in \mathcal{P} : P(p) = \mathrm{SAT} \,\}$. A proposal is admissible if
+and only if $p \in \At$.
 \end{definition}
 
 \section{The form of the invariant region}
@@ -227,7 +227,7 @@ Among $C_1, \dots, C_5$, $C_2$ alone admits no repair by altering the proposal.
 $C_3$, $C_4$ and $C_5$ are functions of proposal attributes $x'$, $\varepsilon(p)$ and
 $\mathrm{probe\_permitted}$, and $C_1$ is restored by re-sampling state. $C_2$ is a function
 of the frame rates $(\vsys, \venv)$ only, constant across proposals. Hence if $\vsys < \venv$
-then $P(p) = \bot$ for every $p \in S$.
+then $P(p) = \bot$ for every $p \in \mathcal{P}$.
 \end{proof}
 
 \begin{table}[htbp]
@@ -510,8 +510,8 @@ means the system is a model, not the thing itself.}
 
 \begin{itemize}
   \item Exhaustiveness is established over one vocabulary, not over all possible failure.
-        \texttt{errno} is large, independent and practically motivated, which is stronger than
-        an argument and weaker than a proof.
+        \texttt{errno} is large, independent and practically motivated; the partition is
+        evidence about that vocabulary, not a proof about failure in general.
   \item Four of the eight domains are constructed for this work, so they test the interface,
         not the conditions.
   \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
@@ -532,8 +532,9 @@ means the system is a model, not the thing itself.}
         model shares with its system; the three cases outside it are stated in
         Remark~\ref{rem:boundary}, and a case outside that vocabulary is covered by no
         measurement here.
-  \item The ladder order is not derived: a throughput choice validated by permutation, whose
-        offered argument does not support its top position.
+  \item The ladder order is not derived from the five conditions. It is selected empirically
+        for throughput after verifying that safety is invariant across all 120 permutations, and
+        the argument offered for its top position does not establish it.
 \end{itemize}
 
 \section{Worked example}\label{sec:worked}
