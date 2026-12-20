@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.0).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.1).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -87,6 +87,7 @@ distinguish it from any other input.
 | `C4` refuses an unaffordable probe; cost is not a function of input size | measured | separate experiments repository |
 | all 133 errno constants map onto the five conditions with zero residue; 61 are reproduced by a syscall, 133 are audited against the kernel's wording | measured | separate experiments repository |
 | the naive capacity identity is refuted by exactly the filesystem reservation | measured | separate experiments repository |
+| each model's boundary is stated with a case, in each direction, and no case has both admitting | measured | separate experiments repository |
 | four domains instantiate one object with different `M` | constructed | §2 and §6.3 of the paper |
 
 ---
@@ -255,4 +256,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.0). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.1). `docs/Gated_Predicate_Spaces.pdf`.

@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.0.
+% Gated Predicate Spaces — Version 3.1.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -33,14 +33,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.0},
+  pdfsubject={Version 3.1},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.0)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.1)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -78,7 +78,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 3.0}
+  {\normalsize December 2026 --- Version 3.1}
 \end{center}
 
 \vspace{4pt}
@@ -576,6 +576,25 @@ against a deliberately weakened model finds 518 disagreements, 512 of them in th
 modes. A sweep that cannot fail reports zeros whether or not a model is sound, so the control
 is part of the result: these zeros are measured rather than assumed.
 
+\paragraph{Where each model stops.}\label{sec:boundary}
+The sweep's zero is a statement about its space, and the space has a boundary. Three cases lie
+outside it, one per oracle, and each is a disagreement between the model and the system.
+sqlite3 admits \texttt{qty = 5.5} into a column the model declares \texttt{Int}: the engine
+keeps the value as REAL because the conversion is not lossless, and the \texttt{CHECK} compares
+it numerically, so the row is legal to the engine and not expressible in the model. The kernel
+refuses a write to a file whose own mode is \texttt{0777} when the containing directory is
+\texttt{0000}, because it requires execute permission on every directory in the path and the
+model reads only the file's mode. make stops with \emph{No rule to make target} when a
+prerequisite is absent; the model, comparing modification times, finds nothing newer and
+reports the target current.
+
+In each case the two verdicts differ: the model is stricter in the first, laxer in the second,
+and in the third the system declines to decide. No case has both admitting. In the one where
+the model is laxer the system refuses the act, so the model's error does not produce a breach
+and the system is the backstop. A fourth difference is vocabulary rather than verdict: the
+model's schema for the \texttt{orders} table carries a Boolean \texttt{present} and its
+invariant asserts its negation, and the table has no such column.
+
 Two claims of the same shape get the same treatment. The refinement rule is checked against a
 real table rather than an adapter: five migrations --- narrowing a \texttt{CHECK}, adding a
 checked column, tightening a lower bound, splitting the table into parent and lines, and
@@ -724,6 +743,7 @@ The five conditions and four operators are exhaustive & measured, argument & \te
 Each bucket's reading is witnessed, every constant audited & measured & \texttt{test\_errno\_witnesses.py}; \texttt{errno\_causes.py} \\
 Capacity law holds across domains & measured & \texttt{benchmarks/run\_cross\_domain.py} \\
 The gate admits nothing the system rejects & measured & \texttt{benchmarks/false\_positive\_hunt.py} \\
+Each model's boundary is stated with a case & measured & \texttt{benchmarks/model\_gap.py} \\
 No breach over seeds and horizons & measured & \texttt{benchmarks/horizon\_sweep.py} \\
 Ladder order is not load-bearing; the order is a choice & measured & \texttt{ladder\_order.py}; \texttt{ladder\_search.py} \\
 Observation is decided, not sampled & proved, tested & \texttt{tests/test\_observation.py} \\
@@ -745,7 +765,7 @@ evidence can have to a fixed frame, not a theorem.
 The measurements are deterministic where the domain is deterministic. The one real-time
 measurement (the pipe) is reported as a benchmark with its own recorded inputs rather than as a
 test assertion, because the figure belongs to the machine that produced it. The figures in
-Section 10 come from the development machine; what the test suite checks there is the relation
+Section 9 come from the development machine; what the test suite checks there is the relation
 --- the deficit equals the reservation --- not the constant.
 
 The TCP dynamics of Section 4 are a model of RFC~5681, not the kernel. The network is what
@@ -773,6 +793,10 @@ prevents the real thing, not the clock.
         classified without a stated reason, and that the capacity family matches how the
         kernel describes it; it does not establish that each bucket is the only reading its
         constants admit.
+  \item The models are smaller than their systems. The probes that agree do so inside the
+        vocabulary a model shares with its system; three cases outside it, one per oracle, are
+        stated in Section~\ref{sec:boundary}. A case outside that vocabulary is not covered by
+        any measurement here.
   \item The ladder order is not derived: a throughput choice validated by permutation, whose
         offered argument does not support its top position.
 \end{itemize}
