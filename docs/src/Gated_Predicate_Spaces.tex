@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.6.
+% Gated Predicate Spaces — Version 3.7.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.6},
+  pdfsubject={Version 3.7},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.6)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.7)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.6}
+  {\normalsize December 2026, Version 3.7}
 \end{center}
 
 \vspace{4pt}
@@ -458,8 +458,10 @@ Of 133 constants, 61 were produced by a real syscall on a Linux host: 55 directl
 \texttt{libc} wrappers, 3 as aliases. By category: 8 of 23 in $C_1$, 7 of 7 in $C_2$, 36 of
 69 in $C_3$, 1 of 1 in $C_4$ (\texttt{ETIMEDOUT}), 1 of 4 in $C_5$, 8 of 14 preconditions.
 \texttt{EINTR} is observable only through \texttt{libc}, because CPython retries interrupted
-syscalls. The remaining 72 require subsystems absent from the host. Each witness is produced
-by a syscall on the host, and the constant it produces is recorded.
+syscalls. Five of the 61 come from a connect and need outbound network (\texttt{ETIMEDOUT},
+\texttt{EHOSTUNREACH}, \texttt{ENETUNREACH}, \texttt{EINPROGRESS}, \texttt{EALREADY}); where
+outbound connections are filtered the count is 56 and $C_4$ has no witness. The remaining 72
+require subsystems absent from the host.
 \end{remark}
 
 \begin{remark}[Audit]\label{rem:audit}
@@ -562,8 +564,9 @@ a model, not the thing itself.}
         (Remark~\ref{rem:stability}). A state can leave $M$ with no act at all. The condition
         is stated, checked at runtime and measured, but it is an assumption about the world
         rather than a result about the gate.
-  \item The \texttt{errno} reading is witnessed for 61 of 133 constants and audited for all
-        133 against the kernel's own wording. The audit establishes that no constant is
+  \item The \texttt{errno} reading is witnessed for 61 of 133 constants where outbound
+        connections are allowed and 56 where they are not, and audited for all 133 against
+        the kernel's own wording. The audit establishes that no constant is
         classified without a stated reason, and that the capacity family matches how the
         kernel describes it; it does not establish that each bucket is the only reading its
         constants admit. The 40 HTTP codes are classified and not witnessed: a status code is

@@ -88,6 +88,11 @@ class ToolAgentAdapter(DomainAdapter):
         """
         return {"conforms": self._conforms}
 
+    def benign_parameters(self) -> frozenset[str]:
+        """The token budget: replenishment raises it, and the invariant asks only that it not
+        be negative, so a move there cannot cause a breach."""
+        return frozenset({"tokens"})
+
     def commit(self, p: Proposal) -> None:
         self._tokens = int(p.post["tokens"])
         self._retries = max(0, int(p.post["retries"]) - 1)

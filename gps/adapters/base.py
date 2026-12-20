@@ -131,6 +131,16 @@ class DomainAdapter(ABC):
         """
         return {}
 
+    def benign_parameters(self) -> frozenset[str]:
+        """Quantities the environment moves and the invariant reads, which cannot falsify it.
+
+        Declaring a parameter makes every change to it a counted frame move. Some quantities
+        move constantly and only in the safe direction, and counting them would drown the moves
+        that matter. Naming them here keeps ``gps.diagnose`` honest: they are reported as
+        benign rather than as undeclared.
+        """
+        return frozenset()
+
     # -------------------------------------------------------------- plumbing
     def constants(self) -> dict[str, z3.ExprRef]:
         return {field: _SORTS[sort][0](field) for field, sort in self.schema.items()}

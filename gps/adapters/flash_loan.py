@@ -98,6 +98,12 @@ class FlashLoanAdapter(DomainAdapter):
         """`fee_due` is a term of `M` that the market can move between ticks."""
         return {"fee_due": self._fee_due}
 
+    def benign_parameters(self) -> frozenset[str]:
+        """The deadline is drawn 0 or 1 each tick and `M` asks only that it not be negative,
+        so a move there cannot falsify the invariant. The deadline is not part of `M`; the
+        proposal reads it, which is a modelling choice and not a stability question."""
+        return frozenset({"blocks_left"})
+
     def audit(self) -> tuple[str, ...]:
         problems = []
         if self._capital < 0.0:

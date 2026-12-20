@@ -17,9 +17,11 @@ Public surface::
     Refinement, Relation, compare_regions    # does a schema change widen admission?
     DecisionLog, Decision                    # append-only, hash-chained decision record
     Entry, audit, PartitionReport            # is a failure vocabulary totally classified?
+    audit_frame, FrameAudit                  # can this adapter's stability check fire?
 """
 
 from .decision_log import Decision, DecisionLog
+from .diagnose import FrameAudit, audit_frame
 from .engine import BaselineAgent, GatedAgent, RunLedger, pursuit_delta
 from .gate import CONDITION_NAMES, CONDITION_TITLES, DeductiveRoutingGate, GateConfig, GateSnapshot
 from .layers import AtemporalInvariantLayer, PointerUpdate, TemporalLayer
@@ -63,6 +65,7 @@ __all__ = [
     "CONDITIONS",
     "CycleRecord",
     "EXCLUSIONS",
+    "FrameAudit",
     "Entry",
     "PartitionReport",
     "Decision",
@@ -92,10 +95,11 @@ __all__ = [
     "ToolCall",
     "ToolSpec",
     "audit",
+    "audit_frame",
     "check",
     "compare_regions",
     "gated_tool",
     "pursuit_delta",
 ]
 
-__version__ = "2.4.0"
+__version__ = "2.5.0"
