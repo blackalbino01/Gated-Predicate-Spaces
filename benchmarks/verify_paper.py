@@ -19,6 +19,8 @@ Run::
 from __future__ import annotations
 
 import argparse
+import pathlib
+import re
 import json
 import subprocess
 import sys
@@ -136,6 +138,25 @@ def stuck_claims() -> list[Claim]:
     ]
 
 
+def routing_check() -> int:
+    """The paper's routing table must be the router's table, row for row."""
+    from gps.unsat_router import ROUTING_TABLE
+
+    tex = (BENCH.parent / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text()
+    printed = {f"C{n}": op for n, op in re.findall(r"\$C_(\d)\$ & \\texttt\{(\w+)\}", tex)}
+
+    print("\nRouting table — paper vs gps/unsat_router.py (§7)")
+    print(f"  {'cond':<7}{'router':<22}{'paper':<22}verdict")
+    print("  " + "-" * 62)
+    failures = 0
+    for cond, mode in ROUTING_TABLE:
+        shown = printed.get(cond, "absent")
+        ok = shown == mode.value
+        failures += 0 if ok else 1
+        print(f"  {cond:<7}{mode.value:<22}{shown:<22}{'ok' if ok else 'MISMATCH'}")
+    return failures
+
+
 def report(claims: list[Claim], title: str) -> int:
     print(f"\n{title}")
     print(f"  {'':<12}{'what':<38}{'paper':>9}{'measured':>11}   verdict")
@@ -164,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quick:
         groups.insert(1, ("2⁵ condition ablation — 32 subsets × 20 seeds (§7)", ablation_claims))
 
-    failures = 0
+    failures = routing_check()
     for title, fn in groups:
         failures += report(fn(), title)
 
