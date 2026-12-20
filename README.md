@@ -139,7 +139,7 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 238 tests, ~48 s
+python -m pytest tests -q           # 243 tests, ~48 s
 python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
@@ -250,6 +250,10 @@ reported as `C3` and not as cost; `C5` withheld implies no acting operator is av
 `suggested_max_step` is the largest step that would have been legal from the pre-steering
 state.
 
+The result names the conditions that failed, and passing `log=DecisionLog(...)` to the wrapper
+records every call — admitted or refused — so the refusals an operator will be asked about
+later are on the record and not only in a context window that has since been truncated.
+
 ---
 
 ## 7. Layout
@@ -275,7 +279,7 @@ gps/
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
 examples/          one_decision.py (paper §9.1), tool_agent_demo.py
-tests/             238 tests
+tests/             243 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex

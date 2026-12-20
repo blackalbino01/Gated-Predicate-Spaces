@@ -38,6 +38,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .decision_log import DecisionLog
 from .gate import CONDITION_NAMES, DeductiveRoutingGate, GateSnapshot
 from .layers import AtemporalInvariantLayer, TemporalLayer
 from .models import (
@@ -141,6 +142,7 @@ class GatedToolResult(BaseModel):
     axiom: CompletenessAxiom | None = None
     directive: str = ""
     violations: tuple[str, ...] = ()
+    conditions: tuple[str, ...] = ()
     suggested_max_step: float | None = None
     state: Vector = ()
 
@@ -160,6 +162,7 @@ class GatedToolResult(BaseModel):
                     "axiom": self.axiom.value if self.axiom else None,
                     "directive": self.directive,
                     "suggested_max_step": self.suggested_max_step,
+                    "conditions": list(self.conditions),
                     "violations": list(self.violations),
                     "state": [round(v, 3) for v in self.state],
                 }
@@ -219,6 +222,7 @@ class GatedAgentWrapper:
         sandbox: AtomicFlashLoanEvaluator,
         router: FeedforwardRouter | None = None,
         certainty_lock_after: int = 2,
+        log: DecisionLog | None = None,
     ) -> None:
         if isinstance(tools, Mapping):
             mapping: dict[str, Callable[..., Any]] = dict(tools)
@@ -244,6 +248,7 @@ class GatedAgentWrapper:
         self.sandbox = sandbox
         self.router = router or FeedforwardRouter(invariants)
         self._certainty_lock_after = certainty_lock_after
+        self._log = log
         self._tick = 0
         self._coupled = True
         self._last_vector = temporal.x.vector
@@ -294,6 +299,25 @@ class GatedAgentWrapper:
 
     # -------------------------------------------------------------- interception
     def handle(self, raw: Mapping[str, Any] | ToolCall) -> GatedToolResult:
+        """Gate one tool call, then record the decision if a log was supplied.
+
+        The middleware's invariant layer is fixed at construction, so its frame cannot move
+        and the recorded epoch is zero. A frame that moves is a property of the schema loop,
+        where the adapter reports its parameters.
+        """
+        result = self._handle(raw)
+        if self._log is not None:
+            self._log.record(
+                tick=self._tick,
+                admitted=result.executed,
+                conditions=result.conditions,
+                mode=None if result.mode is None else result.mode.value,
+                frame_epoch=0,
+                cost=result.epsilon,
+            )
+        return result
+
+    def _handle(self, raw: Mapping[str, Any] | ToolCall) -> GatedToolResult:
         """Gate one tool call and either execute it or return steering feedback."""
         call = raw if isinstance(raw, ToolCall) else ToolCall.normalize(raw)
         if call.name not in self._specs:
@@ -444,6 +468,7 @@ class GatedAgentWrapper:
             axiom=decision.axiom,
             directive=_DIRECTIVES[decision.mode],
             violations=tuple(violations),
+            conditions=tuple(failed),
             suggested_max_step=None if suggested is None else round(suggested, 2),
             state=self.state,
         )
