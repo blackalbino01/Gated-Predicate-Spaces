@@ -29,7 +29,7 @@ import z3
 from pydantic import BaseModel, ConfigDict
 
 from ..models import GateResult, RoutingMode
-from ..stability import digest
+from ..stability import FrameClock
 from ..unsat_router import FeedforwardRouter
 
 CONDITIONS: tuple[str, ...] = ("C1", "C2", "C3", "C4", "C5")
@@ -230,13 +230,14 @@ class SchemaLoop:
         spent = 0.0
         violations: list[str] = []
         modes: dict[str, int] = {mode.value: 0 for mode in RoutingMode}
-        standing: tuple | None = None
+        clock = FrameClock()
+        standing: int | None = None
         frame_moves = 0
         moves_into_violation = 0
 
         for t in range(ticks):
             ev = a.observe(t)
-            now = digest(a.parameters())
+            now = clock.observe(a.parameters())
             moved = standing is not None and now != standing
             proposal = a.propose(ev)
             result = self._gate.evaluate(ev, proposal)
@@ -244,7 +245,7 @@ class SchemaLoop:
                 a.commit(proposal)
                 commits += 1
                 spent += proposal.price
-                standing = digest(a.parameters())
+                standing = clock.observe(a.parameters())
             else:
                 refusals += 1
                 mode = FeedforwardRouter.select(result.failed)

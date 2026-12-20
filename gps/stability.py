@@ -31,3 +31,33 @@ FrameDigest = tuple[tuple[str, str], ...]
 def digest(parameters: Mapping[str, object]) -> FrameDigest:
     """A comparable snapshot of the parameters an invariant is evaluated against."""
     return tuple(sorted((name, repr(value)) for name, value in parameters.items()))
+
+
+class FrameClock:
+    """Counts frame moves instead of comparing frames.
+
+    A digest answers whether the frame is now what it was. The question an audit asks is
+    whether the frame moved since the commit that produced the standing state, and the two
+    differ when a parameter returns to a value it held at that commit: the digest is
+    unchanged and the move is real. ``benchmarks/frame_shift.py`` measures the difference.
+    The clock increments on every observed change, so a return is still counted.
+
+    A change that happens and reverses between two observations is invisible to both, since
+    neither sees the intermediate value.
+    """
+
+    def __init__(self) -> None:
+        self._last: FrameDigest | None = None
+        self._epoch = 0
+
+    @property
+    def epoch(self) -> int:
+        return self._epoch
+
+    def observe(self, parameters: Mapping[str, object]) -> int:
+        """Record the frame and return the number of moves seen so far."""
+        current = digest(parameters)
+        if self._last is not None and current != self._last:
+            self._epoch += 1
+        self._last = current
+        return self._epoch

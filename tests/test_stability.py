@@ -15,6 +15,7 @@ from __future__ import annotations
 import z3
 
 from gps.adapters.base import DomainAdapter, Evidence, Proposal, SchemaLoop
+from gps.stability import FrameClock, digest
 from gps.adapters.scheduler import SchedulerAdapter
 
 
@@ -76,3 +77,55 @@ def test_a_moving_frame_that_does_not_breach_is_not_a_breach():
         assert report.frame_moves > 0, "the instrument must see the re-draw"
         assert report.frame_moves_into_violation == 0
         assert not report.violations
+
+
+class ReturningAdapter(DomainAdapter):
+    """Capacity drops below the standing queue and is restored before the next audit."""
+
+    name = "returning"
+    schema = {"queue": "Int", "capacity": "Int"}
+
+    def __init__(self) -> None:
+        self._queue = 0
+        self._capacity = 4
+
+    def invariants(self, post):
+        return z3.And(post["queue"] <= post["capacity"], post["queue"] >= z3.IntVal(0))
+
+    def observe(self, t: int) -> Evidence:
+        self._capacity = 3 if t == 1 else 4
+        return Evidence(values={"queue": self._queue, "capacity": self._capacity},
+                        v_env=1.0, v_sys=2.0, age=0.0)
+
+    def propose(self, ev: Evidence) -> Proposal:
+        return Proposal(post={"queue": ev.values["queue"] + 4,
+                              "capacity": ev.values["capacity"]}, price=1.0, atomic=True)
+
+    def commit(self, p: Proposal) -> None:
+        self._queue = int(p.post["queue"])
+        self._capacity = int(p.post["capacity"])
+
+    def operate(self, mode, ev: Evidence) -> str:
+        return "noop"
+
+    def audit(self) -> tuple[str, ...]:
+        return ("queue_over_capacity",) if self._queue > self._capacity else ()
+
+    def parameters(self) -> dict[str, object]:
+        return {"capacity": self._capacity}
+
+
+def test_a_frame_that_returns_is_still_a_move():
+    """4 -> 3 -> 4 leaves the digest where it started, and the move is real all the same."""
+    clock = FrameClock()
+    assert clock.observe({"capacity": 4}) == 0
+    assert clock.observe({"capacity": 3}) == 1
+    assert clock.observe({"capacity": 4}) == 2
+    assert digest({"capacity": 4}) == digest({"capacity": 4}), "a digest cannot see the return"
+
+
+def test_the_loop_counts_a_return_as_two_moves():
+    """The attribution the digest missed: the frame was restored, the breach was not."""
+    report = SchemaLoop(ReturningAdapter()).run(ticks=3)
+    assert report.frame_moves == 2, "a digest comparison would report one move here"
+    assert report.frame_moves_into_violation == 1
