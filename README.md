@@ -73,6 +73,24 @@ distinguish it from any other input.
 
 ## 2. Claims and evidence
 
+### 2.1 The paper's propositions
+
+The paper states its claims without naming files, so this is the bridge. Each row is where
+the claim is decided in code; the paper's own table gives the method.
+
+| paper | statement | where |
+|---|---|---|
+| Proposition 1 | the invariant region is `obligation ≤ capacity` in every domain | `gps/adapters/flash_loan.py`, `scheduler.py`, `tcp_congestion.py`, `tool_agent.py` |
+| Proposition 2 | `P(p)` is satisfiable iff the proposal is admissible | `gps/gate.py`, `tests/test_invariants.py` |
+| Theorem 1 | soundness, conditional on frame stability | `gps/sandbox.py`, `gps/stability.py`, `tests/test_stability.py` |
+| Proposition 3 | `C2` alone admits no proposal-level repair | `gps/unsat_router.py` (routing), `tests/test_tcp_conformance.py` |
+| Proposition 4 | refinement (i)–(iii) | `tests/test_refinement.py` — the relation is checked, not implemented |
+| Proposition 5 | four operators exhaust a closed frame | `gps/unsat_router.py` (`ROUTING_TABLE`), `tests/test_completeness.py` |
+
+The routing table in the paper is compared row for row with `ROUTING_TABLE` by
+`benchmarks/verify_paper.py`, so a change to one without the other fails `./verify.sh`.
+
+
 | claim | status | evidence |
 |---|---|---|
 | `C1 ∧ … ∧ C5` decides admissibility exactly as specified | proved | `tests/test_invariants.py` |
