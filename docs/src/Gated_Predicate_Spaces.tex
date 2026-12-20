@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 2.9.
+% Gated Predicate Spaces — Version 3.0.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -33,14 +33,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 2.9},
+  pdfsubject={Version 3.0},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v2.9)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.0)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -78,7 +78,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 2.9}
+  {\normalsize December 2026 --- Version 3.0}
 \end{center}
 
 \vspace{4pt}
@@ -89,6 +89,11 @@
 \begin{flushright}
 \small --- from the author's essay
 \end{flushright}
+
+\noindent\textit{Provenance.} The implementation, the experiments and the typesetting were
+produced by an AI agent (OpenHands) under the author's direction. The evidence for each claim
+in Table~\ref{tab:status} is a program in the two repositories; the programs, not the agent,
+are the evidence.
 
 \section{The problem}
 
@@ -435,8 +440,8 @@ two outcome classes.
 
 The framework is a reference library with no network, no ambient clock, no threads and no
 model calls, tested against systems that were not built with it in mind. Four kinds of check
-are reported, in ascending order of independence: benchmarks whose environments are ours,
-domains whose environments are ours, systems that already decide, and a vocabulary that
+are reported, in ascending order of independence: benchmarks constructed for this work,
+domains constructed for this work, systems that already decide, and a vocabulary that
 already enumerates failure.
 
 \subsection{Synthetic benchmarks}
@@ -499,7 +504,7 @@ pay for liveness, which the benchmark prices at zero until they are removed.
 \textbf{Check.} \texttt{python benchmarks/\allowbreak verify\_paper.py} re-derives every
 figure in Table~\ref{tab:bench} and fails on any disagreement with the paper.
 
-\subsection{Domains of our own construction}
+\subsection{Domains constructed for this work}
 
 Four domains instantiate the same gate with different $M$: a flash loan (\texttt{Real}
 capital, \texttt{Int} block window), a scheduler (three \texttt{Int}s), a tool agent
@@ -701,22 +706,28 @@ artifact that checks it.
 \begin{table}[htbp]
 \centering
 \small
-\begin{tabular}{@{}p{0.40\textwidth}p{0.17\textwidth}p{0.33\textwidth}@{}}
+\footnotesize
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}p{0.39\textwidth}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
 \toprule
 Claim & Status & Checked by \\
 \midrule
+The library reads no clock & proved, tested & \texttt{tests/test\_no\_ambient\_clock.py} \\
+The repository inventory is re-derived & proved, tested & \texttt{tests/test\_repo\_hygiene.py} \\
 $P(p)$ decides admissibility & proved, tested & \texttt{tests/test\_invariants.py} \\
-The five conditions are exhaustive & measured & \texttt{tests/test\_completeness.py} \\
-Each bucket's reading is witnessed & measured & \texttt{tests/test\_errno\_witnesses.py} \\
-Four operators are exhaustive & argument & \texttt{tests/test\_completeness.py} \\
-$C_2$ has no proposal-level repair & measured & \texttt{tests/test\_tcp\_conformance.py} \\
-Capacity law holds across domains & measured & \texttt{benchmarks/run\_cross\_domain.py} \\
-Refinement (iii) widens admission & proved, tested & \texttt{tests/test\_refinement.py} \\
-Benchmark figures & measured & \texttt{benchmarks/verify\_paper.py} \\
-TCP dynamics & modelled (RFC 5681) & \texttt{tests/test\_tcp\_conformance.py} \\
-Ladder order is not load-bearing for safety & measured & \texttt{benchmarks/ladder\_order.py} \\
-No breach over seeds and horizons & measured & \texttt{benchmarks/horizon\_sweep.py} \\
+The middleware executes only what the gate admits & proved, tested & \texttt{tests/test\_middleware.py} \\
 Soundness given frame stability & proved, measured & \texttt{tests/test\_stability.py} \\
+$C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & \texttt{tests/test\_tcp\_conformance.py} \\
+Refinement (i)--(iii) never widen admission & proved, tested & \texttt{tests/test\_refinement.py} \\
+Refinement (iii) holds on a real schema & measured & \texttt{benchmarks/sqlite\_refinement.py} \\
+The five conditions and four operators are exhaustive & measured, argument & \texttt{tests/test\_completeness.py} \\
+Each bucket's reading is witnessed, every constant audited & measured & \texttt{test\_errno\_witnesses.py}; \texttt{errno\_causes.py} \\
+Capacity law holds across domains & measured & \texttt{benchmarks/run\_cross\_domain.py} \\
+The gate admits nothing the system rejects & measured & \texttt{benchmarks/false\_positive\_hunt.py} \\
+No breach over seeds and horizons & measured & \texttt{benchmarks/horizon\_sweep.py} \\
+Ladder order is not load-bearing; the order is a choice & measured & \texttt{ladder\_order.py}; \texttt{ladder\_search.py} \\
+Observation is decided, not sampled & proved, tested & \texttt{tests/test\_observation.py} \\
+Benchmark figures re-derive from the code & measured & \texttt{benchmarks/verify\_paper.py} \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim. ``Proved'' means derived from the definitions; ``measured''
@@ -746,8 +757,8 @@ prevents the real thing, not the clock.
   \item Exhaustiveness is established over one vocabulary, not over all possible failure.
         \texttt{errno} is large, independent and practically motivated, which is stronger than
         an argument and weaker than a proof.
-  \item Four of the eight domains are of our own construction, so they test the interface, not
-        the conditions.
+  \item Four of the eight domains are constructed for this work, so they test the interface,
+        not the conditions.
   \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
         says when a system must stop, not how to make it faster.
   \item The residue of Section 2 is real: a frame cannot see what it cut away, so no result
@@ -757,6 +768,11 @@ prevents the real thing, not the clock.
         parameter of the invariant between ticks. The condition is stated, checked at runtime
         and measured, but it is an assumption about the world rather than a result about the
         gate, and the four domains satisfy it partly by construction.
+  \item The \texttt{errno} reading is witnessed for 61 of 133 constants and audited for all
+        133 against the kernel's own wording. The audit establishes that no constant is
+        classified without a stated reason, and that the capacity family matches how the
+        kernel describes it; it does not establish that each bucket is the only reading its
+        constants admit.
   \item The ladder order is not derived: a throughput choice validated by permutation, whose
         offered argument does not support its top position.
 \end{itemize}
