@@ -205,7 +205,9 @@ $P(p)$ quantifies over proposals; stationarity quantifies over intervals. No pre
 proposal can decide a property of an interval, so stability cannot be a sixth conjunct. By
 contraposition of Theorem~\ref{thm:soundness}, an observed breach is either an erroneous
 admission or a frame shift, and the two are separable by whether any commit lies between the
-parameter change and the breach.
+parameter change and the breach. The implementation counts changes rather than comparing
+parameter digests, because a parameter that returns to a value it held at the commit leaves a
+digest unchanged while the move is real.
 \end{remark}
 
 \begin{remark}[Measurement]\label{rem:frames}
@@ -214,7 +216,13 @@ A scheduler that redraws capacity each tick breaches its invariant on 15\%, 55\%
 the standing queue. The gate is not at fault in the unfloored case: it admits correctly at
 every tick, and the region moves beneath the admitted state. Measured by running the
 scheduler against a region that moves, and comparing the gate's verdict with the invariant at
-every tick.
+every tick. The attribution was tested against planted traces: 20 traces of 120 ticks, 161
+breaches caused by a move and 179 by an admitted act, labelled by the generator and hidden from
+the rules. Comparing digests attributes 337 of the 340 correctly, precision 1.00 and recall
+0.98, the three misses being frames that returned to their commit-time value. Counting changes
+attributes all 340. A rule that only asks whether a move happened nearby attributes 148 of the
+179 errors to a move, which is the failure the commit position prevents. On the scheduler adapter the
+digest missed 142 of 367 moves.
 \end{remark}
 
 \section{The one asymmetry}
@@ -462,14 +470,40 @@ bound is a single request rather than a shared pool. Both remain in $C_3$. Each 
 compared with the kernel's own one-line description.
 \end{remark}
 
+The same eight categories were applied to a vocabulary this work did not choose: the 40
+failure codes of \texttt{http.HTTPStatus}, taken from the standard library. Every code lands in
+a category, residue zero, 23 under the five predicates and 17 under the exclusions, with nine
+where a second category also fits and no code whose category depends on that choice. The
+proportions differ from \texttt{errno}: precondition is 25\% against 10.5\%, because a request
+protocol carries request-shape failures in its failure vocabulary, and the predicate share falls
+from 78\% to 58\%. The largest category is the same one, $C_3$ with 13 of 40 codes, and the
+thinnest is the same one, $C_4$ with 2, both of which are also readable as another category. The
+partition transfers and the distribution does not.
+
 \section{Cross-domain instantiation}\label{sec:cross}
 
 \begin{remark}[Measurement]\label{rem:cross}
-Four domains behind one gate interface --- flash loan (\texttt{Real}, \texttt{Int}), packet
+Four domains behind one gate interface: flash loan (\texttt{Real}, \texttt{Int}), packet
 scheduler (three \texttt{Int} queues), tool agent (\texttt{Int}, \texttt{Int}, \texttt{Bool}),
-TCP window --- exercise all four operators with zero violations on the baseline seed, and the
-flash loan, agent and window record zero violations over 20 seeds at 120, 240 and 480 ticks.
-Each domain is run behind the same interface, and the invariant is checked at every tick.
+and TCP window. They exercise all four operators with zero violations on the baseline seed, and
+the flash loan, agent and window record zero violations over 20 seeds at 120, 240 and 480 ticks.
+Each domain is run behind the same interface, and the invariant is checked at every tick. The
+agent's schema flag drifts on 15\% of ticks and its invariant reads it, so its frame moves 37 to
+65 times per 120 ticks across five seeds: the moves are counted, and none is attributed to the
+gate.
+\end{remark}
+
+\begin{remark}[The gate in front of a tool loop]\label{rem:tool}
+A tool loop puts the trade in money. A key-value tool enforces the version a caller read, the
+lock and the per-call balance, and it does not enforce a protected key, so a write there
+succeeds as far as the world can tell. Over 240 ticks with one scripted proposer, executing
+every call and retrying on rejection commits 26 violations in 644 calls; evaluating $P(p)$ first
+commits none in 240. Break-even is 25 tokens per evaluation, above which the waste prevented is
+worth less than the evaluation itself. The gate admits 90 acts against 143, so its price is
+throughput as much as tokens: a refusal is an act not taken unless the router recovers it, and
+recovery through \texttt{TemporalDelay} returns 6. Twelve admitted calls were then refused by
+the world, all through staleness that age does not capture: the version had moved, the lock was
+taken, the balance was spent.
 \end{remark}
 
 \section{Status of each claim}\label{sec:status}
@@ -490,7 +524,7 @@ Soundness given frame stability & proved, measured & moving-frame attribution ov
 $C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & proof; queue simulation; live pipe \\
 Refinement (i)--(iii) never widen admission & proved, tested & case analysis over the three relations \\
 Refinement (iii) holds on a real schema & measured & five migrations against a live table \\
-The five conditions and four operators are exhaustive & measured, argument & argument; partition of 133 constants \\
+The five conditions and four operators are exhaustive & measured, argument & argument; partitions of 133 constants and 40 codes \\
 Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses; 133-entry audit \\
 Capacity law holds across domains & measured & four domains behind one interface \\
 The gate admits nothing the system rejects & measured & 1{,}050 probes, 0 disagreements \\
@@ -498,6 +532,9 @@ Each model's boundary is stated with a case & measured & three cases, one per or
 No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
 Ladder order is not load-bearing; the order is a choice & measured & 120 permutations at two horizons \\
 Observation is decided, not sampled & proved, tested & solver query against the negated invariant \\
+The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, residue zero \\
+A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
+The gate pays for itself below a price & measured & tool loop, three arms, break-even 25 \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim and the method that checks it. ``Proved'' means derived from
@@ -509,9 +546,11 @@ means the system is a model, not the thing itself.}
 \section{Limitations}
 
 \begin{itemize}
-  \item Exhaustiveness is established over one vocabulary, not over all possible failure.
-        \texttt{errno} is large, independent and practically motivated; the partition is
-        evidence about that vocabulary, not a proof about failure in general.
+  \item Exhaustiveness is established over two vocabularies, not over all possible failure.
+        \texttt{errno} is large, independent and practically motivated; \texttt{http.HTTPStatus}
+        is independent of this work and small. Both partitions are total and their distributions
+        differ, so what the evidence supports is the partition rather than a proportion. Neither
+        is a proof about failure in general.
   \item Four of the eight domains are constructed for this work, so they test the interface,
         not the conditions.
   \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
@@ -532,6 +571,9 @@ means the system is a model, not the thing itself.}
         model shares with its system; the three cases outside it are stated in
         Remark~\ref{rem:boundary}, and a case outside that vocabulary is covered by no
         measurement here.
+  \item The tool-loop measurement uses a scripted proposer with a fixed error rate rather than
+        a model, so its refusal rate is a property of that rate. Its break-even scales linearly
+        with the assumed cost of a failed call, which is set at 20\% of a successful one.
   \item The ladder order is not derived from the five conditions. It is selected empirically
         for throughput after verifying that safety is invariant across all 120 permutations, and
         the argument offered for its top position does not establish it.
