@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.7).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.8).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -130,8 +130,11 @@ Stated as claims about what the code does and does not establish.
   against an external planner or against human subjects.
 - **The ladder order is not the safety mechanism.** Permuting the ladder through all 120
   orders leaves invariant violations at zero, so what keeps the state inside `M` is the
-  atomic post-condition, not the order. The order moves commits, not safety. §5 of the
-  paper states this.
+  atomic post-condition, not the order. The order moves commits, not safety, and it moves
+  them through one thing only: where `C4` sits relative to `C1` and `C3`. Grouping the 120
+  orders by those two relations leaves the commit total constant inside every group, and no
+  single relation does. The published order puts `C3` first and commits 222; an order with
+  `C4` ahead of both commits 226. §5 of the paper states this.
 
 ---
 
@@ -291,4 +294,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.7). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.8). `docs/Gated_Predicate_Spaces.pdf`.
