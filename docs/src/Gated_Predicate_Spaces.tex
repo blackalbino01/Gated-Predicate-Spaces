@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 2.7.
+% Gated Predicate Spaces — Version 2.8.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -33,14 +33,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 2.7},
+  pdfsubject={Version 2.8},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v2.7)}
+\fancyhead[L]{\small Gated Predicate Spaces (v2.8)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -78,7 +78,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 2.7}
+  {\normalsize December 2026 --- Version 2.8}
 \end{center}
 
 \vspace{4pt}
@@ -576,12 +576,8 @@ real table rather than an adapter: five migrations --- narrowing a \texttt{CHECK
 checked column, tightening a lower bound, splitting the table into parent and lines, and
 dropping a bound as a control --- are each asked whether any post-state is admitted after the
 migration and not before. The four are unsatisfiable; the control has a witness,
-\texttt{qty=0}, which sqlite accepts after the migration and rejects before it. The
-\texttt{errno} vocabulary is measured rather than asserted: 14 of its 133 constants are
-reproduced by a real syscall here, covering $C_1$, $C_2$, $C_3$ and the precondition exclusion,
-and each lands in the bucket the map assigns. What is not covered is named: $C_4$ needs a
-network timeout, $C_5$ is masked because CPython retries an interrupted syscall, and two
-buckets hold constants no modern kernel emits.
+\texttt{qty=0}, which sqlite accepts after the migration and rejects before it. The \texttt{errno} vocabulary is measured the same way; Section~\ref{sec:witness} reports
+what the kernel produced and what it would not.
 
 The git row is the opposite kind of result, and is kept for that reason: a naive model of
 merge conflicts said two edits on different lines would merge cleanly, and git conflicted. The
@@ -651,6 +647,41 @@ acting --- bytes, descriptors, locks, disk.
 \textbf{Check.} \texttt{pytest tests/test\_completeness.py -q} asserts that the classification
 is total (every constant lands in exactly one bucket) and that the residue is empty.
 
+\subsection{The classification, witnessed}\label{sec:witness}
+
+Counting settles that the map is a partition. It does not settle that each bucket reads its
+constants correctly, and a partition can be total and wrong. The reading is tested by making
+the kernel produce the constants: 42 of the 133 are reproduced by a real syscall, and every
+one lands in the bucket the map assigns.
+
+The witnesses are grouped by what the syscall does, not by constant, because a bucket is a
+reading and the constants inside it share that reading. Four of $C_1$'s 23 (\texttt{EPIPE},
+\texttt{ECONNREFUSED}, \texttt{ENOTCONN}, \texttt{ECONNRESET}), two of $C_2$'s 7
+(\texttt{EAGAIN}, \texttt{EBUSY}), 27 of $C_3$'s 69, the single $C_4$ constant, one of $C_5$'s
+4 (\texttt{EINTR}), and 7 of the 14 preconditions. Every condition has a witness. The two
+exclusions do not, and should not: an obsolete constant has no modern semantics, so producing
+one would contradict the bucket, and the four substrate faults need a failing device, which a
+healthy filesystem will not supply.
+
+Two witnesses carry more than their count. \texttt{ETIMEDOUT} needs a peer that never answers;
+it is produced by connecting into a network namespace whose only interface is a dummy, which
+is how $C_4$ is witnessed without a network. \texttt{EINTR} cannot be produced from CPython at
+all: the interpreter retries an interrupted syscall, so the constant is invisible to
+\texttt{os.read} and appears only when \texttt{libc} is called directly. That is not a flaw in
+the classification. It is a demonstration that the vocabulary the kernel reports and the
+vocabulary a program sees are different, and it is why $C_5$ is a condition on the system
+rather than on the language.
+
+The remaining 91 constants are untestable here rather than untested: STREAMS (\texttt{ENOSTR},
+\texttt{ENOSR}), NFS and RPC (\texttt{ESTALE}, \texttt{EREMOTE}, \texttt{EUSERS}), removable
+media (\texttt{ENOMEDIUM}), keyring quotas, device-driver faults, and the XENIX-era names no
+kernel emits. A witness set that claimed them would be inventing scenarios rather than
+observing the kernel, which is the failure mode this subsection exists to avoid.
+
+\textbf{Check.} \texttt{pytest tests/test\_errno\_witnesses.py -q} reproduces every witness,
+fails if a constant lands in the wrong bucket, and fails if any condition loses its last
+witness.
+
 \section{What is proved, measured, and modelled}
 
 Each claim in this paper carries one of three statuses, and Table~\ref{tab:status} gives the
@@ -665,6 +696,7 @@ Claim & Status & Checked by \\
 \midrule
 $P(p)$ decides admissibility & proved, tested & \texttt{tests/test\_invariants.py} \\
 The five conditions are exhaustive & measured & \texttt{tests/test\_completeness.py} \\
+Each bucket's reading is witnessed & measured & \texttt{tests/test\_errno\_witnesses.py} \\
 Four operators are exhaustive & argument & \texttt{tests/test\_completeness.py} \\
 $C_2$ has no proposal-level repair & measured & \texttt{tests/test\_tcp\_conformance.py} \\
 Capacity law holds across domains & measured & \texttt{benchmarks/run\_cross\_domain.py} \\
