@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 2.6.
+% Gated Predicate Spaces — Version 2.7.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -33,14 +33,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 2.6},
+  pdfsubject={Version 2.7},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v2.6)}
+\fancyhead[L]{\small Gated Predicate Spaces (v2.7)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -78,7 +78,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 2.6}
+  {\normalsize December 2026 --- Version 2.7}
 \end{center}
 
 \vspace{4pt}
@@ -570,6 +570,18 @@ predicate --- all 512 permission modes read and write, five byte counts around t
 against a deliberately weakened model finds 518 disagreements, 512 of them in the permission
 modes. A sweep that cannot fail reports zeros whether or not a model is sound, so the control
 is part of the result: these zeros are measured rather than assumed.
+
+Two claims of the same shape get the same treatment. The refinement rule is checked against a
+real table rather than an adapter: five migrations --- narrowing a \texttt{CHECK}, adding a
+checked column, tightening a lower bound, splitting the table into parent and lines, and
+dropping a bound as a control --- are each asked whether any post-state is admitted after the
+migration and not before. The four are unsatisfiable; the control has a witness,
+\texttt{qty=0}, which sqlite accepts after the migration and rejects before it. The
+\texttt{errno} vocabulary is measured rather than asserted: 14 of its 133 constants are
+reproduced by a real syscall here, covering $C_1$, $C_2$, $C_3$ and the precondition exclusion,
+and each lands in the bucket the map assigns. What is not covered is named: $C_4$ needs a
+network timeout, $C_5$ is masked because CPython retries an interrupted syscall, and two
+buckets hold constants no modern kernel emits.
 
 The git row is the opposite kind of result, and is kept for that reason: a naive model of
 merge conflicts said two edits on different lines would merge cleanly, and git conflicted. The

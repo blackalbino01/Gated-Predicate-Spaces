@@ -1,0 +1,68 @@
+Gated Predicate Spaces (v2.7)
+
+Hussaini Muhammad Auwal
+
+adapter = FlashLoanAdapter(seed=7)
+gate = SchemaGate(adapter)
+ev = adapter.observe(0)
+result = gate.evaluate(ev, proposal)
+if result.sat:
+adapter.commit(proposal)
+else:
+mode = FeedforwardRouter.select(result.failed)
+Nothing in that call enumerates successors. The gate evaluates five predicates, and a refusal costs one evaluation
+rather than a discarded attempt.
+Check. python examples/one_decision.py prints the block above; pytest tests/test_example.py -q asserts the three verdicts and the two operators.
+9.2 An observation
+The same machinery checks a measurement rather than an act: a row of observed facts is pinned, an invariant is
+negated, and the solver decides whether both can hold. Three answers are possible, and the third is why a solver
+is used rather than a comparison.
+• holds — no completion of the row violates the invariant;
+• violated — no completion satisfies it;
+• undetermined — some completion does each, so the observation does not decide it.
+The third case is a result, not a defect. An observation is often incomplete, and an incomplete observation
+frequently settles nothing. On a real filesystem:
+t=0
+t=1
+t=3
+
+violated
+violated
+violated
+
+naive=violated
+naive=violated
+naive=violated
+
+corrected=holds
+corrected=holds
+corrected=undetermined
+
+gap=16777216
+gap=16777216
+
+The first rows are complete. On the development machine the naive identity used + free = total is refuted by
+exactly 16,777,216 bytes — 4,096 reserved blocks at 4,096 bytes each — and the corrected identity used + free
++ reserved = total holds exactly. The constant belongs to that filesystem; the relation is what the test checks,
+on whichever filesystem it runs. The last row drops the reservation from the observation: the naive identity is
+still refuted, because the gap is visible, but the corrected identity becomes undetermined, because the gap could
+equally be reserved or lost. What may be concluded is bounded by what was observed, and the checker says so
+instead of filling the hole.
+The reservation is the residue of Section 2 with a byte count: capacity that exists in the state, is absent from
+the capacity the actor may spend, and is invisible to a program calling shutil.disk_usage(). A capacity law
+stated against total is false about free.
+Neither invariant was inferred from the samples. Both were written by hand, from knowledge of how a filesystem
+reserves blocks. The checker refuted one and left the other undetermined; it could not have written either.
+Induction writes the constraint, deduction checks the row.
+Check. pytest tests/test_observation.py -q runs the three outcomes, including the incomplete row.
+
+10. Conclusion
+Five conditions, one gate, one asymmetry. Four of the five appear in the POSIX vocabulary as things an operating
+system already checks; the fifth does not appear at all. The claims that carry the paper are that the same five
+hold across the domains tested here, that their universal form is a capacity law, that one of them has no repair
+inside the system, and that the set covers an independent vocabulary of failure with no residue.
+The one condition nature does not supply is the bound on deliberation. A system can copy four of the five from
+its environment, and must choose the fifth.
+Page 10
+
+
