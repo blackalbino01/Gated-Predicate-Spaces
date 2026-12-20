@@ -17,6 +17,7 @@ import z3
 from gps.adapters.base import DomainAdapter, Evidence, Proposal, SchemaLoop
 from gps.stability import FrameClock, digest
 from gps.adapters.scheduler import SchedulerAdapter
+from gps.adapters.tool_agent import ToolAgentAdapter
 
 
 class ShrinkingAdapter(DomainAdapter):
@@ -129,3 +130,11 @@ def test_the_loop_counts_a_return_as_two_moves():
     report = SchemaLoop(ReturningAdapter()).run(ticks=3)
     assert report.frame_moves == 2, "a digest comparison would report one move here"
     assert report.frame_moves_into_violation == 1
+
+
+def test_the_tool_agent_declares_its_drifting_schema():
+    """Schema drift changes an invariant input with no commit: a frame move, not state."""
+    report = SchemaLoop(ToolAgentAdapter(seed=7)).run(ticks=120)
+    assert report.frame_moves > 0, "a drifting schema is a moving frame, not a still one"
+    assert not report.violations
+    assert report.frame_moves_into_violation == 0

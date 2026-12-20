@@ -74,6 +74,20 @@ class ToolAgentAdapter(DomainAdapter):
             note=f"est={estimate}",
         )
 
+    def parameters(self) -> dict[str, object]:
+        """The schema flag is a frame parameter, not state the agent sets.
+
+        ``observe`` re-draws conformance on every tick and the invariant reads it, so a drift
+        can falsify ``M`` with no act involved. That is a frame move and the loop must count it;
+        left undeclared, the stability half of the soundness hypothesis was checked vacuously
+        for this domain.
+
+        The token budget is deliberately absent. Replenishment only raises it and the invariant
+        asks only that it not be negative, so no move there can cause a breach, and declaring it
+        would report a move on nearly every tick without changing what the count is for.
+        """
+        return {"conforms": self._conforms}
+
     def commit(self, p: Proposal) -> None:
         self._tokens = int(p.post["tokens"])
         self._retries = max(0, int(p.post["retries"]) - 1)
