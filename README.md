@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v2.2).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.0).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -85,9 +85,9 @@ distinguish it from any other input.
 | `C1` agrees with GNU make on staleness, including the cycle divergence | measured | separate experiments repository |
 | `C3` agrees with the kernel's permission check on all five modes | measured | separate experiments repository |
 | `C4` refuses an unaffordable probe; cost is not a function of input size | measured | separate experiments repository |
-| all 133 errno constants map onto the five conditions with zero residue | measured | separate experiments repository |
+| all 133 errno constants map onto the five conditions with zero residue; 61 are reproduced by a syscall, 133 are audited against the kernel's wording | measured | separate experiments repository |
 | the naive capacity identity is refuted by exactly the filesystem reservation | measured | separate experiments repository |
-| cognition and flash loans are instances of one object | modeled | §3–§6 of the paper |
+| four domains instantiate one object with different `M` | constructed | §2 and §6.3 of the paper |
 
 ---
 
@@ -98,16 +98,17 @@ Stated as claims about what the code does and does not establish.
 - **Not universal problem solving.** The framework decides whether one transition is
   admissible and what to do when it is not. Domain independence is shown by construction —
   one formal object, several instantiations — not by sampling independent domains.
-- **The simulator is not evidence about minds.** The benchmarks show the implementation
-  matches the specification. The cognitive reading rests on a correspondence argument.
+- **The constructed domains test the interface, not the conditions.** Four of the eight
+  domains are built here. They show that one object instantiates across domains; they do not
+  show that the conditions are necessary in any domain nobody built.
 - **"Less brute force" is local.** Inside the decision loop the gate replaces successor
   enumeration with five predicate evaluations. No general search-efficiency claim.
 - **The baselines are internal.** Both controls were written here. There is no comparison
   against an external planner or against human subjects.
-- **The gate is not the safety mechanism.** The sandbox's post-condition check keeps the
-  state legal, and would do so with no gate. The conjunction is a cost-control and
-  liveness mechanism in front of a safety mechanism. §6.3 and §6.5 of the paper support
-  this, and it is the opposite of the claim the framework is usually read as making.
+- **The ladder order is not the safety mechanism.** Permuting the ladder through all 120
+  orders leaves invariant violations at zero, so what keeps the state inside `M` is the
+  atomic post-condition, not the order. The order moves commits, not safety. §5 of the
+  paper states this.
 
 ---
 
@@ -115,8 +116,8 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 203 tests, ~50 s
-python examples/one_decision.py     # the worked example of §10.1
+python -m pytest tests -q           # 206 tests, ~48 s
+python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
 python benchmarks/run_epsilon_sweep.py
@@ -126,6 +127,9 @@ python benchmarks/verify_paper.py   # every figure the paper prints
 ```
 
 `verify_paper.py` exits non-zero if any printed figure disagrees with the code.
+
+`../gps-experiments/verify.sh` runs both suites and every benchmark in the companion
+repository, and exits non-zero if any number the paper prints has moved.
 
 ---
 
@@ -148,7 +152,7 @@ python benchmarks/verify_paper.py   # every figure the paper prints
 | §5 correction | `δ_max` | `models.DELTA_MAX` → `FeedforwardRouter.delta_max` |
 | §6 sandbox | `ε`, borrow → verify → repay-or-revert | `sandbox.AtomicFlashLoanEvaluator.fee` |
 | §7 safeguards | four mechanisms | `engine.GatedAgent` |
-| §10.2 observation | row + invariant → verdict | `observation.check`, `Outcome` |
+| §9.2 observation | row + invariant → verdict | `observation.check`, `Outcome` |
 
 The gate is evaluated twice in different forms: as a pre-condition on `x(t)` over the
 snapshot, and as a post-condition on `x(t) ⊕ Δ` in the sandbox's shadow copy. The second
@@ -238,8 +242,8 @@ gps/
   scenario.py      manifolds M1/M2, factories
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
-examples/          one_decision.py (paper §10.1), tool_agent_demo.py
-tests/             203 tests
+examples/          one_decision.py (paper §9.1), tool_agent_demo.py
+tests/             206 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex
@@ -251,4 +255,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v2.2). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.0). `docs/Gated_Predicate_Spaces.pdf`.
