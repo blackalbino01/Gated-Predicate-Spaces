@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 2.8.
+% Gated Predicate Spaces — Version 2.9.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice, for the head)
 %
@@ -33,14 +33,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 2.8},
+  pdfsubject={Version 2.9},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v2.8)}
+\fancyhead[L]{\small Gated Predicate Spaces (v2.9)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -78,7 +78,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 2.8}
+  {\normalsize December 2026 --- Version 2.9}
 \end{center}
 
 \vspace{4pt}
@@ -647,40 +647,51 @@ acting --- bytes, descriptors, locks, disk.
 \textbf{Check.} \texttt{pytest tests/test\_completeness.py -q} asserts that the classification
 is total (every constant lands in exactly one bucket) and that the residue is empty.
 
-\subsection{The classification, witnessed}\label{sec:witness}
+\subsection{The classification, witnessed and audited}\label{sec:witness}
 
 Counting settles that the map is a partition. It does not settle that each bucket reads its
-constants correctly, and a partition can be total and wrong. The reading is tested by making
-the kernel produce the constants: 42 of the 133 are reproduced by a real syscall, and every
-one lands in the bucket the map assigns.
+constants correctly, and a partition can be total and wrong. Two independent checks test the
+reading: one runs the kernel, the other reads it.
 
-The witnesses are grouped by what the syscall does, not by constant, because a bucket is a
-reading and the constants inside it share that reading. Four of $C_1$'s 23 (\texttt{EPIPE},
-\texttt{ECONNREFUSED}, \texttt{ENOTCONN}, \texttt{ECONNRESET}), two of $C_2$'s 7
-(\texttt{EAGAIN}, \texttt{EBUSY}), 27 of $C_3$'s 69, the single $C_4$ constant, one of $C_5$'s
-4 (\texttt{EINTR}), and 7 of the 14 preconditions. Every condition has a witness. The two
-exclusions do not, and should not: an obsolete constant has no modern semantics, so producing
-one would contradict the bucket, and the four substrate faults need a failing device, which a
-healthy filesystem will not supply.
+\textbf{Running.} 61 of the 133 constants are reproduced and each lands in the bucket the map
+assigns --- 55 by a real syscall, 3 by a \texttt{libc} call that sets \texttt{errno}, and 3 as
+aliases of a constant already witnessed, since \texttt{EWOULDBLOCK} is \texttt{EAGAIN} under
+another name. By bucket: 8 of $C_1$'s 23, all 7 of $C_2$, 36 of $C_3$'s 69, the single $C_4$
+constant, 1 of $C_5$'s 4, and 8 of the 14 preconditions. $C_2$ and $C_4$ are complete, and
+every condition has at least one witness.
 
-Two witnesses carry more than their count. \texttt{ETIMEDOUT} needs a peer that never answers;
-it is produced by connecting into a network namespace whose only interface is a dummy, which
-is how $C_4$ is witnessed without a network. \texttt{EINTR} cannot be produced from CPython at
-all: the interpreter retries an interrupted syscall, so the constant is invisible to
-\texttt{os.read} and appears only when \texttt{libc} is called directly. That is not a flaw in
-the classification. It is a demonstration that the vocabulary the kernel reports and the
-vocabulary a program sees are different, and it is why $C_5$ is a condition on the system
-rather than on the language.
+Three are worth naming. \texttt{ETIMEDOUT} is produced by connecting into a network namespace
+whose only interface is a dummy, with the SYN retry count lowered, so $C_4$ is witnessed
+without a network. \texttt{EINTR} cannot be produced from CPython at all, because the
+interpreter retries an interrupted syscall; it appears only when \texttt{libc} is called
+directly, which shows that the vocabulary the kernel reports and the vocabulary a program sees
+are different. \texttt{EKEYREVOKED} is the case where the map corrected its author: the first
+witness recorded it as a missing object, and the map's reading --- a revoked key is a stale
+reference, $C_1$ --- is the one the syscall supports.
 
-The remaining 91 constants are untestable here rather than untested: STREAMS (\texttt{ENOSTR},
-\texttt{ENOSR}), NFS and RPC (\texttt{ESTALE}, \texttt{EREMOTE}, \texttt{EUSERS}), removable
-media (\texttt{ENOMEDIUM}), keyring quotas, device-driver faults, and the XENIX-era names no
-kernel emits. A witness set that claimed them would be inventing scenarios rather than
-observing the kernel, which is the failure mode this subsection exists to avoid.
+\textbf{Reading.} The other 72 are not left unexamined. The kernel's headers state a one-line
+cause for every constant, and all 133 are audited against it: the constant, the kernel's
+wording, and the bucket it is read into. That audit is checked, not merely printed. The
+capacity family is defined as \emph{obligation exceeds capacity}, so every one of its 17
+members should be described by the kernel as something that ran out or was exceeded, and no
+constant outside it should be. The check found two that disagree: \texttt{ELOOP} (``Too many
+symbolic links encountered'') and \texttt{EMSGSIZE} (``Message too long''). Both were reviewed
+and the map's reading stands --- a link count that guards against a cycle is not a resource,
+and a size limit on the request is not a resource in use --- but the disagreement is recorded
+in the code rather than deleted, and removing either adjudication makes the check fail again.
+
+What is left has a shape. The unwitnessed constants are the ones this platform will not
+produce: STREAMS (\texttt{ENOSTR}, \texttt{ENOSR}), NFS and RPC (\texttt{ESTALE},
+\texttt{EREMOTE}, \texttt{EUSERS}), removable media (\texttt{ENOMEDIUM}), device faults
+(\texttt{EIO}, \texttt{ENODEV}), XENIX-era names no kernel emits, and \texttt{ENETDOWN},
+which is unreachable here because the kernel drops a device's routes when the device goes
+down, so a downed link reports \texttt{ENETUNREACH} first. A witness set that claimed those
+would be inventing scenarios rather than observing the kernel.
 
 \textbf{Check.} \texttt{pytest tests/test\_errno\_witnesses.py -q} reproduces every witness,
-fails if a constant lands in the wrong bucket, and fails if any condition loses its last
-witness.
+fails if a constant lands in the wrong bucket, fails if a condition loses its last witness,
+fails if any constant is unaudited, and fails if the capacity check stops seeing a
+disagreement.
 
 \section{What is proved, measured, and modelled}
 
