@@ -139,7 +139,7 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 215 tests, ~48 s
+python -m pytest tests -q           # 221 tests, ~48 s
 python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
@@ -259,6 +259,9 @@ gps/
   sandbox.py       atomic probe / commit / rollback, ε ledger
   unsat_router.py  T1–T4 operators, selection ladder
   observation.py   observed row against invariant, deductively
+  stability.py     FrameClock: counts frame moves between commits
+  refinement.py    compare_regions: does a schema change widen admission
+  decision_log.py  DecisionLog: append-only, hash-chained decision record
   adapters/        schema instantiation: flash loan, scheduler, TCP window, tool agent
   engine.py        gated loop, two baselines, run ledger
   environment.py   seeded adversarial telemetry
@@ -266,7 +269,7 @@ gps/
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
 examples/          one_decision.py (paper §9.1), tool_agent_demo.py
-tests/             215 tests
+tests/             221 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex

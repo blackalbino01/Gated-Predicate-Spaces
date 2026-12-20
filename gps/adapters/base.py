@@ -28,6 +28,7 @@ from dataclasses import dataclass
 import z3
 from pydantic import BaseModel, ConfigDict
 
+from ..decision_log import DecisionLog
 from ..models import GateResult, RoutingMode
 from ..stability import FrameClock
 from ..unsat_router import FeedforwardRouter
@@ -220,9 +221,10 @@ class SchemaGate:
 class SchemaLoop:
     """One loop, every domain: observe, propose, gate, commit or route."""
 
-    def __init__(self, adapter: DomainAdapter) -> None:
+    def __init__(self, adapter: DomainAdapter, log: DecisionLog | None = None) -> None:
         self._adapter = adapter
         self._gate = SchemaGate(adapter)
+        self._log = log
 
     def run(self, ticks: int = 120) -> DomainReport:
         a = self._adapter
@@ -241,6 +243,7 @@ class SchemaLoop:
             moved = standing is not None and now != standing
             proposal = a.propose(ev)
             result = self._gate.evaluate(ev, proposal)
+            mode: RoutingMode | None = None
             if result.sat:
                 a.commit(proposal)
                 commits += 1
@@ -251,6 +254,15 @@ class SchemaLoop:
                 mode = FeedforwardRouter.select(result.failed)
                 a.operate(mode, ev)
                 modes[mode.value] += 1
+            if self._log is not None:
+                self._log.record(
+                    tick=t,
+                    admitted=result.sat,
+                    conditions=result.failed,
+                    mode=None if mode is None else mode.value,
+                    frame_epoch=now,
+                    cost=proposal.price,
+                )
             audited = a.audit()
             if moved:
                 frame_moves += 1

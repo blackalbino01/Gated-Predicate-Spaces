@@ -15,8 +15,10 @@ Public surface::
     CompletenessAxiom, COMPLETENESS_AXIOMS   # CA1–CA4 long-horizon guarantees
     Observation, Outcome, check              # checking an observed row, deductively
     Refinement, Relation, compare_regions    # does a schema change widen admission?
+    DecisionLog, Decision                    # append-only, hash-chained decision record
 """
 
+from .decision_log import Decision, DecisionLog
 from .engine import BaselineAgent, GatedAgent, RunLedger, pursuit_delta
 from .gate import CONDITION_NAMES, CONDITION_TITLES, DeductiveRoutingGate, GateConfig, GateSnapshot
 from .layers import AtemporalInvariantLayer, PointerUpdate, TemporalLayer
@@ -56,6 +58,8 @@ __all__ = [
     "Bound",
     "CompletenessAxiom",
     "CycleRecord",
+    "Decision",
+    "DecisionLog",
     "DeductiveRoutingGate",
     "FeedforwardRouter",
     "GateConfig",
@@ -86,4 +90,4 @@ __all__ = [
     "pursuit_delta",
 ]
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"
