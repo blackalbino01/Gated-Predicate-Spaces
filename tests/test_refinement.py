@@ -4,7 +4,7 @@ The schema claims to quantify over models. That claim is only worth something if
 says what happens when you change the model, so this file tests the one operation
 that changes a model without changing the world: refining the state space.
 
-Lemma R. Let F = (S, π, M, ε, ε_max) and F′ = (S′, ρ∘π, M′, ε, ε_max).
+Lemma R. Let F = (S, π, M, ε, ε_max) and F′ = (S′, π′, M′, ε, ε_max), with π = ρ∘π′.
 
   (i)   M′ = ρ⁻¹(M)  →  p′ admissible in F′  ⟺  ρ(p′) admissible in F
   (ii)  M′ ⊊ ρ⁻¹(M)  →  admissible in F′  ⟹  admissible in F        (conservative)

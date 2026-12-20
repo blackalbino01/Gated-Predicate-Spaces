@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.5.
+% Gated Predicate Spaces — Version 3.6.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.5},
+  pdfsubject={Version 3.6},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.5)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.6)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 3.5}
+  {\normalsize December 2026, Version 3.6}
 \end{center}
 
 \vspace{4pt}
@@ -104,7 +104,7 @@ the proposal and the frame, proves five propositions and a soundness theorem, an
 claim as a measurement with the method that produces it. The propositions concern the form
 of the invariant region, the absence of proposal-level repair for rate failure, and the
 conditions under which refinement preserves admission. The measurements concern the partition
-of the 133-constant POSIX error vocabulary, the agreement between the gate and four engine checks over 1{,}050 probes, and the cost of deciding admissibility under a solver budget.
+of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes, and the cost of deciding admissibility under a solver budget.
 \end{abstract}
 
 \section{Definitions}
@@ -117,7 +117,7 @@ assigns each proposal (Definition~\ref{def:proposal}) its probe cost, and $\Men 
 \emph{residue} of $F$ is $\Omega \setminus \pi^{-1}(S)$.
 \end{definition}
 
-Because $\pi$ is a compression it discards information, and no constraint in $M$ can refer to
+Because $\pi$ is a compression, it discards information, and no constraint in $M$ can refer to
 a state in the residue. A frame is therefore not sound with respect to its own residue: zero
 residue would make $\pi$ surjective onto $\Omega$, contradicting boundedness.
 
@@ -175,8 +175,8 @@ quantity the state supplies, and admits no other form.
 \begin{remark}[Measurement]\label{rem:capacity}
 Of the 69 boundary constants in the partition of Section~\ref{sec:errno}, 17 are capacity
 errors: \texttt{ENOSPC}, \texttt{ENOMEM}, \texttt{EDQUOT}, \texttt{EMFILE}, \texttt{EFBIG},
-\texttt{ENOBUFS}, \texttt{EOVERFLOW} and ten others, 12.8\% of the vocabulary. Each is the
-inequality of Proposition~\ref{prop:capacity}. The count and the percentage are re-derived
+\texttt{ENOBUFS}, \texttt{EOVERFLOW} and ten others, 12.8\% of the vocabulary. Each
+instantiates that inequality. The count and the percentage are re-derived
 from the enumeration, and the derivation fails if the two disagree.
 \end{remark}
 
@@ -215,7 +215,7 @@ A scheduler that redraws capacity each tick breaches its invariant on 15\%, 55\%
 20 seeds at 120, 240 and 480 ticks, and on 0 of 240 runs when capacity updates are floored at
 the standing queue. The gate is not at fault in the unfloored case: it admits correctly at
 every tick, and the region moves beneath the admitted state. Measured by running the
-scheduler against a region that moves, and comparing the gate's verdict with the invariant at
+scheduler against a region that moves and comparing the gate's verdict with the invariant at
 every tick. The attribution was tested against planted traces: 20 traces of 120 ticks, 161
 breaches caused by a move and 179 by an admitted act, labelled by the generator and hidden from
 the rules. Comparing digests attributes 337 of the 340 correctly, precision 1.00 and recall
@@ -285,7 +285,7 @@ guard against permanent closure.
 
 \begin{proposition}[Refinement safety]\label{prop:refinement}
 Let $F' = (S', \pi', M', \varepsilon', \Men')$ refine $F$ via $\rho : S' \to S$ with
-$\pi' = \rho \circ \pi$ and with $C_1$, $C_2$, $C_4$, $C_5$ preserved.
+$\pi = \rho \circ \pi'$ and with $C_1$, $C_2$, $C_4$, $C_5$ preserved.
 \begin{enumerate}[label=\textup{(\roman*)}]
   \item If $M' = \rho^{-1}(M)$, then $p'$ is admissible in $F'$ iff $\rho(p')$ is admissible
         in $F$.
@@ -355,7 +355,7 @@ $C_2$ & \texttt{TemporalDelay} & defer with a watchdog until $\vsys \ge \venv$ \
 \begin{remark}[Measurements]\label{rem:ladder}
 All $5! = 120$ orderings produce zero invariant violations, so the ladder governs throughput
 and not safety; safety rests on $C_3 \wedge C_5$. At 120 ticks and seed 7 the orderings fall
-into two classes, 226 against 222 commits, and the price per commit is unchanged between them
+into two classes, 226 against 222 commits, and the price per commit differs by under 2\% between them
 (40.64 against 39.92), so the difference is work rather than smaller acts. At 240 ticks the
 same comparison gives 493 against 485 and three classes. Measured by exhaustive permutation at
 both horizons, with the price per commit recorded alongside the count.
@@ -370,10 +370,10 @@ both horizons, with the price per commit recorded alongside the count.
 \toprule
 Measurement & Value \\
 \midrule
-net $\varepsilon$ per valid commit --- naive / clamped / gated & 7.46 / 6.53 / 1.08 \\
-invariant-violation cycles --- naive / clamped / gated & 17 / 17 / 0 \\
-ruin events --- naive / clamped / gated & 4 / 4 / 0 \\
-priced cost --- no gate / $C_3$ only / $C_3{\wedge}C_4{\wedge}C_5$ / full & 236.10 / 198.10 / 155.80 / 157.60 \\
+net $\varepsilon$ per valid commit, naive / clamped / gated & 7.46 / 6.53 / 1.08 \\
+invariant-violation cycles, naive / clamped / gated & 17 / 17 / 0 \\
+ruin events, naive / clamped / gated & 4 / 4 / 0 \\
+priced cost, no gate / $C_3$ only / $C_3{\wedge}C_4{\wedge}C_5$ / full & 236.10 / 198.10 / 155.80 / 157.60 \\
 full conjunction vs best proper subset & $+1.2\%$ \\
 reverts with $C_3$ removed & 17.9 \\
 deadlock cycles with $C_1$ / $C_2$ / $C_5$ pinned false & 211.90 / 211.90 / 232.00 \\
@@ -404,9 +404,9 @@ non-zero when one exists. A sweep without a planted divergence measures its own 
 \end{remark}
 
 \begin{remark}[Agreement]\label{rem:sweep}
-Over 1{,}050 probes at the boundary of each system's own predicate --- 512 permission modes
+Over 1{,}050 probes at the boundary of each system's own predicate (512 permission modes
 read and write, five byte counts around \texttt{RLIMIT\_FSIZE}, nine mtime orderings for
-\texttt{make}, twelve key-and-quantity points for \texttt{sqlite3} --- the gate and the engine
+\texttt{make}, twelve key-and-quantity points for \texttt{sqlite3}), the gate and the engine
 disagree zero times, and the same sweep against a weakened model reports 518 disagreements,
 512 of them in the permission modes. The control is part of the procedure, not a
 supplement to it.
@@ -466,8 +466,7 @@ by a syscall on the host, and the constant it produces is recorded.
 All 133 were audited against the kernel's own one-line descriptions. Two of the 17 capacity
 candidates fail the strict criterion $\mathrm{obligation} > \mathrm{capacity}$:
 \texttt{ELOOP}, whose bound is traversal depth against cycles, and \texttt{EMSGSIZE}, whose
-bound is a single request rather than a shared pool. Both remain in $C_3$. Each constant is
-compared with the kernel's own one-line description.
+bound is a single request rather than a shared pool. Both remain in $C_3$.
 \end{remark}
 
 The same eight categories were applied to a vocabulary this work did not choose: the 40
@@ -522,7 +521,7 @@ $P(p)$ decides admissibility & proved, tested & exhaustive truth-table enumerati
 The middleware executes only what the gate admits & proved, tested & every refused proposal is never executed \\
 Soundness given frame stability & proved, measured & moving-frame attribution over 20 seeds \\
 $C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & proof; queue simulation; live pipe \\
-Refinement (i)--(iii) never widen admission & proved, tested & case analysis over the three relations \\
+Refinement (i)--(ii) never widen admission; (iii) does & proved, tested & \texttt{compare\_regions}, two solver queries \\
 Refinement (iii) holds on a real schema & measured & five migrations against a live table \\
 The five conditions and four operators are exhaustive & measured, argument & argument; partitions of 133 constants and 40 codes \\
 Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses; 133-entry audit \\
@@ -538,8 +537,9 @@ The gate pays for itself below a price & measured & tool loop, three arms, break
 \bottomrule
 \end{tabular}
 \caption{Status of each claim and the method that checks it. ``Proved'' means derived from
-the definitions; ``measured'' means produced by executing the stated procedure; ``modelled''
-means the system is a model, not the thing itself.}
+the definitions; ``tested'' means a test exercises it and fails if it is violated;
+``measured'' means produced by executing the stated procedure; ``modelled'' means the system is
+a model, not the thing itself.}
 \label{tab:status}
 \end{table}
 
@@ -566,7 +566,8 @@ means the system is a model, not the thing itself.}
         133 against the kernel's own wording. The audit establishes that no constant is
         classified without a stated reason, and that the capacity family matches how the
         kernel describes it; it does not establish that each bucket is the only reading its
-        constants admit.
+        constants admit. The 40 HTTP codes are classified and not witnessed: a status code is
+        a server's report rather than a syscall's return, so no host produces it as evidence.
   \item The models are smaller than their systems. The probes agree inside the vocabulary a
         model shares with its system; the three cases outside it are stated in
         Remark~\ref{rem:boundary}, and a case outside that vocabulary is covered by no
