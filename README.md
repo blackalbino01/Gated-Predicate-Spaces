@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.5).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.6).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -82,7 +82,7 @@ the claim is decided in code; the paper's own table gives the method.
 |---|---|---|
 | Proposition 1 | the invariant region is `obligation ≤ capacity` in every domain | `gps/adapters/flash_loan.py`, `scheduler.py`, `tcp_congestion.py`, `tool_agent.py` |
 | Proposition 2 | `P(p)` is satisfiable iff the proposal is admissible | `gps/gate.py`, `tests/test_invariants.py` |
-| Theorem 1 | soundness, conditional on frame stability | `gps/sandbox.py`, `gps/stability.py`, `tests/test_stability.py` |
+| Theorem 1 | soundness, conditional on frame stability | `gps/sandbox.py`, `gps/stability.py` (`FrameClock`), `tests/test_stability.py` |
 | Proposition 3 | `C2` alone admits no proposal-level repair | `gps/unsat_router.py` (routing), `tests/test_tcp_conformance.py` |
 | Proposition 4 | refinement (i)–(iii) | `tests/test_refinement.py` — the relation is checked, not implemented |
 | Proposition 5 | four operators exhaust a closed frame | `gps/unsat_router.py` (`ROUTING_TABLE`), `tests/test_completeness.py` |
@@ -108,6 +108,9 @@ The routing table in the paper is compared row for row with `ROUTING_TABLE` by
 | the naive capacity identity is refuted by exactly the filesystem reservation | measured | separate experiments repository |
 | each model's boundary is stated with a case, in each direction, and no case has both admitting | measured | separate experiments repository |
 | four domains instantiate one object with different `M` | constructed | §2 and §6.3 of the paper |
+| the partition is total over a second, independent vocabulary: 40 HTTP codes, 23 under the predicates, 17 exclusions, residue 0 | measured | separate experiments repository |
+| an observed breach is attributable to the frame or to the act: 340 planted breaches, the epoch attributes all 340, a digest 337 | measured | separate experiments repository |
+| the gate pays for itself below 25 tokens per evaluation in a tool loop | measured | separate experiments repository |
 
 ---
 
@@ -136,7 +139,7 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 206 tests, ~48 s
+python -m pytest tests -q           # 209 tests, ~48 s
 python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
@@ -263,7 +266,7 @@ gps/
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
 examples/          one_decision.py (paper §9.1), tool_agent_demo.py
-tests/             206 tests
+tests/             209 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex
@@ -275,4 +278,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.5). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.6). `docs/Gated_Predicate_Spaces.pdf`.
