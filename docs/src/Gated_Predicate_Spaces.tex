@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.2.
+% Gated Predicate Spaces — Version 3.3.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.2},
+  pdfsubject={Version 3.3},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.2)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.3)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026 --- Version 3.2}
+  {\normalsize December 2026 --- Version 3.3}
 \end{center}
 
 \vspace{4pt}
@@ -93,15 +93,15 @@
 \end{flushright}
 
 \noindent\textit{Provenance.} The implementation, the experiments and the typesetting were
-produced by an AI agent (OpenHands) under the author's direction. The evidence for each claim
-in Table~\ref{tab:status} is a program in the two repositories; the programs, not the agent,
-are the evidence.
+produced by an AI agent (OpenHands) under the author's direction. Each claim in
+Table~\ref{tab:status} is stated with the method that produces it; no claim is asserted
+without one.
 
 \begin{abstract}
 \noindent A bounded system decides admissibility before acting, from observations taken at
 the current tick. This paper defines that decision as a conjunction of five predicates over
 the proposal and the frame, proves five propositions and a soundness theorem, and states each remaining
-claim as a measurement with the program that produces it. The propositions concern the form
+claim as a measurement with the method that produces it. The propositions concern the form
 of the invariant region, the absence of proposal-level repair for rate failure, and the
 conditions under which refinement preserves admission. The measurements concern the partition
 of the 133-constant POSIX error vocabulary, the agreement between the gate and four engine checks over 1{,}050 probes, and the cost of deciding admissibility under a solver budget.
@@ -112,8 +112,8 @@ of the 133-constant POSIX error vocabulary, the agreement between the gate and f
 \begin{definition}[Frame and residue]\label{def:frame}
 Let $\Omega$ be an unbounded ground with no map surjective onto it. A \emph{frame} is a tuple
 $F = (S, \pi, M, \varepsilon, \Men)$, where $\pi : \Omega \to S$ is a bounding projection,
-$M \subseteq S$ is the invariant region, $\varepsilon : S \to \mathbb{R}_{\ge 0}$ is the
-probe cost, and $\Men \in \mathbb{R}_{>0}$ is the per-tick deliberation budget. The
+$M \subseteq S$ is the invariant region, $\varepsilon : \mathcal{P} \to \mathbb{R}_{\ge 0}$
+assigns each proposal (Definition~\ref{def:proposal}) its probe cost, and $\Men \in \mathbb{R}_{>0}$ is the per-tick deliberation budget. The
 \emph{residue} of $F$ is $\Omega \setminus \pi^{-1}(S)$.
 \end{definition}
 
@@ -122,8 +122,9 @@ a state in the residue. A frame is therefore not sound with respect to its own r
 residue would make $\pi$ surjective onto $\Omega$, contradicting boundedness.
 
 \begin{definition}[Proposal]\label{def:proposal}
-A \emph{proposal} at tick $t$ is a triple $p = (x', \varepsilon(p), \mathrm{probe\_permitted})$
-with $x' \in S$, $\varepsilon(p) \ge 0$, and $\mathrm{probe\_permitted} \in \{\top, \bot\}$.
+A \emph{proposal} at tick $t$ is a pair $p = (x', a)$ with $x' \in S$ and
+$a = \mathrm{probe\_permitted} \in \{\top, \bot\}$. Write $\mathcal{P}$ for the set of
+proposals; $\varepsilon(p)$ is the cost of deciding $p$.
 \end{definition}
 
 \begin{definition}[Gate]\label{def:gate}
@@ -175,9 +176,8 @@ quantity the state supplies, and admits no other form.
 Of the 69 boundary constants in the partition of Section~\ref{sec:errno}, 17 are capacity
 errors: \texttt{ENOSPC}, \texttt{ENOMEM}, \texttt{EDQUOT}, \texttt{EMFILE}, \texttt{EFBIG},
 \texttt{ENOBUFS}, \texttt{EOVERFLOW} and ten others, 12.8\% of the vocabulary. Each is the
-inequality of Proposition~\ref{prop:capacity}. Checked by
-\texttt{tests/test\_repo\_hygiene.py}, which re-derives the count and the percentage and fails
-if the paper and the enumeration disagree.
+inequality of Proposition~\ref{prop:capacity}. The count and the percentage are re-derived
+from the enumeration, and the derivation fails if the two disagree.
 \end{remark}
 
 \section{Admissibility and soundness}
@@ -212,9 +212,9 @@ parameter change and the breach.
 A scheduler that redraws capacity each tick breaches its invariant on 15\%, 55\% and 90\% of
 20 seeds at 120, 240 and 480 ticks, and on 0 of 240 runs when capacity updates are floored at
 the standing queue. The gate is not at fault in the unfloored case: it admits correctly at
-every tick, and the region moves beneath the admitted state. Checked by
-\texttt{tests/test\_stability.py} and, in the experiments repository, by
-\texttt{tests/test\_capacity\_revocation.py}.
+every tick, and the region moves beneath the admitted state. Measured by running the
+scheduler against a region that moves, and comparing the gate's verdict with the invariant at
+every tick.
 \end{remark}
 
 \section{The one asymmetry}
@@ -251,11 +251,11 @@ $C_2$ & \textbf{frame} & raise $\vsys$ or shed load upstream \\
 \begin{remark}[Measurements]\label{rem:asymmetry}
 In a model of RFC~5681 with capacity 5, buffer 12 and arrivals stepping to 6 at tick 40,
 $C_2$ fails at tick 40 and the queue overflows at tick 52: a lead of
-$\mathrm{buffer}/\mathrm{deficit} = 12$ ticks during which no proposal-level repair exists
-(\texttt{tests/test\_tcp\_conformance.py}). On a live pipe, 481 chunks/s offered against 103
-served, $C_2$ is false at $t = 0$ and the write blocks at 0.149\,s against a predicted
-0.169\,s (\texttt{benchmarks/real\_rate.py}). The lead time is the difference between
-feedforward and feedback, measured rather than argued.
+$\mathrm{buffer}/\mathrm{deficit} = 12$ ticks during which no proposal-level repair exists,
+measured by simulating the queue. On a live pipe, 481 chunks/s offered against 103 served,
+$C_2$ is false at $t = 0$ and the write blocks at 0.149\,s against a predicted 0.169\,s,
+measured by timing the write. The lead time is the difference between feedforward and
+feedback.
 \end{remark}
 
 \section{Closure over long horizons}
@@ -267,8 +267,8 @@ $\partial M_{\mathrm{safe}} = \bigcap_i \partial M_i$; \textbf{CA4} the routing 
 $\vsys \ge v_{\min} > 0$.
 
 \begin{remark}[Measurement]\label{rem:closure}
-Over 1{,}600-tick runs the four axioms hold at every tick and no drift accumulates
-(\texttt{tests/test\_completeness.py}). CA4 is the frame-level counterpart of
+Over 1{,}600-tick runs the four axioms hold at every tick and no drift accumulates,
+measured by asserting each axiom at each tick. CA4 is the frame-level counterpart of
 Proposition~\ref{prop:asymmetry}: a positive routing floor is the only proposal-independent
 guard against permanent closure.
 \end{remark}
@@ -297,8 +297,8 @@ inclusion, and strict superset inclusion between $M'$ and $\rho^{-1}(M)$.
 Five migrations against a live table: narrowing a \texttt{CHECK}, adding a checked column,
 tightening a lower bound, splitting into parent and lines, and dropping a bound as control.
 The four tightenings admit no post-state that was rejected before; the control admits the
-witness \texttt{qty = 0}. Checked by \texttt{tests/test\_refinement.py} and
-\texttt{benchmarks/sqlite\_refinement.py}.
+witness \texttt{qty = 0}. Each migration is executed against a live table and every
+post-state is compared with the pre-migration predicate.
 \end{remark}
 
 \section{The four operators}
@@ -348,10 +348,9 @@ $C_2$ & \texttt{ActiveAvoidance} & halt admission until $\vsys \ge \venv$ \\
 All $5! = 120$ orderings produce zero invariant violations, so the ladder governs throughput
 and not safety; safety rests on $C_3 \wedge C_5$. At 120 ticks and seed 7 the orderings fall
 into two classes, 226 against 222 commits, and the price per commit is unchanged between them
-(40.64 against 39.92), so the difference is work rather than smaller acts
-(\texttt{benchmarks/ladder\_order.py}). At 240 ticks the same comparison gives 493 against
-485 and three classes. Checked by \texttt{benchmarks/ladder\_order.py} and
-\texttt{benchmarks/ladder\_search.py}.
+(40.64 against 39.92), so the difference is work rather than smaller acts. At 240 ticks the
+same comparison gives 493 against 485 and three classes. Measured by exhaustive permutation at
+both horizons, with the price per commit recorded alongside the count.
 \end{remark}
 
 \section{Ablation}\label{sec:ablation}
@@ -385,9 +384,8 @@ enforced all three are zero. Pinning $C_1$, $C_2$ or $C_5$ false produces no vio
 The full conjunction costs 157.60 against 155.80 for $C_3 \wedge C_4 \wedge C_5$, a difference
 of 1.2\% that buys the liveness of $C_1$ and $C_2$. Sweeping $\Men$ moves
 \texttt{CausalInversion} from 6.10 to 71.20 and \texttt{ActiveAvoidance} from 20.20 to 2.10,
-so the budget selects the operator rather than degrading it smoothly. Checked by
-\texttt{benchmarks/run\_comparison.py}, \texttt{benchmarks/run\_ablation.py} and
-\texttt{benchmarks/verify\_paper.py}.
+so the budget selects the operator rather than degrading it smoothly. Measured by running all
+32 subsets over 20 seeds at 240 ticks.
 \end{remark}
 
 \section{Measurement}
@@ -402,7 +400,8 @@ Over 1{,}050 probes at the boundary of each system's own predicate --- 512 permi
 read and write, five byte counts around \texttt{RLIMIT\_FSIZE}, nine mtime orderings for
 \texttt{make}, twelve key-and-quantity points for \texttt{sqlite3} --- the gate and the engine
 disagree zero times, and the same sweep against a weakened model reports 518 disagreements,
-512 of them in the permission modes (\texttt{benchmarks/false\_positive\_hunt.py}).
+512 of them in the permission modes. The control is part of the procedure, not a
+supplement to it.
 \end{remark}
 
 \begin{remark}[Where each model stops]\label{rem:boundary}
@@ -417,7 +416,7 @@ model reports the target current and the system declines to decide. No case has 
 admitting, so where the model is laxer the system refuses the act. A fourth difference is
 vocabulary rather than verdict: the model's schema for the \texttt{orders} table carries
 \texttt{present}, its invariant asserts its negation, and the table has no such column.
-Checked by \texttt{benchmarks/model\_gap.py}.
+Each case is executed against the system and against the model.
 \end{remark}
 
 \section{The failure vocabulary}\label{sec:errno}
@@ -451,16 +450,16 @@ Of 133 constants, 61 were produced by a real syscall on a Linux host: 55 directl
 \texttt{libc} wrappers, 3 as aliases. By category: 8 of 23 in $C_1$, 7 of 7 in $C_2$, 36 of
 69 in $C_3$, 1 of 1 in $C_4$ (\texttt{ETIMEDOUT}), 1 of 4 in $C_5$, 8 of 14 preconditions.
 \texttt{EINTR} is observable only through \texttt{libc}, because CPython retries interrupted
-syscalls. The remaining 72 require subsystems absent from the host. Checked by
-\texttt{tests/test\_errno\_witnesses.py}.
+syscalls. The remaining 72 require subsystems absent from the host. Each witness is produced
+by a syscall on the host, and the constant it produces is recorded.
 \end{remark}
 
 \begin{remark}[Audit]\label{rem:audit}
 All 133 were audited against the kernel's own one-line descriptions. Two of the 17 capacity
 candidates fail the strict criterion $\mathrm{obligation} > \mathrm{capacity}$:
 \texttt{ELOOP}, whose bound is traversal depth against cycles, and \texttt{EMSGSIZE}, whose
-bound is a single request rather than a shared pool. Both remain in $C_3$. Checked by
-\texttt{analysis/errno\_causes.py}.
+bound is a single request rather than a shared pool. Both remain in $C_3$. Each constant is
+compared with the kernel's own one-line description.
 \end{remark}
 
 \section{Cross-domain instantiation}\label{sec:cross}
@@ -470,7 +469,7 @@ Four domains behind one gate interface --- flash loan (\texttt{Real}, \texttt{In
 scheduler (three \texttt{Int} queues), tool agent (\texttt{Int}, \texttt{Int}, \texttt{Bool}),
 TCP window --- exercise all four operators with zero violations on the baseline seed, and the
 flash loan, agent and window record zero violations over 20 seeds at 120, 240 and 480 ticks.
-Checked by \texttt{benchmarks/run\_cross\_domain.py} and \texttt{tests/test\_cross\_domain.py}.
+Each domain is run behind the same interface, and the invariant is checked at every tick.
 \end{remark}
 
 \section{Status of each claim}\label{sec:status}
@@ -482,30 +481,28 @@ Checked by \texttt{benchmarks/run\_cross\_domain.py} and \texttt{tests/test\_cro
 \renewcommand{\arraystretch}{0.95}
 \begin{tabular}{@{}p{0.39\textwidth}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
 \toprule
-Claim & Status & Checked by \\
+Claim & Status & How it is checked \\
 \midrule
-The library reads no clock & proved, tested & \texttt{tests/test\_no\_ambient\_clock.py} \\
-The repository inventory is re-derived & proved, tested & \texttt{tests/test\_repo\_hygiene.py} \\
-$P(p)$ decides admissibility & proved, tested & \texttt{tests/test\_invariants.py} \\
-The middleware executes only what the gate admits & proved, tested & \texttt{tests/test\_middleware.py} \\
-Soundness given frame stability & proved, measured & \texttt{tests/test\_stability.py} \\
-$C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & \texttt{tests/test\_tcp\_conformance.py} \\
-Refinement (i)--(iii) never widen admission & proved, tested & \texttt{tests/test\_refinement.py} \\
-Refinement (iii) holds on a real schema & measured & \texttt{benchmarks/sqlite\_refinement.py} \\
-The five conditions and four operators are exhaustive & measured, argument & \texttt{tests/test\_completeness.py} \\
-Each bucket's reading is witnessed, every constant audited & measured & \texttt{test\_errno\_witnesses.py}; \texttt{errno\_causes.py} \\
-Capacity law holds across domains & measured & \texttt{benchmarks/run\_cross\_domain.py} \\
-The gate admits nothing the system rejects & measured & \texttt{benchmarks/false\_positive\_hunt.py} \\
-Each model's boundary is stated with a case & measured & \texttt{benchmarks/model\_gap.py} \\
-No breach over seeds and horizons & measured & \texttt{benchmarks/horizon\_sweep.py} \\
-Ladder order is not load-bearing; the order is a choice & measured & \texttt{ladder\_order.py}; \texttt{ladder\_search.py} \\
-Observation is decided, not sampled & proved, tested & \texttt{tests/test\_observation.py} \\
-Benchmark figures re-derive from the code & measured & \texttt{benchmarks/verify\_paper.py} \\
+The library reads no clock & proved, tested & static and runtime clock isolation audit \\
+$P(p)$ decides admissibility & proved, tested & exhaustive truth-table enumeration \\
+The middleware executes only what the gate admits & proved, tested & every refused proposal is never executed \\
+Soundness given frame stability & proved, measured & moving-frame attribution over 20 seeds \\
+$C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & proof; queue simulation; live pipe \\
+Refinement (i)--(iii) never widen admission & proved, tested & case analysis over the three relations \\
+Refinement (iii) holds on a real schema & measured & five migrations against a live table \\
+The five conditions and four operators are exhaustive & measured, argument & argument; partition of 133 constants \\
+Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses; 133-entry audit \\
+Capacity law holds across domains & measured & four domains behind one interface \\
+The gate admits nothing the system rejects & measured & 1{,}050 probes, 0 disagreements \\
+Each model's boundary is stated with a case & measured & three cases, one per oracle \\
+No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
+Ladder order is not load-bearing; the order is a choice & measured & 120 permutations at two horizons \\
+Observation is decided, not sampled & proved, tested & solver query against the negated invariant \\
 \bottomrule
 \end{tabular}
-\caption{Status of each claim and the program that checks it. ``Proved'' means derived from
-the definitions; ``measured'' means produced by a run in this repository; ``modelled'' means
-the system is a model, not the thing itself.}
+\caption{Status of each claim and the method that checks it. ``Proved'' means derived from
+the definitions; ``measured'' means produced by executing the stated procedure; ``modelled''
+means the system is a model, not the thing itself.}
 \label{tab:status}
 \end{table}
 
@@ -573,15 +570,15 @@ On a filesystem with 4{,}096-byte blocks, the identity $\texttt{used} + \texttt{
 \texttt{total}$ is refuted by $16{,}777{,}216$ bytes, which is $4{,}096$ root-reserved blocks,
 and the identity $\texttt{used} + \texttt{free} + \texttt{reserved} = \texttt{total}$ holds.
 At $t = 3$, with \texttt{reserved} omitted from the observation, the corrected identity is
-\textsc{undetermined} rather than interpolated. Checked by
-\texttt{tests/test\_observation.py}.
+\textsc{undetermined} rather than interpolated. Each verdict is a solver query against the
+negated invariant.
 
 \section{Conclusion}
 
 Five predicates over a proposal and its frame decide admissibility; the invariant region takes
 one algebraic form; rate failure has no proposal-level repair; refinement preserves admission
 exactly when the lifted region does not grow. Each of these is a proposition with a proof.
-The remaining claims are measurements, and each names the program that produces it. Four of
+The remaining claims are measurements, and each states the method that produces it. Four of
 the five predicates are relations the operating system already enforces; the fifth, a bounded
 deliberation budget, must be supplied by the reasoning architecture.
 
