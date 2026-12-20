@@ -16,6 +16,7 @@ Public surface::
     Observation, Outcome, check              # checking an observed row, deductively
     Refinement, Relation, compare_regions    # does a schema change widen admission?
     DecisionLog, Decision                    # append-only, hash-chained decision record
+    Entry, audit, PartitionReport            # is a failure vocabulary totally classified?
 """
 
 from .decision_log import Decision, DecisionLog
@@ -42,6 +43,7 @@ from .observation import Observation, Outcome, check
 from .refinement import Refinement, Relation, compare_regions
 from .sandbox import AtomicFlashLoanEvaluator, AtomicityViolation, SandboxLedger
 from .unsat_router import DEFAULT_MODE, ROUTING_TABLE, FeedforwardRouter
+from .vocabulary import CATEGORIES, CONDITIONS, EXCLUSIONS, Entry, PartitionReport, audit
 
 __all__ = [
     "COMPLETENESS_AXIOMS",
@@ -57,7 +59,12 @@ __all__ = [
     "BaselineAgent",
     "Bound",
     "CompletenessAxiom",
+    "CATEGORIES",
+    "CONDITIONS",
     "CycleRecord",
+    "EXCLUSIONS",
+    "Entry",
+    "PartitionReport",
     "Decision",
     "DecisionLog",
     "DeductiveRoutingGate",
@@ -84,10 +91,11 @@ __all__ = [
     "TemporalLayer",
     "ToolCall",
     "ToolSpec",
+    "audit",
     "check",
     "compare_regions",
     "gated_tool",
     "pursuit_delta",
 ]
 
-__version__ = "2.3.0"
+__version__ = "2.4.0"
