@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.1).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.4).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -85,7 +85,8 @@ distinguish it from any other input.
 | `C1` agrees with GNU make on staleness, including the cycle divergence | measured | separate experiments repository |
 | `C3` agrees with the kernel's permission check on all five modes | measured | separate experiments repository |
 | `C4` refuses an unaffordable probe; cost is not a function of input size | measured | separate experiments repository |
-| all 133 errno constants map onto the five conditions with zero residue; 61 are reproduced by a syscall, 133 are audited against the kernel's wording | measured | separate experiments repository |
+| 104 of the 133 errno constants fall under the five conditions; the other 29 are exclusions with stated reasons (14 precondition, 4 substrate fault, 11 obsolete); 0 are unclassified | measured | separate experiments repository |
+| 61 of 133 constants are reproduced by a syscall and all 133 are audited against the kernel's wording | measured | separate experiments repository |
 | the naive capacity identity is refuted by exactly the filesystem reservation | measured | separate experiments repository |
 | each model's boundary is stated with a case, in each direction, and no case has both admitting | measured | separate experiments repository |
 | four domains instantiate one object with different `M` | constructed | §2 and §6.3 of the paper |
@@ -256,4 +257,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.1). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.4). `docs/Gated_Predicate_Spaces.pdf`.
