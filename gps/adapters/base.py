@@ -22,7 +22,7 @@ of the paper is doing real work rather than describing one case.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 import z3
@@ -31,7 +31,7 @@ from pydantic import BaseModel, ConfigDict
 from ..decision_log import DecisionLog
 from ..models import GateResult, RoutingMode
 from ..stability import FrameClock
-from ..unsat_router import FeedforwardRouter
+from ..unsat_router import FeedforwardRouter, validated_order
 
 CONDITIONS: tuple[str, ...] = ("C1", "C2", "C3", "C4", "C5")
 
@@ -231,10 +231,16 @@ class SchemaGate:
 class SchemaLoop:
     """One loop, every domain: observe, propose, gate, commit or route."""
 
-    def __init__(self, adapter: DomainAdapter, log: DecisionLog | None = None) -> None:
+    def __init__(
+        self,
+        adapter: DomainAdapter,
+        log: DecisionLog | None = None,
+        order: Iterable[str] | None = None,
+    ) -> None:
         self._adapter = adapter
         self._gate = SchemaGate(adapter)
         self._log = log
+        self._order = validated_order(order)
 
     def run(self, ticks: int = 120) -> DomainReport:
         a = self._adapter
@@ -261,7 +267,7 @@ class SchemaLoop:
                 standing = clock.observe(a.parameters())
             else:
                 refusals += 1
-                mode = FeedforwardRouter.select(result.failed)
+                mode = FeedforwardRouter.select(result.failed, self._order)
                 a.operate(mode, ev)
                 modes[mode.value] += 1
             if self._log is not None:

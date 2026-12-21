@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.9).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.10).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -130,11 +130,14 @@ Stated as claims about what the code does and does not establish.
   against an external planner or against human subjects.
 - **The ladder order is not the safety mechanism.** Permuting the ladder through all 120
   orders leaves invariant violations at zero, so what keeps the state inside `M` is the
-  atomic post-condition, not the order. The order moves commits, not safety, and it moves
-  them through one thing only: where `C4` sits relative to `C1` and `C3`. Grouping the 120
-  orders by those two relations leaves the commit total constant inside every group, and no
-  single relation does. The published order puts `C3` first and commits 222; an order with
-  `C4` ahead of both commits 226. §5 of the paper states this.
+  atomic post-condition, not the order. The order moves how many proposals stay admissible,
+  not safety, and it moves that through one thing only: where `C4` sits relative to `C1` and
+  `C3`. Grouping the 120 orders by those two relations leaves the total constant inside every
+  group, and no single relation does. The published order puts `C3` first and admits 222; an
+  order with `C4` ahead of both admits 226. Execution is not a variable — the gate admits a
+  post-state or it does not — so this is an admissibility count, not a speed measurement. The
+  order is a parameter (`SchemaLoop(..., order=...)`), so it can be varied without patching a
+  module global. §5 of the paper states this.
 
 ---
 
@@ -142,7 +145,7 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 243 tests, ~48 s
+python -m pytest tests -q           # 250 tests, ~49 s
 python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
@@ -282,7 +285,7 @@ gps/
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
 examples/          one_decision.py (paper §9.1), tool_agent_demo.py
-tests/             243 tests
+tests/             250 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex
@@ -294,4 +297,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.9). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.10). `docs/Gated_Predicate_Spaces.pdf`.

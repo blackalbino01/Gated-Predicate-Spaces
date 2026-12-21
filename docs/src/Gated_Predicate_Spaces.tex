@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.9.
+% Gated Predicate Spaces — Version 3.10.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.9},
+  pdfsubject={Version 3.10},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.9)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.10)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.9}
+  {\normalsize December 2026, Version 3.10}
 \end{center}
 
 \vspace{4pt}
@@ -353,19 +353,24 @@ $C_2$ & \texttt{TemporalDelay} & defer with a watchdog until $\vsys \ge \venv$ \
 \end{table}
 
 \begin{remark}[Measurements]\label{rem:ladder}
-All $5! = 120$ orderings produce zero invariant violations, so the ladder governs throughput
-and not safety; safety rests on $C_3 \wedge C_5$. At 120 ticks and seed 7 the orderings fall
-into two classes, 226 against 222 commits, and the price per commit differs by under 2\% between them
-(40.64 against 39.92), so the difference is work rather than smaller acts. At 240 ticks the
-same comparison gives 493, 489 and 485 in three classes.
+All $5! = 120$ orderings produce zero invariant violations, so the ladder governs what stays
+admissible and not safety; safety rests on $C_3 \wedge C_5$. A commit below is a proposal the gate
+admitted, not work done faster: execution is not a variable here, because the gate admits only
+post-states inside $M$ and the loop commits exactly those, so the count measures how many
+proposals stayed admissible under each steering policy. Capacity is a constraint ($C_2$),
+eliminated like the others, not an objective that a faster path could buy, so nothing in the
+framework trades admissibility for speed. At 120 ticks and seed 7 the orderings fall into two
+classes, 226 against 222 admitted, and the mean price per admitted action differs by under 2\%
+between them (40.64 against 39.92), so the difference is work rather than smaller acts. At 240
+ticks the same comparison gives 493, 489 and 485 in three classes.
 
 The order matters only through the position of $C_4$: grouping the 120 orderings by the
 relations $C_1 \prec C_4$ and $C_3 \prec C_4$ leaves the commit total constant inside every
 group, and no single relation does, so where the other three sit changes nothing. The mechanism
 is a refusal carrying both $C_3$ and $C_4$, which reaches \texttt{ActiveAvoidance} when $C_3$
 comes first and \texttt{CausalInversion} when $C_4$ does; both move the state, and the states
-they leave differ by one or more later refusals. An order that puts $C_4$ ahead of both commits
-226; the published order puts $C_3$ first and commits 222.
+they leave differ by one or more later refusals. An order that puts $C_4$ ahead of both admits
+226; the published order puts $C_3$ first and admits 222.
 \end{remark}
 
 \section{Ablation}\label{sec:ablation}
@@ -508,8 +513,8 @@ succeeds as far as the world can tell. Over 240 ticks with one scripted proposer
 every call and retrying on rejection commits 26 violations in 644 calls; evaluating $P(p)$ first
 commits none in 240. Break-even is 25 tokens per evaluation, above which the waste prevented is
 worth less than the evaluation itself. The gate admits 90 acts against 143, so its price is
-throughput as much as tokens: a refusal is an act not taken unless the router recovers it, and
-recovery through \texttt{TemporalDelay} returns 6. Twelve admitted calls were then refused by
+acts not taken as much as tokens: a refusal is an act not performed unless the router recovers
+it, and recovery through \texttt{TemporalDelay} returns 6. Twelve admitted calls were then refused by
 the world, all through staleness that age does not capture: the version had moved, the lock was
 taken, the balance was spent.
 \end{remark}
@@ -538,7 +543,7 @@ Capacity law holds across domains & measured & four domains behind one interface
 The gate admits nothing the system rejects & measured & 1{,}050 probes, 0 disagreements \\
 Each model's boundary is stated with a case & measured & three cases, one per oracle \\
 No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
-Ladder order moves throughput only through $C_4$'s position & measured & 120 permutations at two horizons \\
+Ladder order moves the admitted count only through $C_4$'s position & measured & 120 permutations at two horizons \\
 Observation is decided, not sampled & proved, tested & solver query against the negated invariant \\
 The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, residue zero \\
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
@@ -585,9 +590,9 @@ a model, not the thing itself.}
   \item The tool-loop measurement uses a scripted proposer with a fixed error rate rather than
         a model, so its refusal rate is a property of that rate. Its break-even scales linearly
         with the assumed cost of a failed call, which is set at 20\% of a successful one.
-  \item The ladder order is not derived from the five conditions. It changes throughput only
-        through where $C_4$ sits relative to $C_1$ and $C_3$, so the published order, which
-        places $C_3$ first, commits 222 rather than 226 at 120 ticks.
+  \item The ladder order is not derived from the five conditions. It changes how many proposals
+        stay admissible, and only through where $C_4$ sits relative to $C_1$ and $C_3$, so the
+        published order, which places $C_3$ first, admits 222 rather than 226 at 120 ticks.
 \end{itemize}
 
 \section{Worked example}\label{sec:worked}

@@ -60,6 +60,23 @@ ROUTING_TABLE: tuple[tuple[str, RoutingMode], ...] = (
 )
 
 DEFAULT_MODE: RoutingMode = RoutingMode.TEMPORAL_DELAY
+MODE_OF: dict[str, RoutingMode] = dict(ROUTING_TABLE)
+
+
+def validated_order(order: Iterable[str] | None = None) -> tuple[tuple[str, RoutingMode], ...]:
+    """The ladder as (condition, mode) pairs, checked to be a permutation of the five.
+
+    An order that drops a condition would leave that failure unrouted, and a duplicate would
+    hide one; both are rejected here rather than at the first refusal that needs them.
+    """
+    if order is None:
+        return ROUTING_TABLE
+    conditions = tuple(order)
+    if len(set(conditions)) != len(conditions) or set(conditions) != set(MODE_OF):
+        raise ValueError(
+            f"order must be a permutation of {sorted(MODE_OF)}, got {list(conditions)}"
+        )
+    return tuple((condition, MODE_OF[condition]) for condition in conditions)
 
 
 class FeedforwardRouter:
@@ -73,7 +90,9 @@ class FeedforwardRouter:
         delay_budget: int = 2,
         absorption_budget: int = 1,
         delta_max: float = DELTA_MAX,
+        order: Iterable[str] | None = None,
     ) -> None:
+        self.order = validated_order(order)
         self._invariants = invariants
         self._inversion_gain = inversion_gain
         self._avoidance_gain = avoidance_gain
@@ -96,10 +115,13 @@ class FeedforwardRouter:
 
     # ---------------------------------------------------------------- selection
     @staticmethod
-    def select(failed: Iterable[str]) -> RoutingMode:
+    def select(
+        failed: Iterable[str],
+        order: tuple[tuple[str, RoutingMode], ...] = ROUTING_TABLE,
+    ) -> RoutingMode:
         """Pick the operator for a given failure set (deterministic, total)."""
         core = set(failed)
-        for condition, mode in ROUTING_TABLE:
+        for condition, mode in order:
             if condition in core:
                 return mode
         return DEFAULT_MODE
@@ -113,7 +135,7 @@ class FeedforwardRouter:
         watchdog_expired: bool = False,
     ) -> RoutingDecision:
         """Apply the selected operator and return the steered decision."""
-        mode = self.select(failed)
+        mode = self.select(failed, self.order)
         if mode is RoutingMode.ACTIVE_AVOIDANCE:
             return self._active_avoidance(state, delta, violations)
         if mode is RoutingMode.CAUSAL_INVERSION:
