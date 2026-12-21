@@ -45,12 +45,12 @@ from .models import (
 
 #: Deterministic selection ladder: first matching condition wins.
 #:
-#: ``C3`` outranks everything because a boundary breach is not negotiable.
-#: ``C5`` outranks ``C4`` because it answers a prior question: if the system is
-#: not permitted to probe at all, then no probe-shaped response (inversion,
-#: which retries smaller) is available, and the divergence must be absorbed.
-#: Ordering ``C4`` first lets a model that ignores "retry smaller" be told the
-#: same thing forever instead of being pushed to re-plan.
+#: The order is a choice, not a derivation. Safety does not depend on it: all 120 permutations
+#: leave invariant violations at zero. Throughput does, and only through the position of ``C4``:
+#: an order commits 226 rather than 222 at 120 ticks exactly when ``C4`` precedes both ``C1``
+#: and ``C3``, and the positions of the other three relative to each other change nothing
+#: (``benchmarks/ladder_order.py``, seed 7). This table answers a boundary breach first and so
+#: sits at 222. Nothing here has been tested against a model's response to the refusal text.
 ROUTING_TABLE: tuple[tuple[str, RoutingMode], ...] = (
     ("C3", RoutingMode.ACTIVE_AVOIDANCE),
     ("C5", RoutingMode.NARRATIVE_ABSORPTION),
