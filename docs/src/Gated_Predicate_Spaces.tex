@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.10.
+% Gated Predicate Spaces — Version 3.11.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.10},
+  pdfsubject={Version 3.11},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.10)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.11)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.10}
+  {\normalsize December 2026, Version 3.11}
 \end{center}
 
 \vspace{4pt}
@@ -177,7 +177,10 @@ Of the 69 boundary constants in the partition of Section~\ref{sec:errno}, 17 are
 errors: \texttt{ENOSPC}, \texttt{ENOMEM}, \texttt{EDQUOT}, \texttt{EMFILE}, \texttt{EFBIG},
 \texttt{ENOBUFS}, \texttt{EOVERFLOW} and ten others, 12.8\% of the vocabulary. Each
 instantiates that inequality. The count and the percentage are re-derived
-from the enumeration, and the derivation fails if the two disagree.
+from the enumeration, and the derivation fails if the two disagree. The inequality is enforced,
+not merely expressible: at 480 ticks and seed 7 the refusals carrying $C_2$ number 94 in the
+flash loan, 286 in the scheduler, 15 in the window and 247 in the agent, so each domain's gate
+refuses a post-state that would breach its capacity.
 \end{remark}
 
 \section{Admissibility and soundness}
@@ -498,8 +501,9 @@ partition transfers and the distribution does not.
 \begin{remark}[Measurement]\label{rem:cross}
 Four domains behind one gate interface: flash loan (\texttt{Real}, \texttt{Int}), packet
 scheduler (three \texttt{Int} queues), tool agent (\texttt{Int}, \texttt{Int}, \texttt{Bool}),
-and TCP window. They exercise all four operators with zero violations on the baseline seed, and
-the flash loan, agent and window record zero violations over 20 seeds at 120, 240 and 480 ticks.
+and TCP window. They exercise all four operators with zero violations on the baseline seed, and all four record
+zero violations over 20 seeds at 120, 240 and 480 ticks, the scheduler with its capacity updates
+floored at the standing queue, which is the 240 runs of Remark~\ref{rem:frames}.
 Each domain is run behind the same interface, and the invariant is checked at every tick. The
 agent's schema flag drifts on 15\% of ticks and its invariant reads it, so its frame moves 37 to
 65 times per 120 ticks across five seeds: the moves are counted, and none is attributed to the
@@ -511,8 +515,8 @@ A tool loop puts the trade in money. A key-value tool enforces the version a cal
 lock and the per-call balance, and it does not enforce a protected key, so a write there
 succeeds as far as the world can tell. Over 240 ticks with one scripted proposer, executing
 every call and retrying on rejection commits 26 violations in 644 calls; evaluating $P(p)$ first
-commits none in 240. Break-even is 25 tokens per evaluation, above which the waste prevented is
-worth less than the evaluation itself. The gate admits 90 acts against 143, so its price is
+commits none in 240. The gate still pays at 25 tokens per evaluation and stops paying at 50, so break-even lies in
+that interval and the sweep reports its resolution rather than an exact value. The gate admits 90 acts against 143, so its price is
 acts not taken as much as tokens: a refusal is an act not performed unless the router recovers
 it, and recovery through \texttt{TemporalDelay} returns 6. Twelve admitted calls were then refused by
 the world, all through staleness that age does not capture: the version had moved, the lock was
@@ -533,13 +537,13 @@ Claim & Status & How it is checked \\
 The library reads no clock & proved, tested & static and runtime clock isolation audit \\
 $P(p)$ decides admissibility & proved, tested & exhaustive truth-table enumeration \\
 The middleware executes only what the gate admits & proved, tested & every refused proposal is never executed \\
-Soundness given frame stability & proved, measured & moving-frame attribution over 20 seeds \\
+Soundness given frame stability & proved, measured & attribution over 20 planted traces; breach rates over 20 seeds \\
 $C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & proof; queue simulation; live pipe \\
 Refinement (i)--(ii) never widen admission; (iii) does & proved, tested & \texttt{compare\_regions}, two solver queries \\
 Refinement (iii) holds on a real schema & measured & five migrations against a live table \\
 The five conditions and four operators are exhaustive & measured, argument & argument; partitions of 133 constants and 40 codes \\
 Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses; 133-entry audit \\
-Capacity law holds across domains & measured & four domains behind one interface \\
+Capacity law holds across domains & measured & a capacity breach refused in each of four domains \\
 The gate admits nothing the system rejects & measured & 1{,}050 probes, 0 disagreements \\
 Each model's boundary is stated with a case & measured & three cases, one per oracle \\
 No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
@@ -547,7 +551,7 @@ Ladder order moves the admitted count only through $C_4$'s position & measured &
 Observation is decided, not sampled & proved, tested & solver query against the negated invariant \\
 The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, residue zero \\
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
-The gate pays for itself below a price & measured & tool loop, three arms, break-even 25 \\
+The gate pays for itself below a price & measured & tool loop, three arms; pays at 25, not at 50 \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim and the method that checks it. ``Proved'' means derived from

@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.10).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.11).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -110,7 +110,7 @@ The routing table in the paper is compared row for row with `ROUTING_TABLE` by
 | four domains instantiate one object with different `M` | constructed | §2 and §6.3 of the paper |
 | the partition is total over a second, independent vocabulary: 40 HTTP codes, 23 under the predicates, 17 exclusions, residue 0 | measured | separate experiments repository |
 | an observed breach is attributable to the frame or to the act: 340 planted breaches, the epoch attributes all 340, a digest 337 | measured | separate experiments repository |
-| the gate pays for itself below 25 tokens per evaluation in a tool loop | measured | separate experiments repository |
+| the gate pays for itself at 25 tokens per evaluation and not at 50 in a tool loop | measured | separate experiments repository |
 
 ---
 
@@ -297,4 +297,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.10). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.11). `docs/Gated_Predicate_Spaces.pdf`.
