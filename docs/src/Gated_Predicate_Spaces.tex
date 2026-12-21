@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.11.
+% Gated Predicate Spaces — Version 3.12.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.11},
+  pdfsubject={Version 3.12},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.11)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.12)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.11}
+  {\normalsize December 2026, Version 3.12}
 \end{center}
 
 \vspace{4pt}
@@ -222,7 +222,9 @@ scheduler against a region that moves and comparing the gate's verdict with the 
 every tick. The attribution was tested against planted traces: 20 traces of 120 ticks, 161
 breaches caused by a move and 179 by an admitted act, labelled by the generator and hidden from
 the rules. Comparing digests attributes 337 of the 340 correctly, precision 1.00 and recall
-0.98, the three misses being frames that returned to their commit-time value. Counting changes
+0.98, the three misses being frames that returned to their commit-time value. Both figures are
+properties of these traces rather than of frames in general: the generator plants breaches it can
+label, and aliasing, which is the digest's failure mode, occurs in them three times. Counting changes
 attributes all 340. A rule that only asks whether a move happened nearby attributes 148 of the
 179 errors to a move, which is the failure the commit position prevents. On the scheduler adapter the
 digest missed 142 of 367 moves.
@@ -541,10 +543,10 @@ Soundness given frame stability & proved, measured & attribution over 20 planted
 $C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & proof; queue simulation; live pipe \\
 Refinement (i)--(ii) never widen admission; (iii) does & proved, tested & \texttt{compare\_regions}, two solver queries \\
 Refinement (iii) holds on a real schema & measured & five migrations against a live table \\
-The five conditions and four operators are exhaustive & measured, argument & argument; partitions of 133 constants and 40 codes \\
-Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses; 133-entry audit \\
+The five conditions and four operators are exhaustive & measured, argument & total partitions of two closed vocabularies (133 errno, 40 HTTP); not a proof about failure in general \\
+Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses, 56 without a network; C4 only with one; 133-entry audit \\
 Capacity law holds across domains & measured & a capacity breach refused in each of four domains \\
-The gate admits nothing the system rejects & measured & 1{,}050 probes, 0 disagreements \\
+The gate agrees with the engine on the shared vocabulary & measured & 1{,}050 probes, 0 disagreements; 3 cases outside it, 1 admitting what the kernel refuses \\
 Each model's boundary is stated with a case & measured & three cases, one per oracle \\
 No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
 Ladder order moves the admitted count only through $C_4$'s position & measured & 120 permutations at two horizons \\
