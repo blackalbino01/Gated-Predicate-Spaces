@@ -22,8 +22,8 @@ routing. Whatever the gated loop wins over the clamped baseline is attributable
 to the mechanisms the whitepaper actually claims.
 
 Ruin is *priced*: every cycle spent outside ``∂M_safe`` costs ``ruin_penalty`` ε
-on top of what was burned. Without that charge, "0 violations at a 6% throughput
-cost" compares two quantities that are not commensurable.
+on top of what was burned. Without that charge, "0 violations at a 6% cost in
+admitted acts" compares two quantities that are not commensurable.
 
 Run::
 
@@ -290,9 +290,9 @@ def render_verdict(
         )
     else:
         lines.append(
-            f"    - Throughput: the gate landed {gps.valid_commits} valid commits vs "
-            f"{clamped.valid_commits} for the clamped baseline — no throughput penalty at "
-            "this horizon."
+            f"    - Admitted acts: the gate landed {gps.valid_commits} valid commits vs "
+            f"{clamped.valid_commits} for the clamped baseline — no cost in admitted acts "
+            "at this horizon."
         )
     lines.append(
         f"    - Feedforward routing: {sum(gps.routing_counts.values())} UNSAT cycles steered "

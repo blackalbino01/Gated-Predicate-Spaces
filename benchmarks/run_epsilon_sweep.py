@@ -182,7 +182,7 @@ def verdict(buckets: list[Bucket]) -> list[str]:
     lines.append(
         f"    - Integrity: ruin {high.ruin:.2f} -> {low.ruin:.2f} per run; the sandbox "
         "enforces the post-condition at every ε_max, so tightening the budget costs "
-        "throughput, not safety."
+        "admitted acts, not safety."
     )
     inversion = [b.routing[RoutingMode.CAUSAL_INVERSION.value] for b in buckets]
     if inversion[-1] > inversion[0]:

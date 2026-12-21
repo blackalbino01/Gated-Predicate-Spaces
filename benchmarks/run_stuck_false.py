@@ -18,7 +18,7 @@ The two questions have different answers, and the difference matters:
 
 What the sweep shows is a clean division of labour. Ruin stays at **0.00 in every
 row**: the atomic post-condition sandbox, not the gate, is what keeps the state
-inside ``∂M_safe``. What a pinned condition costs is throughput — ``C1``, ``C2``
+inside ``∂M_safe``. What a pinned condition costs is admitted acts — ``C1``, ``C2``
 and ``C5`` pinned false collapse the loop into open-loop stasis, while ``C3`` and
 ``C4`` pinned false stall it at zero burn or idle burn respectively.
 

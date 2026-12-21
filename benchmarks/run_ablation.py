@@ -12,7 +12,7 @@ off. Everything else is held fixed: same manifolds, same sandbox, same router,
 same seeds, same horizon.
 
 Ranking is by ``ruin_adjusted_cost`` (total ε burn plus the priced cost of every
-ruined cycle), because that is the only column in which safety and throughput are
+ruined cycle), because that is the only column in which safety and cost are
 commensurable.
 
 Run::

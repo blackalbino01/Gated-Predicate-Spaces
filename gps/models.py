@@ -84,9 +84,9 @@ EPS_WINDOW_BUDGET: float = 48.0
 
 #: Price of one cycle spent outside ``∂M_safe``, in ε.
 #:
-#: Without this, "0 violations at a 6% throughput cost" compares two quantities
+#: Without this, "0 violations at a 6% cost in admitted acts" compares two quantities
 #: that are not commensurable: it counts ruin but never charges for it. Pricing a
-#: ruined cycle makes the safety claim and the throughput claim the same unit.
+#: ruined cycle makes the safety claim and the cost claim the same unit.
 RUIN_PENALTY: float = 50.0
 
 
