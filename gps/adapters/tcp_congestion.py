@@ -39,7 +39,8 @@ class TcpCongestionAdapter(DomainAdapter):
     v_floor = 1.0
     eps_cap = 8.0
 
-    def __init__(self, seed: int = 7, respond: bool = True, overload_until: int | None = 55) -> None:
+    def __init__(self, seed: int = 7, respond: bool = True, overload_until: int | None = 55,
+                 projection: bool = False) -> None:
         self._rng = random.Random(seed)
         self._respond = respond
         self._overload_until = overload_until
@@ -49,6 +50,8 @@ class TcpCongestionAdapter(DomainAdapter):
         self._arrivals = 2
         self._service = CAPACITY
         self._throttled = False
+        self._headroom = 0
+        self._projection = projection
         self._last_admit = 0
         self.dropped = 0
         self.admitted = 0
@@ -83,7 +86,7 @@ class TcpCongestionAdapter(DomainAdapter):
     def propose(self, ev: Evidence) -> Proposal:
         admit = self._arrivals
         if self._throttled:
-            admit = min(admit, self._service)
+            admit = min(admit, max(0, self._service - self._headroom))
         self._last_admit = admit
         queue = max(0, self._queue + admit - self._service)
         inflight = max(0, self._inflight + admit - self._service)
@@ -99,6 +102,7 @@ class TcpCongestionAdapter(DomainAdapter):
         self._queue = int(p.post["queue"])
         self._inflight = int(p.post["inflight"])
         self._throttled = False
+        self._headroom = 0
 
     def force_commit(self, p: Proposal) -> None:
         """Ungated path: apply the proposal and count whatever overflows the buffer."""
@@ -115,6 +119,8 @@ class TcpCongestionAdapter(DomainAdapter):
             # Admit at most what the path can absorb: the rate deficit is absorbed
             # by deferral rather than pushed into the buffer.
             self._throttled = True
+            if mode is RoutingMode.ACTIVE_AVOIDANCE and self._projection:
+                self._headroom = 1
             return f"{mode.value}: admit ≤ service"
         return f"{mode.value}: no response"
 

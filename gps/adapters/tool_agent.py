@@ -26,7 +26,7 @@ class ToolAgentAdapter(DomainAdapter):
     v_floor = 1.0
     eps_cap = 400.0
 
-    def __init__(self, seed: int = 7) -> None:
+    def __init__(self, seed: int = 7, projection: bool = False) -> None:
         self._rng = random.Random(seed)
         self._tokens = 4000
         self._retries = 0
@@ -36,6 +36,7 @@ class ToolAgentAdapter(DomainAdapter):
         self._dry_run = True
         self._scale = 1.0
         self._deferred = 0
+        self._projection = projection
 
     # ------------------------------------------------------------------ C3
     def invariants(self, post: Mapping[str, z3.ExprRef]) -> z3.BoolRef:
@@ -99,7 +100,11 @@ class ToolAgentAdapter(DomainAdapter):
 
     def operate(self, mode: RoutingMode, ev: Evidence) -> str:
         if mode is RoutingMode.ACTIVE_AVOIDANCE:
-            return "do not call the tool; report the refusal"
+            if not self._projection:
+                return "do not call the tool; report the refusal"
+            # Reject and project: the largest scale whose expected call clears the budget.
+            self._scale = max(0.25, min(1.0, (self._tokens - 50) / 400))
+            return f"project inside M (scale {self._scale:.2f})"
         if mode is RoutingMode.NARRATIVE_ABSORPTION:
             return "answer from context, note the gap"
         if mode is RoutingMode.CAUSAL_INVERSION:

@@ -28,7 +28,7 @@ class FlashLoanAdapter(DomainAdapter):
     v_floor = 1.0
     eps_cap = 4.0
 
-    def __init__(self, seed: int = 7) -> None:
+    def __init__(self, seed: int = 7, projection: bool = False) -> None:
         self._rng = random.Random(seed)
         self._capital = 1.5
         self._fee_due = PRINCIPAL + FEE
@@ -38,6 +38,7 @@ class FlashLoanAdapter(DomainAdapter):
         self._edge = 0.0
         self._scale = 1.0
         self._deferred = 0
+        self._projection = projection
 
     # ------------------------------------------------------------------ C3
     def invariants(self, post: Mapping[str, z3.ExprRef]) -> z3.BoolRef:
@@ -85,7 +86,14 @@ class FlashLoanAdapter(DomainAdapter):
 
     def operate(self, mode: RoutingMode, ev: Evidence) -> str:
         if mode is RoutingMode.ACTIVE_AVOIDANCE:
-            return "skip pool; capital untouched"
+            if not self._projection:
+                return "skip pool; capital untouched"
+            # Reject and project: the largest size whose post-state clears M by a margin.
+            slope = PRINCIPAL * self._edge - 0.5 * self._volatility - FEE
+            if slope < 0:
+                margin = 0.1 * self.v_floor
+                self._scale = max(0.2, min(1.0, (self._capital - margin) / -slope))
+            return f"project inside M (scale {self._scale:.2f})"
         if mode is RoutingMode.NARRATIVE_ABSORPTION:
             return "book as unrealised; no on-chain move"
         if mode is RoutingMode.CAUSAL_INVERSION:
