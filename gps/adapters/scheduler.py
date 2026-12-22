@@ -25,7 +25,8 @@ class SchedulerAdapter(DomainAdapter):
     v_floor = 1.0
     eps_cap = 2.0
 
-    def __init__(self, seed: int = 7, projection: bool = False) -> None:
+    def __init__(self, seed: int = 7, projection: bool = False,
+                 projection_margin: float = 0.1) -> None:
         self._rng = random.Random(seed)
         self._queue = 0
         self._slack = 6
@@ -36,6 +37,7 @@ class SchedulerAdapter(DomainAdapter):
         self._max_admit = 3
         self._deferred = 0
         self._projection = projection
+        self._projection_margin = projection_margin
 
     # ------------------------------------------------------------------ C3
     def invariants(self, post: Mapping[str, z3.ExprRef]) -> z3.BoolRef:
@@ -88,7 +90,8 @@ class SchedulerAdapter(DomainAdapter):
             if not self._projection:
                 return "shed load to an upstream queue"
             # Reject and project: admit only what leaves the queue inside M with slack to spare.
-            self._max_admit = max(1, self._slack - 1)
+            reserve = int(self._projection_margin * self._slack + 0.5)
+            self._max_admit = max(1, self._slack - reserve)
             return f"project inside M (cap {self._max_admit})"
         if mode is RoutingMode.NARRATIVE_ABSORPTION:
             return "mark deferred, promise nothing"

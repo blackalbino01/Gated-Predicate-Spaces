@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.15.
+% Gated Predicate Spaces — Version 3.16.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.15},
+  pdfsubject={Version 3.16},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.15)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.16)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.15}
+  {\normalsize December 2026, Version 3.16}
 \end{center}
 
 \vspace{4pt}
@@ -376,26 +376,25 @@ group, and no single relation does, so where the other three sit changes nothing
 operator rather than the joint failure. In the four adapters \texttt{ActiveAvoidance} and
 \texttt{NarrativeAbsorption} leave the state unchanged and \texttt{TemporalDelay} changes a
 counter that does not reach admissibility within the measured horizon, so
-\texttt{CausalInversion} is the only operator that changes what will be proposed next: it shrinks
-the proposal, and it is the only state effect any of the four has here. Forking the state at
+\texttt{CausalInversion} is the only operator that changes what will be proposed next, by
+shrinking the proposal. Forking the state at
 every refusal carrying $C_3$ or $C_4$, applying each operator to a copy and running ten ticks with
 one rule for later refusals, gives \texttt{CausalInversion} strictly more later admissions in 150
 of 630 forks and fewer in none; at twenty ticks, 205 and none. That is why $C_4$ must precede both
-$C_1$ and $C_3$: it is the only condition whose operator differs from the rest, so an order that
-reaches it first reaches it at every refusal that carries it. An order that puts $C_4$ ahead of
-both admits 226; the published order puts $C_3$ first and admits 222.
+$C_1$ and $C_3$: it is the only condition whose operator differs from the rest. An order that puts
+$C_4$ ahead of both admits 226; the published order puts $C_3$ first and admits 222.
 
-The two-class structure is a property of these adapters rather than of the ladder.
-\texttt{ActiveAvoidance} is defined as reject \emph{and} project away from $\partial M$, and the
-adapters implement the reject only; giving the projection its natural reading, the largest act
-whose post-state clears $M$ by a margin, makes the operator act on the state, and the 120
-orderings then fall into nine classes rather than two. The published order admits 221, the best
-226 from four orderings, and no single relation determines the outcome. The spread stays inside
-216 to 226 and orders that reach \texttt{CausalInversion} first remain at or near the top, so the
-recommendation survives and the structural claim does not. On the forks the gap widens rather than
-closes: with the projection in place \texttt{CausalInversion} admits more later acts in 284 of 497
-and fewer in none, and the projection admits fewer than a state-preserving operator in 121 of the
-497.
+Implementing the missing half of \texttt{ActiveAvoidance}, the largest act whose post-state clears
+$M$ by a reserve $r$ of the headroom, separates what belongs to the ladder from what belongs to the
+adapters. The class structure does not survive it: at $r = 0$, $0.1$, $0.25$ and $0.5$ the 120
+orderings fall into ten, ten, nine and eight classes, and the published order admits 221 in each.
+The recommendation does: at every one of those reserves every ordering that reaches the best, 226,
+puts $C_4$ before both $C_1$ and $C_3$, four, four, sixteen and sixteen orderings;
+\texttt{CausalInversion} admits at least as many later acts as \texttt{ActiveAvoidance} in all 285
+to 300 forks and more in 166 to 173; and the price per admitted act moves by 3 per cent, 38.77
+against 40.01. At $r = 1$ the projection blocks nearly every act and admissions rise to 228, the
+best available, but the price falls to 16.96 and the orderings return to two classes: that setting
+buys the count with cheaper acts, which is the comparison the price guard rejects.
 \end{remark}
 
 \section{Ablation}\label{sec:ablation}
@@ -569,7 +568,7 @@ Capacity law holds across domains & measured & a capacity breach refused in each
 The gate agrees with the engine on the shared vocabulary & measured & 1{,}050 probes, 0 disagreements; 3 cases outside it, 1 admitting what the kernel refuses \\
 Each model's boundary is stated with a case & measured & three cases, one per oracle \\
 No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
-Ladder order moves the admitted count only through $C_4$'s position, in these adapters & measured & 120 permutations at two horizons; 630 forks, \texttt{CausalInversion} never lower; with \texttt{ActiveAvoidance} projecting, nine classes \\
+Ladder order moves the admitted count only through $C_4$'s position, in these adapters & measured & 120 permutations at two horizons; 630 forks, \texttt{CausalInversion} never lower; with \texttt{ActiveAvoidance} projecting, eight to ten classes and every best order puts $C_4$ first \\
 Observation is decided, not sampled & proved, tested & solver query against the negated invariant \\
 The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, residue zero \\
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
@@ -622,12 +621,11 @@ a model, not the thing itself.}
         published order, which places $C_3$ first, admits 222 rather than 226 at 120 ticks. The
         reason is narrower than the ladder: three of the four operators are state-preserving in
         these adapters, so the operator distinction is exercised only through
-        \texttt{CausalInversion}, and what the measurement supports is that reaching it first
-        does not lose. The projection step of \texttt{ActiveAvoidance} is measured in the remark
-        above and the two-class structure does not survive it, so what the ladder evidence
-        supports is the recommendation rather than the structure. Whether
-        \texttt{NarrativeAbsorption} and \texttt{TemporalDelay} differ from a bare reject in a
-        domain that implements them distinctly is not measured here.
+        \texttt{CausalInversion}. The projection step of \texttt{ActiveAvoidance} is measured in
+        the remark above: the class structure does not survive it and the recommendation does.
+        \texttt{NarrativeAbsorption} and \texttt{TemporalDelay} are state-preserving by their
+        definitions, so the ladder evidence cannot separate them from a bare reject, and a domain
+        that separated them would have to give them effects their definitions do not describe.
 \end{itemize}
 
 \section{Worked example}\label{sec:worked}

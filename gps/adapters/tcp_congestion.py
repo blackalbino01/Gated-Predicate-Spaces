@@ -40,7 +40,7 @@ class TcpCongestionAdapter(DomainAdapter):
     eps_cap = 8.0
 
     def __init__(self, seed: int = 7, respond: bool = True, overload_until: int | None = 55,
-                 projection: bool = False) -> None:
+                 projection: bool = False, projection_margin: float = 0.1) -> None:
         self._rng = random.Random(seed)
         self._respond = respond
         self._overload_until = overload_until
@@ -52,6 +52,7 @@ class TcpCongestionAdapter(DomainAdapter):
         self._throttled = False
         self._headroom = 0
         self._projection = projection
+        self._projection_margin = projection_margin
         self._last_admit = 0
         self.dropped = 0
         self.admitted = 0
@@ -120,7 +121,7 @@ class TcpCongestionAdapter(DomainAdapter):
             # by deferral rather than pushed into the buffer.
             self._throttled = True
             if mode is RoutingMode.ACTIVE_AVOIDANCE and self._projection:
-                self._headroom = 1
+                self._headroom = int(self._projection_margin * self._service + 0.5)
             return f"{mode.value}: admit ≤ service"
         return f"{mode.value}: no response"
 
