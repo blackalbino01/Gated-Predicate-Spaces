@@ -100,11 +100,10 @@ without one.
 \begin{abstract}
 \noindent A bounded system decides admissibility before acting, from observations taken at
 the current tick. This paper defines that decision as a conjunction of five predicates over
-the proposal and the frame, derives what follows from that definition, and states each remaining
-claim as a measurement with the method that produces it. The derivations concern the form
-of the invariant region, the absence of proposal-level repair for rate failure, the
-conditions under which refinement preserves admission, and the soundness that holds only while
-the frame is still. The measurements concern the partition
+the proposal and the frame, proves that rate failure admits no proposal-level repair and states
+the soundness that holds only while the frame is still, derives the algebraic form of the
+invariant region and the conditions under which refinement preserves admission, and reports each
+remaining claim as a measurement with the method that produces it. The measurements concern the partition
 of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes, the cost of deciding admissibility under a solver budget, and the trust the budget places in a price the proposer declares.
 \end{abstract}
 
@@ -257,9 +256,9 @@ digest missed 142 of 367 moves.
 
 \section{The one asymmetry}
 
-\begin{proposition}[No proposal-level repair for $C_2$]\label{prop:asymmetry}
+\begin{theorem}[No proposal-level repair for $C_2$]\label{prop:asymmetry}
 Among $C_1, \dots, C_5$, $C_2$ alone admits no repair by altering the proposal.
-\end{proposition}
+\end{theorem}
 
 \begin{proof}
 $C_3$, $C_4$ and $C_5$ are functions of proposal attributes $x'$, $\varepsilon(p)$ and

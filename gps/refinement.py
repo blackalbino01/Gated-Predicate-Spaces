@@ -1,4 +1,4 @@
-"""Decide whether a schema change widens admission (Proposition 4).
+"""Decide whether a schema change widens admission (Proposition 3).
 
 Refining a state space is the one operation that changes the frame without changing the
 world, so it is where a model upgrade turns into a safety regression. A finer frame that

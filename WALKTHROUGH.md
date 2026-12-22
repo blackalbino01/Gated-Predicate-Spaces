@@ -65,7 +65,7 @@ machine and is reported as such.
 - **Prove an invariant you cannot state.** If M cannot be written down, there is nothing to
   check. This is a limit of the input, not of the method.
 - **Create capacity.** A rate deficit has no proposal-level repair; the paper proves this
-  (Proposition 3). The answer is upstream shedding or more capacity.
+  (Theorem 2). The answer is upstream shedding or more capacity.
 - **Survive a frame shift.** If the environment moves mid-interval, the proof does not cover
   it. The framework detects and attributes the shift (`FrameClock`); it does not prevent it.
 - **Decide across threads.** z3's context is process-global, so the gate refuses concurrency

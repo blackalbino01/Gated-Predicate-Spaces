@@ -25,7 +25,7 @@ number the paper prints, against this code.
 
 What this does not do, in three lines: it does not prove an invariant you cannot state; it
 does not create capacity, so a rate deficit needs upstream shedding or more capacity, not a
-better predicate (Proposition 3); and it does not survive a frame shift, it detects one.
+better predicate (Theorem 2); and it does not survive a frame shift, it detects one.
 Section 3 states the full list, and `WALKTHROUGH.md` maps each claim to the code and the test
 that holds it.
 
@@ -104,9 +104,9 @@ the claim is decided in code; the paper's own table gives the method.
 | Proposition 1 | the invariant region is `obligation ≤ capacity` in every domain | `gps/adapters/flash_loan.py`, `scheduler.py`, `tcp_congestion.py`, `tool_agent.py` |
 | Proposition 2 | `P(p)` is satisfiable iff the proposal is admissible | `gps/gate.py`, `tests/test_invariants.py` |
 | Theorem 1 | soundness, conditional on frame stability | `gps/sandbox.py`, `gps/stability.py` (`FrameClock`), `tests/test_stability.py` |
-| Proposition 3 | `C2` alone admits no proposal-level repair | `gps/unsat_router.py` (routing), `tests/test_tcp_conformance.py` |
-| Proposition 4 | refinement (i)–(iii) | `gps/refinement.py` (`compare_regions`), `tests/test_refinement.py`, `tests/test_refinement_api.py` |
-| Proposition 5 | four operators exhaust a closed frame | `gps/unsat_router.py` (`ROUTING_TABLE`), `tests/test_completeness.py` |
+| Theorem 2 | `C2` alone admits no proposal-level repair | `gps/unsat_router.py` (routing), `tests/test_tcp_conformance.py` |
+| Proposition 3 | refinement (i)–(iii) | `gps/refinement.py` (`compare_regions`), `tests/test_refinement.py`, `tests/test_refinement_api.py` |
+| Proposition 4 | four operators exhaust a closed frame | `gps/unsat_router.py` (`ROUTING_TABLE`), `tests/test_completeness.py` |
 
 The routing table in the paper is compared row for row with `ROUTING_TABLE` by
 `benchmarks/verify_paper.py`, so a change to one without the other fails `./verify.sh`.
