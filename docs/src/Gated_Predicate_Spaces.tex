@@ -500,8 +500,10 @@ outbound connections are filtered the count is 56 and $C_4$ has no witness. Two 
 a limit the kernel must expose: \texttt{E2BIG} needs an argument past \texttt{MAX\_ARG\_STRLEN},
 and \texttt{ETXTBSY} needs a filesystem that refuses a running binary for writing. Where a limit
 is not exposed the witness is reported as environment-dependent and counted as neither agreement
-nor failure, the rule the network witnesses already follow; 61 is what the host here accounts
-for, not what every host must. The remaining 72 require subsystems absent from the host.
+nor failure, the rule the network witnesses already follow. On a second, independent host
+(GitHub's \texttt{ubuntu-24.04} x86-64 runner) the same 61 are accounted for, with no
+environment-dependent witness and none unreproduced, so the count is not a property of one
+machine. The remaining 72 require subsystems absent from the host.
 \end{remark}
 
 \begin{remark}[Audit]\label{rem:audit}
