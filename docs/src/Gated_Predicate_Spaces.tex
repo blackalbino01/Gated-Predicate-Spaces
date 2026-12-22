@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.13.
+% Gated Predicate Spaces — Version 3.14.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.13},
+  pdfsubject={Version 3.14},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.13)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.14)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.13}
+  {\normalsize December 2026, Version 3.14}
 \end{center}
 
 \vspace{4pt}
@@ -371,11 +371,19 @@ ticks the same comparison gives 493, 489 and 485 in three classes.
 
 The order matters only through the position of $C_4$: grouping the 120 orderings by the
 relations $C_1 \prec C_4$ and $C_3 \prec C_4$ leaves the commit total constant inside every
-group, and no single relation does, so where the other three sit changes nothing. The mechanism
-is a refusal carrying both $C_3$ and $C_4$, which reaches \texttt{ActiveAvoidance} when $C_3$
-comes first and \texttt{CausalInversion} when $C_4$ does; both move the state, and the states
-they leave differ by one or more later refusals. An order that puts $C_4$ ahead of both admits
-226; the published order puts $C_3$ first and admits 222.
+group, and no single relation does, so where the other three sit changes nothing. The class of
+226 is exactly the 40 orderings that put $C_4$ before both $C_1$ and $C_3$. The mechanism is the
+operator rather than the joint failure. In the four adapters \texttt{ActiveAvoidance} and
+\texttt{NarrativeAbsorption} leave the state unchanged and \texttt{TemporalDelay} changes a
+counter that does not reach admissibility within the measured horizon, so
+\texttt{CausalInversion} is the only operator that changes what will be proposed next: it shrinks
+the proposal, and it is the only state effect any of the four has here. Forking the state at
+every refusal carrying $C_3$ or $C_4$, applying each operator to a copy and running ten ticks with
+one rule for later refusals, gives \texttt{CausalInversion} strictly more later admissions in 150
+of 630 forks and fewer in none; at twenty ticks, 205 and none. That is why $C_4$ must precede both
+$C_1$ and $C_3$: it is the only condition whose operator differs from the rest, so an order that
+reaches it first reaches it at every refusal that carries it. An order that puts $C_4$ ahead of
+both admits 226; the published order puts $C_3$ first and admits 222.
 \end{remark}
 
 \section{Ablation}\label{sec:ablation}
@@ -549,7 +557,7 @@ Capacity law holds across domains & measured & a capacity breach refused in each
 The gate agrees with the engine on the shared vocabulary & measured & 1{,}050 probes, 0 disagreements; 3 cases outside it, 1 admitting what the kernel refuses \\
 Each model's boundary is stated with a case & measured & three cases, one per oracle \\
 No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
-Ladder order moves the admitted count only through $C_4$'s position & measured & 120 permutations at two horizons \\
+Ladder order moves the admitted count only through $C_4$'s position & measured & 120 permutations at two horizons; 630 forks, \texttt{CausalInversion} never lower \\
 Observation is decided, not sampled & proved, tested & solver query against the negated invariant \\
 The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, residue zero \\
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
@@ -599,7 +607,13 @@ a model, not the thing itself.}
         with the assumed cost of a failed call, which is set at 20\% of a successful one.
   \item The ladder order is not derived from the five conditions. It changes how many proposals
         stay admissible, and only through where $C_4$ sits relative to $C_1$ and $C_3$, so the
-        published order, which places $C_3$ first, admits 222 rather than 226 at 120 ticks.
+        published order, which places $C_3$ first, admits 222 rather than 226 at 120 ticks. The
+        reason is narrower than the ladder: three of the four operators are state-preserving in
+        these adapters, so the operator distinction is exercised only through
+        \texttt{CausalInversion}, and what the measurement supports is that reaching it first
+        does not lose. Whether \texttt{ActiveAvoidance}, \texttt{NarrativeAbsorption} and
+        \texttt{TemporalDelay} differ from one another in a domain that implements them
+        distinctly is not measured here.
 \end{itemize}
 
 \section{Worked example}\label{sec:worked}

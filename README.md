@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.13).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.14).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -288,7 +288,7 @@ examples/          one_decision.py (paper §9.1), tool_agent_demo.py
 tests/             250 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
-  src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex
+  src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex (TinyTeX works, no root needed)
 scripts/setup.sh
 ```
 
@@ -297,4 +297,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.13). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.14). `docs/Gated_Predicate_Spaces.pdf`.
