@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.19.
+% Gated Predicate Spaces — Version 3.20.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.19},
+  pdfsubject={Version 3.20},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.19)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.20)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.19}
+  {\normalsize December 2026, Version 3.20}
 \end{center}
 
 \vspace{4pt}
@@ -100,21 +100,25 @@ without one.
 \begin{abstract}
 \noindent A bounded system decides admissibility before acting, from observations taken at
 the current tick. This paper defines that decision as a conjunction of five predicates over
-the proposal and the frame, proves five propositions and a soundness theorem, and states each remaining
-claim as a measurement with the method that produces it. The propositions concern the form
-of the invariant region, the absence of proposal-level repair for rate failure, and the
-conditions under which refinement preserves admission. The measurements concern the partition
-of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes, and the cost of deciding admissibility under a solver budget.
+the proposal and the frame, derives what follows from that definition, and states each remaining
+claim as a measurement with the method that produces it. The derivations concern the form
+of the invariant region, the absence of proposal-level repair for rate failure, the
+conditions under which refinement preserves admission, and the soundness that holds only while
+the frame is still. The measurements concern the partition
+of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes, the cost of deciding admissibility under a solver budget, and the trust the budget places in a price the proposer declares.
 \end{abstract}
 
 \section{Definitions}
 
 \begin{definition}[Frame and residue]\label{def:frame}
 Let $\Omega$ be an unbounded ground with no map surjective onto it. A \emph{frame} is a tuple
-$F = (S, \pi, M, \varepsilon, \Men)$, where $\pi : \Omega \to S$ is a bounding projection,
+$F = (S, \pi, M, \varepsilon, \Men)$, where $\pi : \Omega \to S$ is a bounding projection onto a
+subset $S \subseteq \Omega$,
 $M \subseteq S$ is the invariant region, $\varepsilon : \mathcal{P} \to \mathbb{R}_{\ge 0}$
-assigns each proposal (Definition~\ref{def:proposal}) its probe cost, and $\Men \in \mathbb{R}_{>0}$ is the per-tick deliberation budget. The
-\emph{residue} of $F$ is $\Omega \setminus \pi^{-1}(S)$.
+assigns each proposal (Definition~\ref{def:proposal}) its price, and $\Men \in \mathbb{R}_{>0}$
+is the per-tick price budget. The price is declared by the domain: the gate reads it from the
+proposal and does not measure it, which Remark~\ref{rem:price} prices. The
+\emph{residue} of $F$ is $\Omega \setminus \operatorname{im}(\pi)$.
 \end{definition}
 
 Because $\pi$ is a compression, it discards information, and no constraint in $M$ can refer to
@@ -124,7 +128,7 @@ residue would make $\pi$ surjective onto $\Omega$, contradicting boundedness.
 \begin{definition}[Proposal]\label{def:proposal}
 A \emph{proposal} at tick $t$ is a pair $p = (x', a)$ with $x' \in S$ and
 $a = \mathrm{probe\_permitted} \in \{\top, \bot\}$. Write $\mathcal{P}$ for the set of
-proposals; $\varepsilon(p)$ is the cost of deciding $p$.
+proposals; $\varepsilon(p)$ is the declared price of $p$, supplied by the domain.
 \end{definition}
 
 \begin{definition}[Gate]\label{def:gate}
@@ -213,6 +217,27 @@ parameter digests, because a parameter that returns to a value it held at the co
 digest unchanged while the move is real.
 \end{remark}
 
+\begin{remark}[The budget checks a declaration]\label{rem:price}
+$C_4$ compares $\varepsilon(p)$ with $\Men$, and $\varepsilon(p)$ is supplied by the domain.
+Nothing in the framework verifies it. The gate sees the frame and the proposal and no third
+thing, and the quantity a budget bounds is in the ordinary case billed by somebody else and
+known only after the act, so a proposer with a reason to be admitted has a reason to
+under-declare and the condition cannot tell.
+
+Measured over 400 ticks with $\Men = 10$ tokens and a true cost drawn uniformly from 1 to 50. A
+truthful proposer is refused 321 times, admits nothing costing more than 10, and spends 450
+tokens against a budget of 4{,}000. A proposer that declares $\min(\text{cost}, 5)$ is refused 0
+times, admits all 400 acts including one costing 50, and spends 10{,}095 tokens, 252\% of the
+budget the frame believed it was enforcing, while its declared total of 1{,}929 stays under it.
+The gate reports no failure at any tick, because no predicate it evaluated was violated.
+
+The guarantee is therefore conditional on a sixth assumption the framework does not name: that
+the price is honest. A sixth predicate would not repair this, since it would be evaluated on the
+same unverified number. The repair is an independent measurement in the domain: where the price
+can be known before the act, measure it and pass the measurement; where it cannot, the budget is
+advisory and should be described as such.
+\end{remark}
+
 \begin{remark}[Measurement]\label{rem:frames}
 A scheduler that redraws capacity each tick breaches its invariant on 15\%, 55\% and 90\% of
 20 seeds at 120, 240 and 480 ticks, and on 0 of 240 runs when capacity updates are floored at
@@ -251,7 +276,7 @@ then $P(p) = \bot$ for every $p \in \mathcal{P}$.
  & Repair locus & Mechanism \\
 \midrule
 $C_3$ & proposal & select another post-state $x'$ \\
-$C_4$ & proposal & reduce probe cost or decompose the check \\
+$C_4$ & proposal & reduce the price or decompose the check \\
 $C_5$ & proposal & defer to an atomic boundary \\
 $C_1$ & evidence & refresh the snapshot \\
 $C_2$ & \textbf{frame} & raise $\vsys$ or shed load upstream \\
@@ -615,6 +640,7 @@ Observation is decided, not sampled & proved, tested & solver query against the 
 The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, residue zero \\
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
 The gate pays for itself below a price & measured & tool loop, three arms; pays at 25, not at 50 \\
+$C_4$ bounds a declared price, not a measured one & measured & 400 ticks, truthful proposer against one that under-declares: 0 refusals and 252\% of budget in the second \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim and the method that checks it. ``Proved'' means derived from
@@ -637,6 +663,10 @@ a model, not the thing itself.}
         so they test the interface, not the conditions.
   \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
         says when a system must stop, not how to make it faster.
+  \item The budget checks a declaration (Remark~\ref{rem:price}). A proposer that under-declares
+        $\varepsilon$ is admitted every time and spends 252\% of the budget while the gate reports
+        no violation. Price honesty is a sixth assumption, untested and untestable from inside the
+        gate, and where the price cannot be measured before the act the budget is advisory.
   \item The residue of Definition~\ref{def:frame} is real: a frame cannot see what it cut
         away, so no result here rules out a failure mode that lives entirely in the discarded
         part.
