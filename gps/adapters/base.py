@@ -25,6 +25,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+import threading
+
 import z3
 from pydantic import BaseModel, ConfigDict
 
@@ -162,6 +164,9 @@ class DomainAdapter(ABC):
                 solver.add(const == z3.RealVal(float(value)))
 
 
+_DECIDING = threading.Lock()
+
+
 class SchemaGate:
     """``C1 ∧ … ∧ C5`` over whatever sorts the adapter declares.
 
@@ -174,6 +179,18 @@ class SchemaGate:
         self._adapter = adapter
 
     def evaluate(self, ev: Evidence, p: Proposal) -> GateResult:
+        if not _DECIDING.acquire(blocking=False):
+            raise RuntimeError(
+                "SchemaGate refuses to decide concurrently: z3's default context is process-global "
+                "and not thread-safe, and two decisions at once corrupt the solver or abort the "
+                "interpreter rather than failing cleanly. Shard by process."
+            )
+        try:
+            return self._decide(ev, p)
+        finally:
+            _DECIDING.release()
+
+    def _decide(self, ev: Evidence, p: Proposal) -> GateResult:
         a = self._adapter
         solver = z3.Solver()
         solver.set("timeout", 5_000)

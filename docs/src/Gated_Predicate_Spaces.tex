@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.17.
+% Gated Predicate Spaces — Version 3.18.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.17},
+  pdfsubject={Version 3.18},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.17)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.18)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.17}
+  {\normalsize December 2026, Version 3.18}
 \end{center}
 
 \vspace{4pt}
@@ -560,6 +560,13 @@ percentile. Pooling the 4,400 decisions, none exceeded the budget at 10, 50, 100
 per second, 0.9\% did at 1 kHz, and all did at 2 kHz. The envelope is about 1 kHz per domain on one
 core, and because the four domains are independent, a deployment shards by domain before it
 optimises anything else.
+
+Threads are not a way to scale it. z3's default context is process-global, and two decisions at
+once abort the interpreter rather than failing, so the gate refuses concurrency instead of
+corrupting; sequential decisions agree across threads, twelve verdicts against twelve, so the
+supported shape is one process per shard. Four processes give 1,727 decisions per second against
+742 in one. The tail does not drift with state: over 4,000 decisions in one domain the median holds
+at 1.39 ms and the 99th percentile moves from 1.87 to 1.92 ms between the first and last thousand.
 
 Beyond the envelope the choice is to refuse or to bypass, and the two are not symmetric. Over 1,200
 ticks per domain the gate refuses 2,156 proposals; committing those instead leaves the domain
