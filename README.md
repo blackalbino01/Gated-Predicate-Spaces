@@ -10,6 +10,27 @@ one of four operators. Time is an input, not a clock. Python 3.11+, `z3-solver`,
 
 ---
 
+## Start here
+
+```bash
+pip install -e ".[test]"            # z3-solver>=4.12,<5 and pydantic
+python -m pytest tests -q           # 252 tests, ~50 s
+python examples/one_decision.py     # one decision, printed
+```
+
+The paper is `docs/Gated_Predicate_Spaces.pdf`. Every figure it prints is reproduced by
+`benchmarks/verify_paper.py`. The companion repository
+(`blackalbino01/Gated-Predicate-Spaces-Experiments`) runs every benchmark and checks every
+number the paper prints, against this code.
+
+What this does not do, in three lines: it does not prove an invariant you cannot state; it
+does not create capacity, so a rate deficit needs upstream shedding or more capacity, not a
+better predicate (Proposition 3); and it does not survive a frame shift, it detects one.
+Section 3 states the full list, and `WALKTHROUGH.md` maps each claim to the code and the test
+that holds it.
+
+---
+
 ## 1. Definitions
 
 ### 1.1 Layers
@@ -145,7 +166,7 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 250 tests, ~49 s
+python -m pytest tests -q           # 252 tests, ~50 s
 python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
@@ -159,6 +180,10 @@ python -m gps frame --all           # every adapter's frame contract
 ```
 
 `verify_paper.py` exits non-zero if any printed figure disagrees with the code.
+
+The `z3-solver<5` pin is deliberate. Version 5 changes cost behaviour and fails
+`tests/test_z3_budget.py`, which asserts that the solver's cost is not a function of input
+size — a claim the paper relies on.
 
 `../gps-experiments/verify.sh` runs both suites and every benchmark in the companion
 repository, and exits non-zero if any number the paper prints has moved.
@@ -285,7 +310,7 @@ gps/
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
 examples/          one_decision.py (paper §9.1), tool_agent_demo.py
-tests/             250 tests
+tests/             252 tests
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex (TinyTeX works, no root needed)
