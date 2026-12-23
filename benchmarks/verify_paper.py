@@ -231,13 +231,19 @@ def prose_invariants() -> int:
         claims = body[start:body.find("\n## ", start + 5)] if start >= 0 else ""
         known = {re.sub(r"(?<=\d),(?=\d)", "", n) for n in re.findall(r"\d[\d,]*", source)}
         pins_file = BENCH.parent.parent / "gps-experiments" / "verify.sh"
-        if pins_file.exists():
+        stated = {n for n in re.findall(r"(?<![\w.])(\d{3,}(?:,\d{3})?)(?![\w.])", claims)
+                  if re.sub(r"(?<=\d),(?=\d)", "", n) not in known}
+        if not pins_file.exists():
+            # With only this repository checked out the pins are not here, and a number the paper
+            # does not print cannot be cleared. Say so rather than call it unbacked.
+            print(f"  {'readme claims: numbers backed':<42}{'skipped':>9}   "
+                  f"pins absent; {len(stated)} not stated in the paper")
+        else:
             known |= {re.sub(r"(?<=\d),(?=\d)", "", value)
                       for _, value in re.findall(r'(?m)^check "([^"]+)" (\S+) ', pins_file.read_text())}
-        unbacked = sorted({n for n in re.findall(r"(?<![\w.])(\d{3,}(?:,\d{3})?)(?![\w.])", claims)
-                           if re.sub(r"(?<=\d),(?=\d)", "", n) not in known})
-        failures += 0 if not unbacked else 1
-        print(f"  {'readme claims: numbers backed':<42}{'ok' if not unbacked else 'UNBACKED':>9}   {unbacked or ''}")
+            unbacked = sorted(n for n in stated if re.sub(r"(?<=\d),(?=\d)", "", n) not in known)
+            failures += 0 if not unbacked else 1
+            print(f"  {'readme claims: numbers backed':<42}{'ok' if not unbacked else 'UNBACKED':>9}   {unbacked or ''}")
 
     for kind, names in (("undefined", cited - defined), ("uncited", defined - cited)):
         ok = not names
