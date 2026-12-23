@@ -20,6 +20,7 @@ Public surface::
     audit_frame, FrameAudit                  # can this adapter's stability check fire?
 """
 
+from .anchor import AnchorGuard, SnapshotAnchor
 from .decision_log import Decision, DecisionLog
 from .diagnose import FrameAudit, audit_frame
 from .engine import BaselineAgent, GatedAgent, RunLedger, pursuit_delta
@@ -55,6 +56,7 @@ __all__ = [
     "DELTA_MAX",
     "ROUTING_TABLE",
     "V_SYS_MIN",
+    "AnchorGuard",
     "AtemporalInvariantLayer",
     "AtomicFlashLoanEvaluator",
     "AtomicityViolation",
@@ -91,6 +93,7 @@ __all__ = [
     "RoutingMode",
     "RunLedger",
     "SandboxLedger",
+    "SnapshotAnchor",
     "TemporalLayer",
     "ToolCall",
     "ToolSpec",
