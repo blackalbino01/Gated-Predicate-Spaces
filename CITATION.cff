@@ -10,7 +10,7 @@ abstract: >-
 authors:
   - family-names: Auwal
     given-names: Hussaini Muhammad
-version: 3.26.0
+version: 3.27.0
 date-released: "2026-12-16"
 license: MIT
 repository-code: "https://github.com/blackalbino01/Gated-Predicate-Spaces"
