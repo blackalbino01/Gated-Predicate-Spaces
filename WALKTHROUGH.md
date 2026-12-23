@@ -74,7 +74,7 @@ machine and is reported as such.
 ## Three commands
 
 ```bash
-python -m pytest tests -q          # 252 tests
+python -m pytest tests -q          # the suite
 python examples/one_decision.py    # one decision, printed
 python benchmarks/verify_paper.py  # every figure the paper prints
 ```

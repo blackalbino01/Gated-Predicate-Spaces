@@ -34,3 +34,10 @@ def test_one_version_across_paper_package_and_citation():
     assert gps.__version__.rsplit(".", 1)[0] == paper.group(1), (
         f"the paper says {paper.group(1)}, the package says {gps.__version__}"
     )
+
+def test_the_document_title_matches_the_citation():
+    """The PDF metadata is what a library shows. It omitted "in Bounded Systems" for six releases."""
+    meta = re.search(r"pdftitle=\{([^}]*)\}", (ROOT / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text())
+    cited = re.search(r'^title: "([^"]+)"', (ROOT / "CITATION.cff").read_text(), re.M)
+    assert meta is not None and cited is not None
+    assert meta.group(1) == cited.group(1), f"metadata says {meta.group(1)!r}"
