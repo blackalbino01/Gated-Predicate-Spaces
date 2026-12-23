@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.23.
+% Gated Predicate Spaces — Version 3.24.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.23},
+  pdfsubject={Version 3.24},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.23)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.24)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.23}
+  {\normalsize December 2026, Version 3.24}
 \end{center}
 
 \vspace{4pt}
@@ -164,15 +164,18 @@ and only if $p \in \At$.
 \section{The form of the invariant region}
 
 \begin{proposition}[Capacity form]\label{prop:capacity}
-In each of the four domains of Section~\ref{sec:cross}, the region $M$ is a single
-inequality $\mathrm{obligation}(x) \le \mathrm{capacity}(x)$.
+In each of the four domains of Section~\ref{sec:cross}, the region $M$ contains a conjunct of
+the form $\mathrm{obligation}(x) \le \mathrm{capacity}(x)$, relating a quantity the act obliges
+to a quantity the state supplies. Two domains write it in that orientation and two as a
+non-negativity bound on the remainder, and $M$ carries typing bounds beside it.
 \end{proposition}
 
 \begin{proof}
-By cases. Flash loan: repayment $\le$ capital held. Packet scheduler: queue length $\le$
-service capacity. Tool agent: committed spend $\le$ balance. Network sender: bytes in flight
-$\le$ congestion window. In each case the constraint relates a quantity the act obliges to a
-quantity the state supplies, and admits no other form.
+By cases. Packet scheduler: queue length $\le$ service capacity. Network sender: bytes in flight
+$\le$ congestion window. Tool agent: committed spend $\le$ balance, written as the remainder
+balance $-$ spend $\ge 0$. Flash loan: the loss the act may take $\le$ capital held, written as
+post-capital $\ge 0$. The capacity conjunct takes this form in all four and no other; the
+remaining conjuncts are the bounds the sorts require, which no domain is without.
 \end{proof}
 
 \begin{remark}[Measurement]\label{rem:capacity}
@@ -180,10 +183,12 @@ Of the 69 boundary constants in the partition of Section~\ref{sec:errno}, 17 are
 errors: \texttt{ENOSPC}, \texttt{ENOMEM}, \texttt{EDQUOT}, \texttt{EMFILE}, \texttt{EFBIG},
 \texttt{ENOBUFS}, \texttt{EOVERFLOW} and ten others, 12.8\% of the vocabulary. Each
 instantiates that inequality. The count and the percentage are re-derived
-from the enumeration, and the derivation fails if the two disagree. The inequality is enforced,
-not merely expressible: at 480 ticks and seed 7 the refusals carrying $C_2$ number 94 in the
-flash loan, 286 in the scheduler, 15 in the window and 247 in the agent, so each domain's gate
-refuses a post-state that would breach its capacity.
+from the enumeration, and the derivation fails if the two disagree. The capacity conjunct is enforced, not merely expressible, and $C_3$ is what enforces it: a
+post-state that breaches it is refused in each of the four domains, asserted per adapter rather
+than observed. The rate condition $C_2$ bites separately, and at 480 ticks and seed 7 its
+refusals number 94 in the flash loan, 286 in the scheduler, 15 in the window and 247 in the
+agent. A rate refusal is not a capacity breach: $C_2$ keeps the conjunct satisfiable over time,
+and $C_3$ checks it.
 \end{remark}
 
 \section{Admissibility and soundness}
@@ -632,7 +637,7 @@ Refinement (i)--(ii) never widen admission; (iii) does & proved, tested & \textt
 Refinement (iii) holds on a real schema & measured & five migrations against a live table \\
 The five conditions and four operators are exhaustive & measured, argument & total partitions of two closed vocabularies (133 errno, 40 HTTP); not a proof about failure in general \\
 Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses, 56 without a network; C4 only with one; 133-entry audit \\
-Capacity law holds across domains & measured & a capacity breach refused in each of four domains \\
+Capacity conjunct present in all four regions & tested & a breaching post-state refused with $C_3$ in each of four domains \\
 The gate agrees with the engine on the shared vocabulary & measured & 1{,}050 probes, 0 disagreements; 3 cases outside it, 1 admitting what the kernel refuses \\
 Each model's boundary is stated with a case & measured & three cases, one per oracle \\
 No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \\
