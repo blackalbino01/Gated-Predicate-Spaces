@@ -55,3 +55,23 @@ def test_the_version_in_the_pdf_is_the_declared_one(pdf_text: str) -> None:
     declared = re.search(r'^version = "(\d+\.\d+)\.', (ROOT / "pyproject.toml").read_text(), re.M)
     assert declared is not None
     assert f"v{declared.group(1)}" in pdf_text, f"the PDF was not built from version {declared.group(1)}"
+
+
+def test_no_double_hyphen_survives_into_the_text(pdf_text: str) -> None:
+    """In LaTeX `--` is an en dash and `---` an em dash. One printed literally is a typo."""
+    assert "--" not in pdf_text
+
+
+def dangling_dashes(text: str) -> list[str]:
+    return [line for line in text.splitlines() if re.search(r"\s[\u2013\u2014-]$", line)]
+
+
+def test_no_line_ends_on_a_dash(pdf_text: str) -> None:
+    """A break after an em dash leaves it hanging at the margin."""
+    dangling = dangling_dashes(pdf_text)
+    assert not dangling, f"dash at end of line: {dangling[:3]}"
+
+
+def test_the_dangling_dash_predicate_catches_one() -> None:
+    assert dangling_dashes("a word \u2014\nnext line") == ["a word \u2014"]
+    assert dangling_dashes("a word \u2014 next") == []
