@@ -215,6 +215,16 @@ def prose_invariants() -> int:
     env = {label: kind for kind, label in
            re.findall(r"\\begin\{(proposition|theorem)\}.*?\\label\{([^}]+)\}", source,
                       flags=re.S)}
+    # A generated number is only generated if the paper cites it: a fact defined and never used is a
+    # number the paper dropped, and a macro used without a definition stops the build rather than
+    # printing the wrong figure, which is the failure mode worth having.
+    facts_file = tex.parent / "facts.tex"
+    defined = set(re.findall(r"\\newcommand\{\\fact(\w+)\}", facts_file.read_text()))
+    cited = set(re.findall(r"\\fact(\w+)", source))
+    for kind, names in (("undefined", cited - defined), ("uncited", defined - cited)):
+        ok = not names
+        failures += 0 if ok else 1
+        print(f"  {f'facts {kind}':<42}{'ok' if ok else 'BROKEN':>9}   {sorted(names)}")
     for word, target in re.findall(r"(Proposition|Theorem)~\\ref\{([^}]+)\}", source):
         actual = env.get(target)
         if actual is None:

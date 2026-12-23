@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.25.
+% Gated Predicate Spaces — Version 3.26.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -26,18 +26,19 @@
 \usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xurl}
+\input{facts}   % generated from the gate's pins; see benchmarks/paper_facts.py
 \urlstyle{same}
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.25},
+  pdfsubject={Version 3.26},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.25)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.26)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +81,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.25}
+  {\normalsize December 2026, Version 3.26}
 \end{center}
 
 \vspace{4pt}
@@ -632,8 +633,8 @@ that has since moved.
 
 Each entry carries a digest of the entry before it, so an edited, reordered or spliced record fails
 verification. A record with its tail removed does not: the surviving prefix still agrees with
-itself, and nothing inside the file contradicts it. Over 2{,}000 decisions the record verifies
-intact, rejects an entry mutated at position 1{,}000, and is blind to the removal of its last entry;
+itself, and nothing inside the file contradicts it. Over \factRtbRecords{} decisions the record verifies
+intact, rejects an entry mutated at position \factRtbTamperAt{}, and is blind to the removal of its last entry;
 comparing the final digest against an anchor recorded elsewhere catches the removal. The record
 therefore cannot certify its own completeness, and this is the residue argument of
 Definition~\ref{def:frame} one level up: what the record proves is what lies between its first entry
@@ -670,7 +671,7 @@ The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, r
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
 The gate pays for itself below a price & measured & tool loop, three arms; pays at 25, not at 50 \\
 $C_4$ bounds a declared price, not a measured one & measured & 400 ticks, truthful proposer against one that under-declares: 0 refusals and 252\% of budget in the second \\
-Decisions are recorded, not re-derived & measured & 2{,}000 entries, tamper at 1{,}000 caught, a removed tail caught only by an anchor \\
+Decisions are recorded, not re-derived & measured & \factRtbRecords{} entries, tamper at \factRtbTamperAt{} caught, a removed tail caught only by an anchor \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim and the method that checks it. ``Proved'' means derived from
@@ -729,13 +730,14 @@ a model, not the thing itself.}
         \texttt{NarrativeAbsorption} and \texttt{TemporalDelay} are state-preserving by their
         definitions, so the ladder evidence cannot separate them from a bare reject, and a domain
         that separated them would have to give them effects their definitions do not describe.
-  \item The four operators are selected from the conditions the gate names. A failure the gate
-        cannot name has no operator, so feedforward addresses expressible failure before the act
-        and what lives in the residue remains there at the router as well. The disagreement between
-        a model and the system it models is measured and stated with a case
-        (Remark~\ref{rem:boundary}), but it does not select an operator, because it arrives as a
-        mismatch rather than as a failed condition. A router that acted on mismatches would need an
-        anchor to compare against, which is the same commitment the record of
+  \item The four operators are selected from the conditions the gate names, and the selection is
+        total: an input that names no condition takes the default, which is the operator $C_1$
+        selects. A disagreement between a model and the system it models arrives as a mismatch
+        rather than as a failed condition, so it selects the operator reserved for a stale
+        coupling and is deferred --- indistinguishable, downstream, from waiting for a signal that
+        cannot arrive. The mismatch is measured and stated with a case
+        (Remark~\ref{rem:boundary}); it is not routed, and a router that acted on one would need an
+        anchor to compare against, the same commitment the record of
         Section~\ref{sec:record} cannot supply from inside itself.
 \end{itemize}
 
