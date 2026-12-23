@@ -224,26 +224,37 @@ def prose_invariants() -> int:
     # The README's claims table is public and nobody was checking it: it stated "104 of the 133
     # constants", a number the paper never prints, and that was true only because the analysis
     # happened to agree. Every count it states must be printed in the paper or produced by a pin.
+    blocks = []
     readme = BENCH.parent / "README.md"
     if readme.exists():
         body = readme.read_text()
         start = body.find("## 2.")
-        claims = body[start:body.find("\n## ", start + 5)] if start >= 0 else ""
-        known = {re.sub(r"(?<=\d),(?=\d)", "", n) for n in re.findall(r"\d[\d,]*", source)}
+        blocks.append(("readme claims", body[start:body.find("\n## ", start + 5)] if start >= 0 else ""))
+    walk = BENCH.parent / "WALKTHROUGH.md"
+    if walk.exists():
+        body = walk.read_text()
+        start = body.find("## The numbers you will see quoted")
+        blocks.append(("walkthrough numbers", body[start:] if start >= 0 else ""))
+    if blocks:
+        known = {re.sub(r"(?<=\d),(?=\d)", "", n)
+                 for n in re.findall(r"\d[\d,]*", source.replace("{,}", ","))}
         pins_file = BENCH.parent.parent / "gps-experiments" / "verify.sh"
-        stated = {n for n in re.findall(r"(?<![\w.])(\d{3,}(?:,\d{3})?)(?![\w.])", claims)
-                  if re.sub(r"(?<=\d),(?=\d)", "", n) not in known}
-        if not pins_file.exists():
-            # With only this repository checked out the pins are not here, and a number the paper
-            # does not print cannot be cleared. Say so rather than call it unbacked.
-            print(f"  {'readme claims: numbers backed':<42}{'skipped':>9}   "
-                  f"pins absent; {len(stated)} not stated in the paper")
-        else:
+        has_pins = pins_file.exists()
+        if has_pins:
             known |= {re.sub(r"(?<=\d),(?=\d)", "", value)
                       for _, value in re.findall(r'(?m)^check "([^"]+)" (\S+) ', pins_file.read_text())}
+        for name, block in blocks:
+            stated = {n for n in re.findall(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d{3,})(?![\w.])", block)
+                      if re.sub(r"(?<=\d),(?=\d)", "", n) not in known}
+            if not has_pins:
+                # With only this repository checked out the pins are not here, and a number the
+                # paper does not print cannot be cleared. Say so rather than call it unbacked.
+                print(f"  {name + ': numbers backed':<42}{'skipped':>9}   "
+                      f"pins absent; {len(stated)} not stated in the paper")
+                continue
             unbacked = sorted(n for n in stated if re.sub(r"(?<=\d),(?=\d)", "", n) not in known)
             failures += 0 if not unbacked else 1
-            print(f"  {'readme claims: numbers backed':<42}{'ok' if not unbacked else 'UNBACKED':>9}   {unbacked or ''}")
+            print(f"  {name + ': numbers backed':<42}{'ok' if not unbacked else 'UNBACKED':>9}   {unbacked or ''}")
 
     for kind, names in (("undefined", cited - defined), ("uncited", defined - cited)):
         ok = not names
