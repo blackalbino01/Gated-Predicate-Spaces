@@ -105,4 +105,4 @@ __all__ = [
     "pursuit_delta",
 ]
 
-__version__ = "3.28.0"
+__version__ = "3.29.0"
