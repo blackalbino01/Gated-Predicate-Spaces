@@ -19,7 +19,9 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
+from .anchor import SnapshotAnchor
 from .layers import AtemporalInvariantLayer, TemporalLayer
+from .observation import Observation
 from .models import GroundState, ProbeOutcome
 
 
@@ -115,11 +117,32 @@ class AtomicFlashLoanEvaluator:
         return tuple(float(d) * scale for d in delta)
 
     # ------------------------------------------------------------------- probe
-    def probe(self, delta: Sequence[float], tick: int = 0) -> ProbeOutcome:
-        """Run one atomic candidate transition from the current live state."""
+    def probe(
+        self,
+        delta: Sequence[float],
+        tick: int = 0,
+        anchor: SnapshotAnchor | None = None,
+        world: Observation | None = None,
+    ) -> ProbeOutcome:
+        """Run one atomic candidate transition from the current live state.
+
+        Supplying ``anchor`` and ``world`` makes C1 a comparison rather than an assumption: if the
+        world is no longer the one the decision was computed from, the candidate is refused before
+        the shadow copy is taken. Without them the probe behaves as it always has.
+        """
         current = self._temporal.x
         if len(delta) != current.dim:
             raise ValueError("delta arity mismatch")
+
+        if anchor is not None and world is not None and not anchor.describes(world):
+            # C1 with evidence: the snapshot the decision read no longer describes the world.
+            self._refused += 1
+            return ProbeOutcome(
+                committed=False,
+                state=current,
+                epsilon=0.0,
+                reason="refused: C1, the world moved under the decision",
+            )
 
         fee = self.fee(delta)
         if fee > self._eps_cap:

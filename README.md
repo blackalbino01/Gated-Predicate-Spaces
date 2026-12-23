@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.27).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.28).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -42,7 +42,7 @@ that holds it.
 | `G × V` | temporal layer, writable | `layers.TemporalLayer` |
 | `M = ⋂ M_i` | invariant layer, never written | `layers.AtemporalInvariantLayer` |
 | `x(t) ⊕ Δ` | post-state of a proposal | `sandbox` shadow copy |
-| `digest(snapshot)` | the world a decision read, as an identity | `anchor.SnapshotAnchor` |
+| `digest(snapshot)` | the world a decision read, as an identity | `anchor.SnapshotAnchor`, `sandbox.probe(anchor=, world=)` |
 
 ### 1.2 The five conditions
 
@@ -324,4 +324,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.27). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.28). `docs/Gated_Predicate_Spaces.pdf`.

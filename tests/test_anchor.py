@@ -12,6 +12,7 @@ import pytest
 
 from gps.anchor import AnchorGuard, SnapshotAnchor, digest
 from gps.observation import Observation
+from gps.scenario import build_invariant_layer, build_sandbox, build_temporal_layer
 
 
 def obs(**values: int | bool | None) -> Observation:
@@ -56,3 +57,31 @@ def test_every_observed_field_can_invalidate_the_snapshot(field: str, value: int
     world = obs(balance=100, locked=False, version=1)
     moved = obs(**{**world.values, field: value})
     assert not SnapshotAnchor.of(world).describes(moved), f"{field} moved and the anchor did not see it"
+
+
+# ----------------------------------------------------------------- the probe
+def _sandbox():
+    temporal = build_temporal_layer()
+    return build_sandbox(temporal, build_invariant_layer()), (0.0,) * temporal.x.dim
+
+
+def test_the_probe_refuses_when_the_world_moved_under_the_decision():
+    sandbox, delta = _sandbox()
+    anchor = SnapshotAnchor.of(obs(balance=100))
+    out = sandbox.probe(delta, anchor=anchor, world=obs(balance=99))
+    assert out.committed is False
+    assert "C1" in out.reason
+    assert out.epsilon == 0.0, "a refusal for staleness costs nothing; no shadow copy was taken"
+
+
+def test_the_probe_proceeds_when_the_world_is_where_the_decision_left_it():
+    sandbox, delta = _sandbox()
+    anchor = SnapshotAnchor.of(obs(balance=100))
+    out = sandbox.probe(delta, anchor=anchor, world=obs(balance=100))
+    assert out.committed is True
+
+
+def test_a_probe_without_an_anchor_behaves_as_it_always_has():
+    sandbox, delta = _sandbox()
+    out = sandbox.probe(delta)
+    assert out.committed is True
