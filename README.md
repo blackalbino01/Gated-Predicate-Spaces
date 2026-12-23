@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.24).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.25).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -14,7 +14,7 @@ one of four operators. Time is an input, not a clock. Python 3.11+, `z3-solver`,
 
 ```bash
 pip install -e ".[test]"            # z3-solver>=4.12,<5 and pydantic
-python -m pytest tests -q           # 252 tests, ~50 s
+python -m pytest tests -q           # ~50 s
 python examples/one_decision.py     # one decision, printed
 ```
 
@@ -166,7 +166,7 @@ Stated as claims about what the code does and does not establish.
 
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
-python -m pytest tests -q           # 252 tests, ~50 s
+python -m pytest tests -q           # ~50 s
 python examples/one_decision.py     # the worked example of §9.1
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
@@ -310,7 +310,7 @@ gps/
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
 examples/          one_decision.py (paper §9.1), tool_agent_demo.py
-tests/             252 tests
+tests/             the suite the gate and CI run
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex (TinyTeX works, no root needed)
@@ -322,4 +322,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.24). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.25). `docs/Gated_Predicate_Spaces.pdf`.

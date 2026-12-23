@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.24.
+% Gated Predicate Spaces — Version 3.25.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.24},
+  pdfsubject={Version 3.25},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.24)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.25)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.24}
+  {\normalsize December 2026, Version 3.25}
 \end{center}
 
 \vspace{4pt}
@@ -218,7 +218,11 @@ contraposition of Theorem~\ref{thm:soundness}, an observed breach is either an e
 admission or a frame shift, and the two are separable by whether any commit lies between the
 parameter change and the breach. The implementation counts changes rather than comparing
 parameter digests, because a parameter that returns to a value it held at the commit leaves a
-digest unchanged while the move is real.
+digest unchanged while the move is real. Counting sees only the parameters an adapter declares, so
+an adapter whose invariant reads a quantity it does not report has its stability hypothesis checked
+vacuously: the loop observes a still frame while the region moves. The implementation audits each
+adapter's invariant against the names it declares and reports the difference, so an undeclared
+input is a diagnosis rather than a silent assumption.
 \end{remark}
 
 \begin{remark}[The budget checks a declaration]\label{rem:price}
@@ -617,6 +621,24 @@ is missed, refuse, because lateness is exactly the condition $C_1$ refuses on, s
 a refusal the gate would have made anyway, while a commit taken instead is an act nothing checked.
 
 \clearpage
+\section{The record of decisions}\label{sec:record}
+
+A refusal is only auditable if it can be read back. Each tick appends one entry carrying the
+verdict, the conditions that failed, the operator the router chose, and the frame epoch under which
+the decision was reached. The epoch is absolute --- the number of frame changes since the run began
+--- and it is stored per entry rather than reconstructed from the final state, which is what makes a
+breach attributable after the fact instead of re-derived by re-running the scenario under a frame
+that has since moved.
+
+Each entry carries a digest of the entry before it, so an edited, reordered or spliced record fails
+verification. A record with its tail removed does not: the surviving prefix still agrees with
+itself, and nothing inside the file contradicts it. Over 2{,}000 decisions the record verifies
+intact, rejects an entry mutated at position 1{,}000, and is blind to the removal of its last entry;
+comparing the final digest against an anchor recorded elsewhere catches the removal. The record
+therefore cannot certify its own completeness, and this is the residue argument of
+Definition~\ref{def:frame} one level up: what the record proves is what lies between its first entry
+and an anchor held outside it, and completeness is a commitment rather than a property of the file.
+
 \section{Status of each claim}\label{sec:status}
 
 \begin{table}[htbp]
@@ -648,6 +670,7 @@ The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, r
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
 The gate pays for itself below a price & measured & tool loop, three arms; pays at 25, not at 50 \\
 $C_4$ bounds a declared price, not a measured one & measured & 400 ticks, truthful proposer against one that under-declares: 0 refusals and 252\% of budget in the second \\
+Decisions are recorded, not re-derived & measured & 2{,}000 entries, tamper at 1{,}000 caught, a removed tail caught only by an anchor \\
 \bottomrule
 \end{tabular}
 \caption{Status of each claim and the method that checks it. ``Proved'' means derived from
@@ -706,6 +729,14 @@ a model, not the thing itself.}
         \texttt{NarrativeAbsorption} and \texttt{TemporalDelay} are state-preserving by their
         definitions, so the ladder evidence cannot separate them from a bare reject, and a domain
         that separated them would have to give them effects their definitions do not describe.
+  \item The four operators are selected from the conditions the gate names. A failure the gate
+        cannot name has no operator, so feedforward addresses expressible failure before the act
+        and what lives in the residue remains there at the router as well. The disagreement between
+        a model and the system it models is measured and stated with a case
+        (Remark~\ref{rem:boundary}), but it does not select an operator, because it arrives as a
+        mismatch rather than as a failed condition. A router that acted on mismatches would need an
+        anchor to compare against, which is the same commitment the record of
+        Section~\ref{sec:record} cannot supply from inside itself.
 \end{itemize}
 
 \section{Worked example}\label{sec:worked}
