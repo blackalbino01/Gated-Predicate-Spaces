@@ -51,11 +51,11 @@ the difference between a loop and a repair.
 
 | number | what it means | where |
 |---|---|---|
-| **222** | proposals admitted by the published ladder order over 480 ticks | paper §7, `benchmarks/run_comparison.py` |
-| **226** | admitted by the best order found, one that puts C4 first | paper §7 |
-| **340/340** | frame attribution correct, against 337/340 for parameter digests | paper §3, `tests/test_stability.py` |
-| **2,156 / 211** | proposals refused over 1,200 ticks, and how many of those would break the invariant if committed anyway | paper §12, `../gps-experiments/benchmarks/realtime.py` |
-| **~470 /s** | decisions per second per domain on one core, at half the C1 deadline | paper §12, `../gps-experiments/benchmarks/realtime.py` |
+| **222** | proposals admitted by the published ladder order over 480 ticks | `benchmarks/run_comparison.py` |
+| **226** | admitted by the best order found, one that puts C4 first | `benchmarks/ladder_search.py` |
+| **340/340** | frame attribution correct, against 337/340 for parameter digests | `tests/test_stability.py` |
+| **2,156 / 211** | proposals refused over 1,200 ticks, and how many of those would break the invariant if committed anyway | `../gps-experiments/benchmarks/realtime.py` |
+| **~470 /s** | decisions per second per domain on one core, at half the C1 deadline | `../gps-experiments/benchmarks/realtime.py` |
 
 The first two are counts of *admissibility*, not speed. The last is a measurement on one
 machine and is reported as such.

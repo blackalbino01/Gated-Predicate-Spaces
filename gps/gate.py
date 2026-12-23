@@ -1,6 +1,6 @@
 """The deductive routing gate ``P : G × V × M → {SAT, UNSAT}``.
 
-Section 4 of the whitepaper states that an update fires iff the conjunction of
+The whitepaper defines an update to fire iff the conjunction of
 five enabling conditions is satisfiable:
 
 ``C1 ∧ C2 ∧ C3 ∧ C4 ∧ C5 = SAT``

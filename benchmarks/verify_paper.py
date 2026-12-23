@@ -75,13 +75,13 @@ def comparison_claims() -> list[Claim]:
         Claim("Table 4", "gated net ε per valid commit", 1.08, net(gps), 0.005),
         Claim("Table 4", "naive net ε per valid commit", 7.46, net(naive), 0.005),
         Claim("Table 4", "clamped net ε per valid commit", 6.53, net(clamped), 0.005),
-        Claim("§7", "naive invariant-violation cycles", 17.0, naive["violations"], 0.0),
-        Claim("§7", "naive ruin events", 4.0, naive["ruin_events"], 0.0),
-        Claim("§7", "clamped invariant-violation cycles", 17.0, clamped["violations"], 0.0),
-        Claim("§7", "clamped ruin events", 4.0, clamped["ruin_events"], 0.0),
-        Claim("§7", "cost reduction vs clamped", 6.0, net(clamped) / net(gps),
+        Claim("measured", "naive invariant-violation cycles", 17.0, naive["violations"], 0.0),
+        Claim("measured", "naive ruin events", 4.0, naive["ruin_events"], 0.0),
+        Claim("measured", "clamped invariant-violation cycles", 17.0, clamped["violations"], 0.0),
+        Claim("measured", "clamped ruin events", 4.0, clamped["ruin_events"], 0.0),
+        Claim("measured", "cost reduction vs clamped", 6.0, net(clamped) / net(gps),
               lo=6.0, hi=6.9, unit="×"),
-        Claim("§7", "cost reduction vs naive", 6.9, net(naive) / net(gps),
+        Claim("measured", "cost reduction vs naive", 6.9, net(naive) / net(gps),
               lo=6.0, hi=6.9, unit="×"),
     ]
     return c
@@ -102,16 +102,16 @@ def ablation_claims() -> list[Claim]:
     gap = 100 * (full["ruin_adjusted_cost"] - c345["ruin_adjusted_cost"]) / c345["ruin_adjusted_cost"]
 
     return [
-        Claim("§7", "cheapest single condition (C3)", 198.1, c3_only["ruin_adjusted_cost"], 0.06, "ε"),
-        Claim("§7", "no gate", 236.1, no_gate["ruin_adjusted_cost"], 0.06, "ε"),
-        Claim("§7", "full conjunction", 157.6, full["ruin_adjusted_cost"], 0.06, "ε"),
-        Claim("§7", "C3∧C4∧C5", 155.8, c345["ruin_adjusted_cost"], 0.06, "ε"),
-        Claim("§7", "full vs best subset", 1.2, gap, 0.06, "%"),
-        Claim("§7", "reverts with C3 removed", 17.9, no_c3["reverts"], 0.06),
+        Claim("measured", "cheapest single condition (C3)", 198.1, c3_only["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("measured", "no gate", 236.1, no_gate["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("measured", "full conjunction", 157.6, full["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("measured", "C3∧C4∧C5", 155.8, c345["ruin_adjusted_cost"], 0.06, "ε"),
+        Claim("measured", "full vs best subset", 1.2, gap, 0.06, "%"),
+        Claim("measured", "reverts with C3 removed", 17.9, no_c3["reverts"], 0.06),
         Claim("Table 4", "reverts with C3 active", 0.0, full["reverts"], 0.0),
-        Claim("§7", "burn cost of removing C3", 27.2, penalty, 0.06, "ε"),
-        Claim("§7", "burn penalty of removing C3", 17.3, 100 * penalty / full["ruin_adjusted_cost"], 0.06, "%"),
-        Claim("§7/Table 4", "burn cut by activating C3", 14.7, cut, 0.06, "%"),
+        Claim("measured", "burn cost of removing C3", 27.2, penalty, 0.06, "ε"),
+        Claim("measured", "burn penalty of removing C3", 17.3, 100 * penalty / full["ruin_adjusted_cost"], 0.06, "%"),
+        Claim("Table 4", "burn cut by activating C3", 14.7, cut, 0.06, "%"),
     ]
 
 
@@ -130,11 +130,11 @@ def stuck_claims() -> list[Claim]:
     d = run("run_stuck_false.py", "--seeds", "20", "--ticks", "240")
     rows = {r["stuck_condition"]: r for r in d["rows"]}
     return [
-        Claim("§7", "ruin with a condition pinned false", 0.0,
+        Claim("measured", "ruin with a condition pinned false", 0.0,
               max(r["ruin_cycles"] for r in rows.values()), 0.0),
-        Claim("§7", "C1 deadlock cycles", 211.9, rows["C1"]["deadlock_cycles"], 0.1),
-        Claim("§7", "C2 deadlock cycles", 211.9, rows["C2"]["deadlock_cycles"], 0.1),
-        Claim("§7", "C5 deadlock cycles", 232.0, rows["C5"]["deadlock_cycles"], 0.1),
+        Claim("measured", "C1 deadlock cycles", 211.9, rows["C1"]["deadlock_cycles"], 0.1),
+        Claim("measured", "C2 deadlock cycles", 211.9, rows["C2"]["deadlock_cycles"], 0.1),
+        Claim("measured", "C5 deadlock cycles", 232.0, rows["C5"]["deadlock_cycles"], 0.1),
     ]
 
 
@@ -145,7 +145,7 @@ def routing_check() -> int:
     tex = (BENCH.parent / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text()
     printed = {f"C{n}": op for n, op in re.findall(r"\$C_(\d)\$ & \\texttt\{(\w+)\}", tex)}
 
-    print("\nRouting table — paper vs gps/unsat_router.py (§7)")
+    print("\nRouting table — paper vs gps/unsat_router.py")
     print(f"  {'cond':<7}{'router':<22}{'paper':<22}verdict")
     print("  " + "-" * 62)
     failures = 0
@@ -221,6 +221,24 @@ def prose_invariants() -> int:
     facts_file = tex.parent / "facts.tex"
     defined = set(re.findall(r"\\newcommand\{\\fact(\w+)\}", facts_file.read_text()))
     cited = set(re.findall(r"\\fact(\w+)", source))
+    # The README's claims table is public and nobody was checking it: it stated "104 of the 133
+    # constants", a number the paper never prints, and that was true only because the analysis
+    # happened to agree. Every count it states must be printed in the paper or produced by a pin.
+    readme = BENCH.parent / "README.md"
+    if readme.exists():
+        body = readme.read_text()
+        start = body.find("## 2.")
+        claims = body[start:body.find("\n## ", start + 5)] if start >= 0 else ""
+        known = {re.sub(r"(?<=\d),(?=\d)", "", n) for n in re.findall(r"\d[\d,]*", source)}
+        pins_file = BENCH.parent.parent / "gps-experiments" / "verify.sh"
+        if pins_file.exists():
+            known |= {re.sub(r"(?<=\d),(?=\d)", "", value)
+                      for _, value in re.findall(r'(?m)^check "([^"]+)" (\S+) ', pins_file.read_text())}
+        unbacked = sorted({n for n in re.findall(r"(?<![\w.])(\d{3,}(?:,\d{3})?)(?![\w.])", claims)
+                           if re.sub(r"(?<=\d),(?=\d)", "", n) not in known})
+        failures += 0 if not unbacked else 1
+        print(f"  {'readme claims: numbers backed':<42}{'ok' if not unbacked else 'UNBACKED':>9}   {unbacked or ''}")
+
     for kind, names in (("undefined", cited - defined), ("uncited", defined - cited)):
         ok = not names
         failures += 0 if ok else 1
@@ -244,12 +262,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     groups = [
-        ("Priced-ruin benchmark — 240 ticks, seed 7 (§7, Table 2)", comparison_claims),
+        ("Priced-ruin benchmark — 240 ticks, seed 7 (Table 2)", comparison_claims),
         ("ε_max calibration sweep — 20 seeds × 240 ticks (Table 2)", sweep_claims),
-        ("Forced-false sensitivity — 20 seeds × 240 ticks (§7)", stuck_claims),
+        ("Forced-false sensitivity — 20 seeds × 240 ticks", stuck_claims),
     ]
     if not args.quick:
-        groups.insert(1, ("2⁵ condition ablation — 32 subsets × 20 seeds (§7)", ablation_claims))
+        groups.insert(1, ("2⁵ condition ablation — 32 subsets × 20 seeds", ablation_claims))
 
     failures = routing_check() + prose_invariants()
     for title, fn in groups:

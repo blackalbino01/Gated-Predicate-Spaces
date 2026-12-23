@@ -1,4 +1,4 @@
-"""Deterministic feedforward operators ``T_k`` for UNSAT divergence (§5).
+"""Deterministic feedforward operators ``T_k`` for UNSAT divergence.
 
 When ``P = UNSAT`` the divergence is not erased and the system does not halt.
 It is routed through one of four operators:

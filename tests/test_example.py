@@ -1,4 +1,4 @@
-"""The paper quotes `examples/one_decision.py` verbatim (Section 10).
+"""The paper quotes `examples/one_decision.py` verbatim (the Worked example section).
 
 An example that is not executed rots, and one quoted in a paper rots into a false claim.
 So the output printed in the paper is asserted here, line by line.
@@ -27,7 +27,7 @@ def test_the_example_runs():
 
 
 def test_the_paper_output_block_is_exact():
-    """These six lines appear verbatim in Section 10."""
+    """These six lines appear verbatim in the Worked example section."""
     lines = output().splitlines()
     assert "evidence  age=1.0  v_env=1.377  v_sys=2.5" in lines
     assert "budget    eps_cap=4.0" in lines

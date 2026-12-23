@@ -26,7 +26,7 @@ number the paper prints, against this code.
 What this does not do, in three lines: it does not prove an invariant you cannot state; it
 does not create capacity, so a rate deficit needs upstream shedding or more capacity, not a
 better predicate (Theorem 2); and it does not survive a frame shift, it detects one.
-Section 3 states the full list, and `WALKTHROUGH.md` maps each claim to the code and the test
+The status table states the full list, and `WALKTHROUGH.md` maps each claim to the code and the test
 that holds it.
 
 ---
@@ -128,7 +128,7 @@ The routing table in the paper is compared row for row with `ROUTING_TABLE` by
 | 61 of 133 constants are reproduced by a syscall and all 133 are audited against the kernel's wording | measured | separate experiments repository |
 | the naive capacity identity is refuted by exactly the filesystem reservation | measured | separate experiments repository |
 | each model's boundary is stated with a case, in each direction, and no case has both admitting | measured | separate experiments repository |
-| four domains instantiate one object with different `M` | constructed | §2 and §6.3 of the paper |
+| four domains instantiate one object with different `M` | constructed | the definitions and refinement sections |
 | the partition is total over a second, independent vocabulary: 40 HTTP codes, 23 under the predicates, 17 exclusions, residue 0 | measured | separate experiments repository |
 | an observed breach is attributable to the frame or to the act: 340 planted breaches, the epoch attributes all 340, a digest 337 | measured | separate experiments repository |
 | the gate pays for itself at 25 tokens per evaluation and not at 50 in a tool loop | measured | separate experiments repository |
@@ -158,7 +158,7 @@ Stated as claims about what the code does and does not establish.
   order with `C4` ahead of both admits 226. Execution is not a variable — the gate admits a
   post-state or it does not — so this is an admissibility count, not a speed measurement. The
   order is a parameter (`SchemaLoop(..., order=...)`), so it can be varied without patching a
-  module global. §5 of the paper states this.
+  module global. The paper's section on the four operators states this.
 
 ---
 
@@ -167,7 +167,7 @@ Stated as claims about what the code does and does not establish.
 ```bash
 pip install -r requirements.txt     # or scripts/setup.sh, which also installs LaTeX
 python -m pytest tests -q           # ~50 s
-python examples/one_decision.py     # the worked example of §9.1
+python examples/one_decision.py     # the worked example of the paper
 python benchmarks/run_comparison.py # three-way, 240 ticks
 python benchmarks/run_ablation.py   # 32 subsets x 20 seeds
 python benchmarks/run_epsilon_sweep.py
@@ -192,24 +192,24 @@ repository, and exits non-zero if any number the paper prints has moved.
 
 ## 5. Symbols → code
 
-| paper | symbol | implementation |
-|---|---|---|
-| §2 state manifold | `Σ = {G, V, M, P}` | `models.GroundState`, `layers.TemporalLayer`, `layers.AtemporalInvariantLayer` |
-| §2 ground state | `x(t) = ⟨s(t), m(t), p(t)⟩` | `GroundState.vector`, `.coupled` |
-| §2 invariant | `M_i`, `∂M_i`, `∂M_i/∂t = 0` | `models.InvariantModel`, `.domain`, `ConfigDict(frozen=True)` |
-| §2 envelope | `∂M_safe = ⋂ M_i` | `layers.AtemporalInvariantLayer.safe_envelope` |
-| §3 telemetry | `v_env`, `v_sys` | `layers.TemporalLayer.v_env`, `.v_sys` |
-| §3 gate | `P(x) → {SAT, UNSAT}` | `gate.DeductiveRoutingGate.evaluate()` |
-| §4 `C1` | `t − t_last_fresh ≤ τ_stale` | `gate.CONDITION_NAMES[0]`, `GateConfig.tau_stale` |
-| §4 `C2` | `v_sys ≥ v_env` and `v_sys ≥ v_min` | `gate.CONDITION_NAMES[1]`, `GateConfig.v_min` |
-| §4 `C3` | `x ⊕ Δ_pred ∈ ∂M_safe` | `gate.CONDITION_NAMES[2]`, `GateSnapshot.predicted` |
-| §4 `C4` | `ε ≤ ε_max` and `Σε_window ≤ ε_window` | `gate.CONDITION_NAMES[3]`, `GateConfig.eps_cap`, `.eps_window_budget` |
-| §4 `C5` | act can be undone, so it may be probed | `gate.CONDITION_NAMES[4]` |
-| §5 routing | `T_k` | `unsat_router.ROUTING_TABLE` |
-| §5 correction | `δ_max` | `models.DELTA_MAX` → `FeedforwardRouter.delta_max` |
-| §6 sandbox | `ε`, borrow → verify → repay-or-revert | `sandbox.AtomicFlashLoanEvaluator.fee` |
-| §7 safeguards | four mechanisms | `engine.GatedAgent` |
-| §9.2 observation | row + invariant → verdict | `observation.check`, `Outcome` |
+| symbol | implementation |
+|---|---|
+| `Σ = {G, V, M, P}` | `models.GroundState`, `layers.TemporalLayer`, `layers.AtemporalInvariantLayer` |
+| `x(t) = ⟨s(t), m(t), p(t)⟩` | `GroundState.vector`, `.coupled` |
+| `M_i`, `∂M_i`, `∂M_i/∂t = 0` | `models.InvariantModel`, `.domain`, `ConfigDict(frozen=True)` |
+| `∂M_safe = ⋂ M_i` | `layers.AtemporalInvariantLayer.safe_envelope` |
+| `v_env`, `v_sys` | `layers.TemporalLayer.v_env`, `.v_sys` |
+| `P(x) → {SAT, UNSAT}` | `gate.DeductiveRoutingGate.evaluate()` |
+| `t − t_last_fresh ≤ τ_stale` | `gate.CONDITION_NAMES[0]`, `GateConfig.tau_stale` |
+| `v_sys ≥ v_env` and `v_sys ≥ v_min` | `gate.CONDITION_NAMES[1]`, `GateConfig.v_min` |
+| `x ⊕ Δ_pred ∈ ∂M_safe` | `gate.CONDITION_NAMES[2]`, `GateSnapshot.predicted` |
+| `ε ≤ ε_max` and `Σε_window ≤ ε_window` | `gate.CONDITION_NAMES[3]`, `GateConfig.eps_cap`, `.eps_window_budget` |
+| act can be undone, so it may be probed | `gate.CONDITION_NAMES[4]` |
+| `T_k` | `unsat_router.ROUTING_TABLE` |
+| `δ_max` | `models.DELTA_MAX` → `FeedforwardRouter.delta_max` |
+| `ε`, borrow → verify → repay-or-revert | `sandbox.AtomicFlashLoanEvaluator.fee` |
+| four mechanisms | `engine.GatedAgent` |
+| row + invariant → verdict | `observation.check`, `Outcome` |
 
 The gate is evaluated twice in different forms: as a pre-condition on `x(t)` over the
 snapshot, and as a post-condition on `x(t) ⊕ Δ` in the sandbox's shadow copy. The second
@@ -309,7 +309,7 @@ gps/
   scenario.py      manifolds M1/M2, factories
   middleware.py    @gated_tool, GatedAgentWrapper
 benchmarks/        comparison, ablation, epsilon sweep, forced-false, cross-domain, verify_paper
-examples/          one_decision.py (paper §9.1), tool_agent_demo.py
+examples/          one_decision.py (the paper's worked example), tool_agent_demo.py
 tests/             the suite the gate and CI run
 docs/
   Gated_Predicate_Spaces.pdf      the paper

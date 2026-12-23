@@ -1,6 +1,6 @@
 """The two-layer state space: temporal ``G × V`` and atemporal ``M``.
 
-Section 2 of the whitepaper splits the architecture in two:
+The whitepaper splits the state space in two:
 
 * :class:`TemporalLayer` — the live, continuously sampled side. It holds the
   committed ground state ``x(t) ∈ G``, measures the exogenous environmental

@@ -1,4 +1,4 @@
-"""Atomic flash-loan evaluator (whitepaper §6).
+"""Atomic flash-loan evaluator: the atomic boundary the paper requires.
 
 A candidate transition is executed twice: first against an isolated in-memory
 copy of the state with ``ẋ(t) = 0`` (the "off-chain symbolic simulation"), and

@@ -1,6 +1,6 @@
 """Domain adapters: the schema instantiated over different sorts.
 
-Section 2 of the specification states that the framework is a schema: it takes a
+The specification states that the framework is a schema: it takes a
 state space ``S``, a proposal relation ``T``, an invariant family ``M``, a cost
 functional ``ε`` and a budget ``ε_max`` as parameters, and constrains how they
 relate. This module is that claim in code.

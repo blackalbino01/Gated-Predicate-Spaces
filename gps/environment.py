@@ -5,7 +5,7 @@ agents observe. It is fully deterministic: every random draw is derived from
 ``(seed, tick)``, so a run is reproducible regardless of call order and the
 benchmark contains no wall-clock or LLM dependence.
 
-Injected disturbances (whitepaper §2.1, "sudden state spikes" and "adversarial
+Injected disturbances (the whitepaper's frame definitions, "sudden state spikes" and "adversarial
 traps that violate ∂M_i"):
 
 ==============  ============================================================
