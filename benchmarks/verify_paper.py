@@ -170,6 +170,62 @@ def report(claims: list[Claim], title: str) -> int:
     return failures
 
 
+def prose_invariants() -> int:
+    """Wording the paper has already had to correct once, asserted as absence.
+
+    Every defect caught between 3.20 and 3.23 was prose: a definition that contradicted the
+    sentence beneath it, or a term renamed in one place and not another. No figure check can
+    see those, and two of them survived a hand audit. They are cheap to assert, so a release
+    that reintroduces one fails here instead of waiting for a reader.
+    """
+    tex = BENCH.parent / "docs" / "src" / "Gated_Predicate_Spaces.tex"
+    if not tex.exists():
+        print("\n  (paper source absent; prose invariants skipped)")
+        return 0
+    source = tex.read_text()
+
+    print("\nProse invariants — retired wording and cross-references")
+    print("  " + "-" * 74)
+    failures = 0
+    retired = [
+        ("deliberation", "eps_max is the per-tick price budget since 3.20"),
+        ("operating system", "the conclusion names what each predicate governs"),
+        ("probe cost", "epsilon is the declared price of the act"),
+        (r"cost of deciding $p$", "Definition 2 says the declared price"),
+        (r"\pi^{-1}(S)", "the residue is Omega minus im(pi), not a preimage"),
+    ]
+    for term, why in retired:
+        ok = term not in source
+        failures += 0 if ok else 1
+        name, verdict = "absent: " + term, "ok" if ok else "PRESENT"
+        print(f"  {name:<42}{verdict:>9}   {why}")
+
+    refs = set(re.findall(r"\\(?:ref|eqref)\{([^}]+)\}", source))
+    labels = set(re.findall(r"\\label\{([^}]+)\}", source))
+    missing = sorted(refs - labels)
+    failures += len(missing)
+    name = "every ref resolves to a label"
+    verdict = "ok" if not missing else "BROKEN"
+    print(f"  {name:<42}{verdict:>9}   {len(refs)} refs, {len(labels)} labels")
+    for target in missing:
+        print(f"      no such label: {target}")
+
+    # A ref prints Number, never the environment's name: promoting a proposition to a theorem
+    # leaves the word in front of it behind. Catch the nouns that no longer match their labels.
+    env = {label: kind for kind, label in
+           re.findall(r"\\begin\{(proposition|theorem)\}.*?\\label\{([^}]+)\}", source,
+                      flags=re.S)}
+    for word, target in re.findall(r"(Proposition|Theorem)~\\ref\{([^}]+)\}", source):
+        actual = env.get(target)
+        if actual is None:
+            continue
+        ok = actual.lower() == word.lower()
+        failures += 0 if ok else 1
+        shown = f"{word} -> {target} ({actual})"
+        print(f"  {shown:<42}{'ok' if ok else 'MISMATCH':>9}")
+    return failures
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -185,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quick:
         groups.insert(1, ("2⁵ condition ablation — 32 subsets × 20 seeds (§7)", ablation_claims))
 
-    failures = routing_check()
+    failures = routing_check() + prose_invariants()
     for title, fn in groups:
         failures += report(fn(), title)
 

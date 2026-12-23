@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.22.
+% Gated Predicate Spaces — Version 3.23.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -30,14 +30,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.22},
+  pdfsubject={Version 3.23},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.22)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.23)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -80,7 +80,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.22}
+  {\normalsize December 2026, Version 3.23}
 \end{center}
 
 \vspace{4pt}
@@ -111,8 +111,8 @@ of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement b
 
 \begin{definition}[Frame and residue]\label{def:frame}
 Let $\Omega$ be an unbounded ground with no map surjective onto it. A \emph{frame} is a tuple
-$F = (S, \pi, M, \varepsilon, \Men)$, where $\pi : \Omega \to S$ is a bounding projection onto a
-subset $S \subseteq \Omega$,
+$F = (S, \pi, M, \varepsilon, \Men)$, where $\pi : \Omega \to S$ is a bounding projection onto its
+image, $S = \operatorname{im}(\pi) \subseteq \Omega$,
 $M \subseteq S$ is the invariant region, $\varepsilon : \mathcal{P} \to \mathbb{R}_{\ge 0}$
 assigns each proposal (Definition~\ref{def:proposal}) its price, and $\Men \in \mathbb{R}_{>0}$
 is the per-tick price budget. The price is declared by the domain: the gate reads it from the
@@ -221,7 +221,9 @@ $C_4$ compares $\varepsilon(p)$ with $\Men$, and $\varepsilon(p)$ is supplied by
 Nothing in the framework verifies it. The gate sees the frame and the proposal and no third
 thing, and the quantity a budget bounds is in the ordinary case billed by somebody else and
 known only after the act, so a proposer with a reason to be admitted has a reason to
-under-declare and the condition cannot tell.
+under-declare and the condition cannot tell. $C_3$ does not recover this: where the post-state is
+computed from the same declared quantity, the invariant is evaluated against the misdeclaration and
+agrees with it, and in the tool agent the committed spend and the price are the same estimate.
 
 Measured over 400 ticks with $\Men = 10$ tokens and a true cost drawn uniformly from 1 to 50. A
 truthful proposer is refused 321 times, admits nothing costing more than 10, and spends 450
@@ -306,7 +308,7 @@ $\vsys \ge v_{\min} > 0$.
 \begin{remark}[Measurement]\label{rem:closure}
 Over 1{,}600-tick runs the four axioms hold at every tick and no drift accumulates,
 measured by asserting each axiom at each tick. CA4 is the frame-level counterpart of
-Proposition~\ref{prop:asymmetry}: a positive routing floor is the only proposal-independent
+Theorem~\ref{prop:asymmetry}: a positive routing floor is the only proposal-independent
 guard against permanent closure.
 \end{remark}
 
@@ -609,6 +611,7 @@ longer describes the system. The rule the framework implies is the one to adopt:
 is missed, refuse, because lateness is exactly the condition $C_1$ refuses on, so a late decision is
 a refusal the gate would have made anyway, while a commit taken instead is an act nothing checked.
 
+\clearpage
 \section{Status of each claim}\label{sec:status}
 
 \begin{table}[htbp]
@@ -663,7 +666,8 @@ a model, not the thing itself.}
   \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
         says when a system must stop, not how to make it faster.
   \item The budget checks a declaration (Remark~\ref{rem:price}). A proposer that under-declares
-        $\varepsilon$ is admitted every time and spends 252\% of the budget while the gate reports
+        $\varepsilon$ is admitted every time, $C_3$ included, and spends 252\% of the budget while the
+        gate reports
         no violation. Price honesty is a sixth assumption, untested and untestable from inside the
         gate, and where the price cannot be measured before the act the budget is advisory.
   \item The residue of Definition~\ref{def:frame} is real: a frame cannot see what it cut
