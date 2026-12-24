@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.31.
+% Gated Predicate Spaces — Version 3.32.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -31,14 +31,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded Systems},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.31},
+  pdfsubject={Version 3.32},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.31)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.32)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -81,7 +81,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.31}
+  {\normalsize December 2026, Version 3.32}
 \end{center}
 
 \vspace{4pt}
@@ -93,10 +93,11 @@
 \small\itshape from the author's essay
 \end{flushright}
 
-\noindent\textit{Provenance.} The implementation, the experiments and the typesetting were
-produced by an AI agent (OpenHands) under the author's direction. Each claim in
-Table~\ref{tab:status} is stated with the method that produces it; no claim is asserted
-without one.
+\noindent\textit{Provenance.} The author conceived the framework, the five conditions and the
+arguments, and directed the work. The implementation, the experiments and the typesetting were
+produced by an AI agent (OpenHands) under that direction. Each row of Table~\ref{tab:status} names
+the method that produces it, and \texttt{verify.sh} re-derives every one, so no measurement in
+this paper has to be taken on trust.
 
 \begin{abstract}
 \noindent A bounded system decides admissibility before acting, from observations taken at
@@ -156,7 +157,7 @@ $C_5$ & atomicity & $\mathrm{probe\_permitted}$ \\
 \bottomrule
 \end{tabular}
 \caption{The five gate predicates. $C_3$ alone has domain content; $C_1$, $C_2$, $C_4$ and
-$C_5$ are relations between a proposal and the frame that licenses it. The rate condition $C_2$ is the temporal analogue of Ashby's requisite variety~[5]. The implementation also
+$C_5$ are relations between a proposal and the frame that licenses it. The rate condition $C_2$ is the temporal analogue of Ashby's requisite variety~\cite{ashby}. The implementation also
 enforces CA1's sliding window inside $C_4$, $\Sigma\varepsilon_{\mathrm{window}} +
 \varepsilon(p) \le \varepsilon_{\mathrm{window}}$; the analysis here uses the per-tick
 ceiling alone.}
@@ -170,7 +171,7 @@ and only if $p \in \At$.
 
 \begin{remark}[Where the solver does work]\label{rem:solver}
 For a proposal whose values are all given, $P(p)$ is a closed formula and evaluating it needs
-no solver~[3]. The solver earns its place where a value is not given. An observation that leaves a field
+no solver~\cite{z3}. The solver earns its place where a value is not given. An observation that leaves a field
 unknown is checked against the invariant over every completion of the row, which has three
 outcomes rather than two: it holds if no completion violates, is violated if none satisfies, and
 is undetermined if the observation does not decide it. Comparing two schemas for refinement is the
@@ -189,7 +190,7 @@ non-negativity bound on the remainder, and $M$ carries typing bounds beside it.
 \end{proposition}
 
 \begin{proof}
-By cases. Packet scheduler: queue length $\le$ service capacity. Network sender: bytes in flight $\le$ congestion window~[1]. Tool agent: committed spend $\le$ balance, written as the remainder
+By cases. Packet scheduler: queue length $\le$ service capacity. Network sender: bytes in flight $\le$ congestion window~\cite{tcp}. Tool agent: committed spend $\le$ balance, written as the remainder
 balance $-$ spend $\ge 0$. Flash loan: the loss the act may take $\le$ capital held, written as
 post-capital $\ge 0$. The capacity conjunct takes this form in all four and no other; the
 remaining conjuncts are the bounds the sorts require, which no domain is without.
@@ -501,8 +502,8 @@ non-zero when one exists. A sweep without a planted divergence measures its own 
 
 \begin{remark}[Agreement]\label{rem:sweep}
 Over 1{,}050 probes at the boundary of each system's own predicate (512 permission modes
-read and write~[2], five byte counts around \texttt{RLIMIT\_FSIZE}, nine mtime orderings for
-\texttt{make}, twelve key-and-quantity points for \texttt{sqlite3}~[4]), the gate and the engine
+read and write~\cite{apue}, five byte counts around \texttt{RLIMIT\_FSIZE}, nine mtime orderings for
+\texttt{make}, twelve key-and-quantity points for \texttt{sqlite3}~\cite{sqlite}), the gate and the engine
 disagree zero times, and the same sweep against a weakened model reports 518 disagreements,
 512 of them in the permission modes. The control is part of the procedure, not a
 supplement to it.
@@ -691,19 +692,21 @@ and an anchor held outside it, and completeness is a commitment rather than a pr
 
 Enforcement by watching execution has a long history. Schneider characterises which security
 policies an execution monitor can enforce by observing the sequence of steps and stopping a
-violation when one occurs~[6]; the gate is such a monitor, and refusing before commit is that form
+violation when one occurs~\cite{schneider}; the gate is such a monitor, and refusing before commit is that form
 of enforcement. Shielding in safe reinforcement learning interposes a corrector between a learner
-and the plant, replacing an action only when it would violate the specification~[7]; the router has
+and the plant, replacing an action only when it would violate the specification~\cite{alshiekh}; the router has
 the same shape, but maps a failed set of conditions to one of four operators rather than to a
 single replacement. Runtime verification supplies the vocabulary for checking a trace against a
-specification, including the verdicts a monitor returns when it cannot decide~[8]; the record of
+specification~\cite{bartocci}, including the verdicts a monitor returns when it cannot
+decide~\cite{leucker,bauer}; the record of
 decisions is a monitor's log whose entries each name the condition that failed.
 
 On the control side, control barrier functions express safety as forward invariance of a set under
-a controller~[9], and Hamilton--Jacobi reachability computes the set of states from which safety
-can still be maintained~[10]. The region $M$ and the stability assumption play the parts that
+a controller~\cite{ames}, barrier certificates certify it without computing the reachable
+set~\cite{prajna}, and Hamilton--Jacobi reachability computes the set of states from which safety
+can still be maintained~\cite{bansal}. The region $M$ and the stability assumption play the parts that
 invariance and the model play there. Simplex architectures run a simple verified controller beside
-a complex unverified one and switch when the simple one disagrees~[11]; the tool-loop measurement
+a complex unverified one and switch when the simple one disagrees~\cite{seto,sha}; the tool-loop measurement
 is that arrangement with the gate as the simple component and the proposer as the complex one.
 
 What this paper claims is not monitoring, shielding or invariance, all of which predate it. It is
@@ -868,33 +871,43 @@ the five predicates govern domain state, evidence, and rate ($C_1, C_2, C_3, C_5
 fifth ($C_4$) adds an explicit per-tick price budget over declared action cost.
 
 \needspace{14\baselineskip}
-\section*{References}
 \small
-\begin{enumerate}[label={[\arabic*]}, leftmargin=2.2em, itemsep=1pt, topsep=2pt]
-  \item M. Allman, V. Paxson, and E. Blanton. \emph{TCP Congestion Control}. IETF RFC 5681,
+\begin{thebibliography}{99}
+\bibitem{tcp} M. Allman, V. Paxson, and E. Blanton. \emph{TCP Congestion Control}. IETF RFC 5681,
         2009.
-  \item W. R. Stevens and S. A. Rago. \emph{Advanced Programming in the UNIX Environment},
+  \bibitem{apue} W. R. Stevens and S. A. Rago. \emph{Advanced Programming in the UNIX Environment},
         3rd ed. Addison-Wesley, 2013.
-  \item L. de Moura and N. Bj\o rner. Z3: An Efficient SMT Solver. In \emph{Tools and
+  \bibitem{z3} L. de Moura and N. Bj\o rner. Z3: An Efficient SMT Solver. In \emph{Tools and
         Algorithms for the Construction and Analysis of Systems (TACAS)}, LNCS 4963,
         pp.~337--340. Springer, 2008.
-  \item SQLite Consortium. \emph{SQLite Language and Constraint Documentation}.
+  \bibitem{sqlite} SQLite Consortium. \emph{SQLite Language and Constraint Documentation}.
         \url{https://sqlite.org}, 2026.
   
-   \item W. R. Ashby. \emph{An Introduction to Cybernetics}. Chapman \& Hall, 1956.
- \item F. B. Schneider. Enforceable Security Policies. \emph{ACM Transactions on
+   \bibitem{ashby} W. R. Ashby. \emph{An Introduction to Cybernetics}. Chapman \& Hall, 1956.
+ \bibitem{schneider} F. B. Schneider. Enforceable Security Policies. \emph{ACM Transactions on
  Information and System Security}, 3(1):30--50, 2000.
- \item M. Alshiekh, R. Bloem, R. Ehlers, B. K\"onighofer, S. Niekum, and U. Topcu. Safe
+ \bibitem{alshiekh} M. Alshiekh, R. Bloem, R. Ehlers, B. K\"onighofer, S. Niekum, and U. Topcu. Safe
  Reinforcement Learning via Shielding. In \emph{Proceedings of the AAAI Conference on Artificial Intelligence}, 32(1):2669--2678, 2018.
- \item M. Leucker and C. Schallhart. A Brief Account of Runtime Verification. \emph{Journal of
+ \bibitem{leucker} M. Leucker and C. Schallhart. A Brief Account of Runtime Verification. \emph{Journal of
  Logic and Algebraic Programming}, 78(5):293--303, 2009.
- \item A. D. Ames, S. Coogan, M. Egerstedt, G. Notomista, K. Sreenath, and P. Tabuada. Control
+ \bibitem{ames} A. D. Ames, S. Coogan, M. Egerstedt, G. Notomista, K. Sreenath, and P. Tabuada. Control
  Barrier Functions: Theory and Applications. In \emph{European Control Conference (ECC)},
  pp.~3420--3431, 2019.
- \item S. Bansal, M. Chen, S. Herbert, and C. J. Tomlin. Hamilton--Jacobi Reachability: A Brief
+ \bibitem{bansal} S. Bansal, M. Chen, S. Herbert, and C. J. Tomlin. Hamilton--Jacobi Reachability: A Brief
  Overview and Recent Advances. In \emph{IEEE Conference on Decision and Control (CDC)},
  pp.~2242--2253, 2017.
- \item L. Sha. Using Simplicity to Control Complexity. \emph{IEEE Software}, 18(4):20--28, 2001.
-\end{enumerate}
+ \bibitem{sha} L. Sha. Using Simplicity to Control Complexity. \emph{IEEE Software}, 18(4):20--28, 2001.
+
+ \bibitem{bartocci} E. Bartocci, Y. Falcone, A. Francalanza, and G. Reger. Introduction to
+ Runtime Verification. In \emph{Lectures on Runtime Verification}, pp.~1--33. Springer, 2018.
+ \bibitem{bauer} A. Bauer, M. Leucker, and C. Schallhart. Runtime Verification for LTL and TLTL.
+ \emph{ACM Transactions on Software Engineering and Methodology}, 20(4):1--64, 2011.
+ \bibitem{seto} D. Seto, B. Krogh, L. Sha, and A. Chutinan. The Simplex Architecture for Safe
+ Online Control System Upgrades. In \emph{Proceedings of the American Control Conference (ACC)},
+ pp.~3504--3508, 1998.
+ \bibitem{prajna} S. Prajna and A. Jadbabaie. Safety Verification of Hybrid Systems Using
+ Barrier Certificates. In \emph{Hybrid Systems: Computation and Control (HSCC)}, pp.~477--492.
+ Springer, 2004.
+\end{thebibliography}
 
 \end{document}

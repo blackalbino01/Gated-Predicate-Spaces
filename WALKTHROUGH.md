@@ -53,7 +53,7 @@ the difference between a loop and a repair.
 |---|---|---|
 | **222** | proposals admitted by the published ladder order, 120 ticks, seed 7 | `../gps-experiments/benchmarks/ladder_order.py` |
 | **226** | admitted by the best order found, one that puts C4 first | `../gps-experiments/benchmarks/ladder_order.py` (`../gps-experiments/benchmarks/ladder_search.py` finds it) |
-| **340/340** | frame attribution correct, against 337/340 for parameter digests | `tests/test_stability.py` |
+| **340/340** | frame attribution correct, against 337/340 for parameter digests | `../gps-experiments/benchmarks/frame_shift.py` |
 | **2,156 / 211** | proposals refused over 1,200 ticks, and how many of those would break the invariant if committed anyway | `../gps-experiments/benchmarks/realtime.py` |
 | **~470 /s** | decisions per second per domain on one core, at half the C1 deadline | `../gps-experiments/benchmarks/realtime.py` |
 

@@ -1,16 +1,17 @@
-Gated Predicate Spaces (v3.31)
+Gated Predicate Spaces (v3.32)
 
 Hussaini Muhammad Auwal
 
 Gated Predicate Spaces:
 Five Conditions for Admissible Action in Bounded Systems
 Hussaini Muhammad Auwal
-December 2026, Version 3.31
+December 2026, Version 3.32
 We want limitlessness, forgetting that bound itself is a blessing.
 from the author’s essay
-Provenance. The implementation, the experiments and the typesetting were produced by an AI agent (OpenHands)
-under the author’s direction. Each claim in Table 6 is stated with the method that produces it; no claim is
-asserted without one.
+Provenance. The author conceived the framework, the five conditions and the arguments, and directed the work.
+The implementation, the experiments and the typesetting were produced by an AI agent (OpenHands) under
+that direction. Each row of Table 6 names the method that produces it, and verify.sh re-derives every one, so
+no measurement in this paper has to be taken on trust.
 Abstract
 A bounded system decides admissibility before acting, from observations taken at the current tick. This
 paper defines that decision as a conjunction of five predicates over the proposal and the frame, proves, as a
@@ -45,7 +46,7 @@ new region admits anything the old refused and whether it refuses anything the o
 an unbounded set of states, and both are answered by asking for a witness rather than by enumerating.
 1
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 Condition Predicate
 C1 freshness coupled∧age≤τ
 C2 rate vsys ≥venv and vsys ≥vmin
@@ -92,7 +93,7 @@ adapter’s invariant against the names it declares and reports the difference, 
 rather than a silent assumption.
 Page 2
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 Remark 4 (The budget checks a declaration). C4 compares ε(p) with εmax, and ε(p) is supplied by the domain.
 Nothing in the framework verifies it. The gate sees the frame and the proposal and no third thing, and the quantity
 a budget bounds is in the ordinary case billed by somebody else and known only after the act, so a proposer with a
@@ -142,7 +143,7 @@ no proposal-level repair exists, measured by simulating the queue. On a live pip
 103 served, C2 is false at t = 0 and the write blocks at 0.149s against a predicted 0.169s, measured by timing
 Page 3
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 the write; the two times are that host’s, and the harness prints what it measures. The lead time is the difference
 between feedforward and feedback.
 5. Closure over long horizons
@@ -185,7 +186,7 @@ in the framework trades admissibility for speed. At 120 ticks and seed 7 the ord
 against 222 admitted, and the mean price per admitted action differs by under 2% between them (40.64 against
 Page 4
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 Highest failed Operator Action
 C3 ActiveAvoidance reject and project away from ∂M
 C5 NarrativeAbsorption absorb; no probe-shaped response is available
@@ -236,7 +237,7 @@ or 232.00 deadlock cycles, so those three govern liveness rather than safety. Th
 against 155.80 for C3 ∧C4 ∧C5, a difference of 1.2% that buys the liveness of C1 and C2. Sweeping εmax moves
 Page 5
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 CausalInversion from 6.10 to 71.20 and ActiveAvoidance from 20.20 to 2.10, so the budget selects the operator
 rather than degrading it smoothly. Measured by running all 32 subsets over 20 seeds at 240 ticks.
 9. Measurement
@@ -284,7 +285,7 @@ candidates fail the strict criterion obligation> capacity: ELOOP, whose bound is
 and EMSGSIZE, whose bound is a single request rather than a shared pool. Both remain in C3.
 Page 6
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 The same eight categories were applied to a vocabulary this work did not choose: the 40 failure codes of
 http.HTTPStatus, taken from the standard library. Every code lands in a category, residue zero, 23 under the
 five predicates and 17 under the exclusions, with nine where a second category also fits and no code whose
@@ -336,7 +337,7 @@ the set M, and a proposal refused for staleness is one whose evidence no longer 
 the framework implies is the one to adopt: when the deadline is missed, refuse, because lateness is exactly the
 Page 7
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 condition C1 refuses on, so a late decision is a refusal the gate would have made anyway, while a commit taken
 instead is an act nothing checked.
 The age bound is a proxy for staleness, and the implementation can replace it with a comparison. A decision
@@ -358,7 +359,7 @@ condition, the second a boundary of the model, the third a boundary of the obser
 gate’s to refuse. Of the 3 cases, 2 are the second kind and 1 the third.
 Page 8
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 13. The record of decisions
 A refusal is only auditable if it can be read back. Each tick appends one entry carrying the verdict, the conditions
 that failed, the operator the router chose, and the frame epoch under which the decision was reached. The
@@ -378,15 +379,15 @@ monitor can enforce by observing the sequence of steps and stopping a violation 
 is such a monitor, and refusing before commit is that form of enforcement. Shielding in safe reinforcement
 learning interposes a corrector between a learner and the plant, replacing an action only when it would violate
 the specification [7]; the router has the same shape, but maps a failed set of conditions to one of four operators
-rather than to a single replacement. Runtime verification supplies the vocabulary for checking a trace against
-a specification, including the verdicts a monitor returns when it cannot decide [8]; the record of decisions is a
-monitor’s log whose entries each name the condition that failed.
+rather than to a single replacement. Runtime verification supplies the vocabulary for checking a trace against a
+specification [12], including the verdicts a monitor returns when it cannot decide [8, 13]; the record of decisions is
+a monitor’s log whose entries each name the condition that failed.
 On the control side, control barrier functions express safety as forward invariance of a set under a controller [9],
-and Hamilton–Jacobi reachability computes the set of states from which safety can still be maintained [10].
-The region M and the stability assumption play the parts that invariance and the model play there. Simplex
-architectures run a simple verified controller beside a complex unverified one and switch when the simple one
-disagrees [11]; the tool-loop measurement is that arrangement with the gate as the simple component and the
-proposer as the complex one.
+barrier certificates certify it without computing the reachable set [15], and Hamilton–Jacobi reachability computes
+the set of states from which safety can still be maintained [10]. The region M and the stability assumption play
+the parts that invariance and the model play there. Simplex architectures run a simple verified controller beside
+a complex unverified one and switch when the simple one disagrees [14, 11]; the tool-loop measurement is that
+arrangement with the gate as the simple component and the proposer as the complex one.
 What this paper claims is not monitoring, shielding or invariance, all of which predate it. It is the decomposition:
 admissibility as five conditions of which one carries domain content, with freshness, rate and budget as conditions
 in their own right; a routing table from failure sets to four operators, with the argument that rate failure admits
@@ -406,7 +407,7 @@ is a proof about failure in general.
 the engines of Remark 13), so they test the interface, not the conditions.
 Page 9
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 Claim Status How it is checked
 The library reads no clock proved, tested static and runtime clock isolation audit
 P (p) decides admissibility proved, tested exhaustive truth-table enumeration
@@ -457,7 +458,7 @@ Table 6: Status of each claim and the method that checks it. “Proved” means 
 procedure; “modelled” means the system is a model, not the thing itself.
 Page 10
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 • The C2 asymmetry means the framework is not a remedy for insufficient capacity. It says when a system must
 stop, not how to make it faster.
 • The budget checks a declaration (Remark 4). A proposer that under-declares ε is admitted every time,
@@ -509,7 +510,7 @@ The first two proposals have equal shape and cost; the second has x′ /∈M and
 fails C4 because ε(p) = 8.00 >εmax. Both refusals route by Table 3, and each decision is one predicate evaluation.
 Page 11
 
-Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
+Gated Predicate Spaces (v3.32) Hussaini Muhammad Auwal
 A partial observation is audited by the same machinery, against a negated invariant: a query returns holds if no
 completion violates M, violated if none satisfies it, and undetermined otherwise.
 t=0 violated naive=violated corrected=holds gap=16777216
@@ -529,8 +530,8 @@ the fifth (C4) adds an explicit per-tick price budget over declared action cost.
 References
 [1] M. Allman, V. Paxson, and E. Blanton. TCP Congestion Control. IETF RFC 5681, 2009.
 [2] W. R. Stevens and S. A. Rago. Advanced Programming in the UNIX Environment, 3rd ed. Addison-Wesley, 2013.
-[3] L. de Moura and N. Bjørner. Z3: An Efficient SMT Solver. In Tools and Algorithms for the Construction and
-Analysis of Systems (TACAS), LNCS 4963, pp. 337–340. Springer, 2008.
+[3] L. de Moura and N. Bjørner. Z3: An Efficient SMT Solver. In Tools and Algorithms for the Construction and Analysis
+of Systems (TACAS), LNCS 4963, pp. 337–340. Springer, 2008.
 [4] SQLite Consortium. SQLite Language and Constraint Documentation. https://sqlite.org, 2026.
 [5] W. R. Ashby. An Introduction to Cybernetics. Chapman & Hall, 1956.
 [6] F. B. Schneider. Enforceable Security Policies. ACM Transactions on Information and System Security, 3(1):30–50,
@@ -544,4 +545,12 @@ Theory and Applications. In European Control Conference (ECC), pp. 3420–3431, 
 [10] S. Bansal, M. Chen, S. Herbert, and C. J. Tomlin. Hamilton–Jacobi Reachability: A Brief Overview and Recent
 Advances. In IEEE Conference on Decision and Control (CDC), pp. 2242–2253, 2017.
 [11] L. Sha. Using Simplicity to Control Complexity. IEEE Software, 18(4):20–28, 2001.
+[12] E. Bartocci, Y. Falcone, A. Francalanza, and G. Reger. Introduction to Runtime Verification. In Lectures on Runtime
+Verification, pp. 1–33. Springer, 2018.
+[13] A. Bauer, M. Leucker, and C. Schallhart. Runtime Verification for LTL and TLTL. ACM Transactions on Software
+Engineering and Methodology, 20(4):1–64, 2011.
+[14] D. Seto, B. Krogh, L. Sha, and A. Chutinan. The Simplex Architecture for Safe Online Control System Upgrades. In
+Proceedings of the American Control Conference (ACC), pp. 3504–3508, 1998.
+[15] S. Prajna and A. Jadbabaie. Safety Verification of Hybrid Systems Using Barrier Certificates. In Hybrid Systems:
+Computation and Control (HSCC), pp. 477–492. Springer, 2004.
 Page 12
