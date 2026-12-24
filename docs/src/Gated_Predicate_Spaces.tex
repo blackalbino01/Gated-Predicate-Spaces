@@ -646,9 +646,8 @@ is missed, refuse, because lateness is exactly the condition $C_1$ refuses on, s
 a refusal the gate would have made anyway, while a commit taken instead is an act nothing checked.
 
 The age bound is a proxy for staleness, and the implementation can replace it with a comparison.
-A decision carries the digest of the fields it read; at commit the world is digested again, and a
-difference is $C_1$ with evidence rather than $C_1$ by default --- the router's fallback treats an
-unnamed failure as staleness it cannot rule out, while an anchor names it. Over
+A decision carries the digest of the fields it read; at commit the world is digested again, and a difference is $C_1$ with evidence rather than $C_1$ by default, because the router's
+fallback treats an unnamed failure as staleness it cannot rule out, while an anchor names it. Over
 \factAnchorDecisions{} decisions whose world moved on a known schedule, the guard refused exactly
 the \factAnchorMoved{} that had moved, admitted the rest, and refused none in a control run where
 nothing moved: no commit was taken on evidence that no longer described the system.
@@ -660,7 +659,7 @@ outcome retires what a probe must first discover: the gate records the case and 
 verdict, which is also why it learns no boundary from data.
 
 Three ways for a decision to be wrong appear in that record, and the gate treats them differently.
-Its evidence can be stale --- the world moved under it --- which the anchor decides and $C_1$
+Its evidence can be stale: the world moved under it, the anchor decides that, and $C_1$
 refuses. Its model can be too small for the value the system holds, a schema that cannot carry the
 stored value or an outcome its vocabulary has no name for, which the probe discovers and the
 system's verdict settles. Or the decision can read too little: the file's mode and not the
@@ -674,8 +673,8 @@ second kind and \factAnchorUnread{} the third.
 
 A refusal is only auditable if it can be read back. Each tick appends one entry carrying the
 verdict, the conditions that failed, the operator the router chose, and the frame epoch under which
-the decision was reached. The epoch is absolute --- the number of frame changes since the run began
---- and it is stored per entry rather than reconstructed from the final state, which is what makes a
+the decision was reached. The epoch is absolute (the number of frame changes since the run began), and it is stored
+per entry rather than reconstructed from the final state, which is what makes a
 breach attributable after the fact instead of re-derived by re-running the scenario under a frame
 that has since moved.
 
@@ -769,9 +768,9 @@ a model, not the thing itself.}
         is independent of this work and small. Both partitions are total and their distributions
         differ, so what the evidence supports is the partition rather than a proportion. Neither
         is a proof about failure in general.
-  \item Four of the eight domains are constructed for this work --- the four adapters of
-        Section~\ref{sec:cross}; the other four are the engines of Remark~\ref{rem:sweep} ---
-        so they test the interface, not the conditions.
+  \item Four of the eight domains are constructed for this work (the four adapters of
+ Section~\ref{sec:cross}; the other four are the engines of Remark~\ref{rem:sweep}), so they
+ test the interface, not the conditions.
   \item The $C_2$ asymmetry means the framework is not a remedy for insufficient capacity. It
         says when a system must stop, not how to make it faster.
   \item The budget checks a declaration (Remark~\ref{rem:price}). A proposer that under-declares
@@ -813,9 +812,8 @@ a model, not the thing itself.}
   \item The four operators are selected from the conditions the gate names, and the selection is
         total: an input that names no condition takes the default, which is the operator $C_1$
         selects. A disagreement between a model and the system it models arrives as a mismatch
-        rather than as a failed condition, so it selects the operator reserved for a stale
-        coupling and is deferred --- indistinguishable, downstream, from waiting for a signal that
-        cannot arrive. The mismatch is measured and stated with a case
+        rather than as a failed condition, so it selects the operator reserved for a stale coupling and is deferred; downstream, this is
+indistinguishable from waiting for a signal that cannot arrive. The mismatch is measured and stated with a case
         (Remark~\ref{rem:boundary}); it is not routed, and a router that acted on one would need an
         anchor to compare against, the same commitment the record of
         Section~\ref{sec:record} cannot supply from inside itself.

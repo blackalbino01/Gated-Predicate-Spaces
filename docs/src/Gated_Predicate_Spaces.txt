@@ -1,7 +1,7 @@
-Gated Predicate Spaces (v3.31.0)
+Gated Predicate Spaces (v3.31)
+
 Hussaini Muhammad Auwal
 
---- Page 1 ---
 Gated Predicate Spaces:
 Five Conditions for Admissible Action in Bounded Systems
 Hussaini Muhammad Auwal
@@ -45,7 +45,6 @@ new region admits anything the old refused and whether it refuses anything the o
 an unbounded set of states, and both are answered by asking for a witness rather than by enumerating.
 1
 
---- Page 2 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 Condition Predicate
 C1 freshness coupled∧age≤τ
@@ -93,7 +92,6 @@ adapter’s invariant against the names it declares and reports the difference, 
 rather than a silent assumption.
 Page 2
 
---- Page 3 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 Remark 4 (The budget checks a declaration). C4 compares ε(p) with εmax, and ε(p) is supplied by the domain.
 Nothing in the framework verifies it. The gate sees the frame and the proposal and no third thing, and the quantity
@@ -144,7 +142,6 @@ no proposal-level repair exists, measured by simulating the queue. On a live pip
 103 served, C2 is false at t = 0 and the write blocks at 0.149s against a predicted 0.169s, measured by timing
 Page 3
 
---- Page 4 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 the write; the two times are that host’s, and the harness prints what it measures. The lead time is the difference
 between feedforward and feedback.
@@ -188,7 +185,6 @@ in the framework trades admissibility for speed. At 120 ticks and seed 7 the ord
 against 222 admitted, and the mean price per admitted action differs by under 2% between them (40.64 against
 Page 4
 
---- Page 5 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 Highest failed Operator Action
 C3 ActiveAvoidance reject and project away from ∂M
@@ -240,7 +236,6 @@ or 232.00 deadlock cycles, so those three govern liveness rather than safety. Th
 against 155.80 for C3 ∧C4 ∧C5, a difference of 1.2% that buys the liveness of C1 and C2. Sweeping εmax moves
 Page 5
 
---- Page 6 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 CausalInversion from 6.10 to 71.20 and ActiveAvoidance from 20.20 to 2.10, so the budget selects the operator
 rather than degrading it smoothly. Measured by running all 32 subsets over 20 seeds at 240 ticks.
@@ -289,7 +284,6 @@ candidates fail the strict criterion obligation> capacity: ELOOP, whose bound is
 and EMSGSIZE, whose bound is a single request rather than a shared pool. Both remain in C3.
 Page 6
 
---- Page 7 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 The same eight categories were applied to a vocabulary this work did not choose: the 40 failure codes of
 http.HTTPStatus, taken from the standard library. Every code lands in a category, residue zero, 23 under the
@@ -342,35 +336,33 @@ the set M, and a proposal refused for staleness is one whose evidence no longer 
 the framework implies is the one to adopt: when the deadline is missed, refuse, because lateness is exactly the
 Page 7
 
---- Page 8 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 condition C1 refuses on, so a late decision is a refusal the gate would have made anyway, while a commit taken
 instead is an act nothing checked.
 The age bound is a proxy for staleness, and the implementation can replace it with a comparison. A decision
 carries the digest of the fields it read; at commit the world is digested again, and a difference is C1 with evidence
-rather than C1 by default — the router’s fallback treats an unnamed failure as staleness it cannot rule out, while
-an anchor names it. Over 400 decisions whose world moved on a known schedule, the guard refused exactly the
-37 that had moved, admitted the rest, and refused none in a control run where nothing moved: no commit was
-taken on evidence that no longer described the system.
+rather than C1 by default, because the router’s fallback treats an unnamed failure as staleness it cannot rule out,
+while an anchor names it. Over 400 decisions whose world moved on a known schedule, the guard refused exactly
+the 37 that had moved, admitted the rest, and refused none in a control run where nothing moved: no commit
+was taken on evidence that no longer described the system.
 An anchor does not retire the disagreements the model-gap benchmark records. Of the 3 cases it holds, 0 are
 explained by a moved world, so in every one the difference was the model’s and not the snapshot’s. None is
 staleness, and no routing outcome retires what a probe must first discover: the gate records the case and takes
 the system’s verdict, which is also why it learns no boundary from data.
 Three ways for a decision to be wrong appear in that record, and the gate treats them differently. Its evidence
-can be stale — the world moved under it — which the anchor decides and C1 refuses. Its model can be too small
-for the value the system holds, a schema that cannot carry the stored value or an outcome its vocabulary has no
+can be stale: the world moved under it, the anchor decides that, and C1 refuses. Its model can be too small for
+the value the system holds, a schema that cannot carry the stored value or an outcome its vocabulary has no
 name for, which the probe discovers and the system’s verdict settles. Or the decision can read too little: the file’s
 mode and not the directory’s, so that no comparison of what it read can reveal what it never read. The first is a
 condition, the second a boundary of the model, the third a boundary of the observation, and only the first is the
 gate’s to refuse. Of the 3 cases, 2 are the second kind and 1 the third.
 Page 8
 
---- Page 9 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 13. The record of decisions
 A refusal is only auditable if it can be read back. Each tick appends one entry carrying the verdict, the conditions
 that failed, the operator the router chose, and the frame epoch under which the decision was reached. The
-epoch is absolute — the number of frame changes since the run began — and it is stored per entry rather than
+epoch is absolute (the number of frame changes since the run began), and it is stored per entry rather than
 reconstructed from the final state, which is what makes a breach attributable after the fact instead of re-derived
 by re-running the scenario under a frame that has since moved.
 Each entry carries a digest of the entry before it, so an edited, reordered or spliced record fails verification. A
@@ -410,11 +402,10 @@ number printed here moves; the third column names the check, and the gate runs i
 and practically motivated; http.HTTPStatus is independent of this work and small. Both partitions are total
 and their distributions differ, so what the evidence supports is the partition rather than a proportion. Neither
 is a proof about failure in general.
-• Four of the eight domains are constructed for this work — the four adapters of Section 11; the other four are
-the engines of Remark 13 — so they test the interface, not the conditions.
+• Four of the eight domains are constructed for this work (the four adapters of Section 11; the other four are
+the engines of Remark 13), so they test the interface, not the conditions.
 Page 9
 
---- Page 10 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 Claim Status How it is checked
 The library reads no clock proved, tested static and runtime clock isolation audit
@@ -466,7 +457,6 @@ Table 6: Status of each claim and the method that checks it. “Proved” means 
 procedure; “modelled” means the system is a model, not the thing itself.
 Page 10
 
---- Page 11 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 • The C2 asymmetry means the framework is not a remedy for insufficient capacity. It says when a system must
 stop, not how to make it faster.
@@ -502,7 +492,7 @@ would have to give them effects their definitions do not describe.
 • The four operators are selected from the conditions the gate names, and the selection is total: an input that
 names no condition takes the default, which is the operator C1 selects. A disagreement between a model and
 the system it models arrives as a mismatch rather than as a failed condition, so it selects the operator reserved
-for a stale coupling and is deferred — indistinguishable, downstream, from waiting for a signal that cannot
+for a stale coupling and is deferred; downstream, this is indistinguishable from waiting for a signal that cannot
 arrive. The mismatch is measured and stated with a case (Remark 14); it is not routed, and a router that
 acted on one would need an anchor to compare against, the same commitment the record of Section 13 cannot
 supply from inside itself.
@@ -519,7 +509,6 @@ The first two proposals have equal shape and cost; the second has x′ /∈M and
 fails C4 because ε(p) = 8.00 >εmax. Both refusals route by Table 3, and each decision is one predicate evaluation.
 Page 11
 
---- Page 12 ---
 Gated Predicate Spaces (v3.31) Hussaini Muhammad Auwal
 A partial observation is audited by the same machinery, against a negated invariant: a query returns holds if no
 completion violates M, violated if none satisfies it, and undetermined otherwise.

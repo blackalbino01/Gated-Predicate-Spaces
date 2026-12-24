@@ -15,19 +15,37 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from gps import __version__
-
 ROOT = Path(__file__).resolve().parents[1]
+TEX = ROOT / "docs" / "src" / "Gated_Predicate_Spaces.tex"
 TEXT = ROOT / "docs" / "src" / "Gated_Predicate_Spaces.txt"
 WALKTHROUGH = ROOT / "WALKTHROUGH.md"
 
 
+def _paper_version() -> str:
+    match = re.search(r"Version (\d+(?:\.\d+)+)", TEX.read_text(encoding="utf-8"))
+    assert match, "no version on the title page"
+    return match.group(1)
+
+
 def test_text_copy_is_the_current_paper():
     lines = TEXT.read_text(encoding="utf-8").splitlines()
-    assert lines[0] == f"Gated Predicate Spaces (v{__version__})"
+    assert lines[0] == f"Gated Predicate Spaces (v{_paper_version()})"
     body = "\n".join(lines)
     for marker in ("Related work", "Status of each claim", "Definition 1"):
         assert marker in body, marker
+
+
+def test_text_copy_has_no_dash_runs():
+    """A page marker built from hyphens lands mid-sentence and reads as broken punctuation.
+
+    The first regeneration of this file separated pages with ``--- Page 4 ---``. Because a page
+    break falls wherever it falls, the marker often interrupted a sentence, so the text a reader
+    saw looked like a stutter in the prose. No marker is needed: the PDF prints ``Page 4`` in its
+    own footer and that survives extraction, so the file carries the page numbers once.
+    """
+    body = TEXT.read_text(encoding="utf-8")
+    assert "---" not in body
+    assert "--" not in body
 
 
 def _resolve(path: str) -> Path | None:
