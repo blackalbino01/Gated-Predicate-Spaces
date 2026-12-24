@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEX = ROOT / "docs" / "src" / "Gated_Predicate_Spaces.tex"
 FACTS = ROOT / "docs" / "src" / "facts.tex"
 PDF = ROOT / "docs" / "Gated_Predicate_Spaces.pdf"
+WALKTHROUGH = ROOT / "WALKTHROUGH.md"
 
 
 @pytest.fixture(scope="module")
@@ -34,6 +35,33 @@ def pdf_text() -> str:
 @pytest.fixture(scope="module")
 def source() -> str:
     return TEX.read_text(encoding="utf-8")
+
+
+def test_walkthrough_quotes_numbers_the_paper_prints(pdf_text: str) -> None:
+    """The walkthrough's table of numbers is the one place a figure is stated without a pin.
+
+    A figure corrected in the paper and not here leaves both readings plausible, and no test
+    notices. Every number in that table must appear in the paper, with commas stripped on both
+    sides so ``2,156`` and ``2156`` compare equal.
+    """
+    text = WALKTHROUGH.read_text(encoding="utf-8")
+    marker = "## The numbers you will see quoted"
+    assert marker in text, f"the walkthrough lost its section: {marker}"
+    section = text.split(marker, 1)[1].split("\n## ", 1)[0]
+
+    quoted = set()
+    for line in section.splitlines():
+        if line.startswith("|"):
+            quoted.update(re.findall(r"\d[\d,]*", line.split("|")[1]))
+    assert quoted, "no numbers parsed: the table changed shape"
+
+    haystack = pdf_text.replace(",", "")
+    missing = sorted(
+        number
+        for number in (q.replace(",", "") for q in quoted)
+        if not re.search(rf"(?<![\d.]){number}(?![\d])", haystack)
+    )
+    assert not missing, f"the walkthrough quotes {missing}, which the paper does not print"
 
 
 def test_every_section_is_in_the_pdf(pdf_text: str, source: str) -> None:
