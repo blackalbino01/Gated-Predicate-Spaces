@@ -142,7 +142,8 @@ class DeductiveRoutingGate:
             c1 == z3.And(z3.BoolVal(snapshot.coupled), age <= z3.RealVal(config.tau_stale))
         )
 
-        # C2 — Velocity Matching (Ashby's law): v_sys >= v_env, i.e. zero snapshot lag.
+        # C2 — Velocity Matching: v_sys >= v_env, i.e. zero snapshot lag. The temporal analogue
+        # of Ashby's requisite variety, which is about variety and says nothing about rate.
         # CA4 additionally pins a routing floor, so a decayed v_sys cannot be
         # laundered into a vacuous "v_sys >= v_env" whenever v_env happens to be 0.
         solver.add(

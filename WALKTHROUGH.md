@@ -36,10 +36,10 @@ the difference between a loop and a repair.
 
 | question | code | held by |
 |---|---|---|
-| the five conditions, built once for every domain | `gps/gate.py` (`SchemaGate.evaluate`) | `tests/test_cross_domain.py`, `tests/test_tcp_conformance.py` |
+| the five conditions, built once for every domain | `gps/adapters/base.py` (`SchemaGate.evaluate`) | `tests/test_cross_domain.py`, `tests/test_tcp_conformance.py` |
 | C3, the domain's invariant | each adapter's `invariants()` | `tests/test_invariants.py` |
 | refusal → operator | `gps/unsat_router.py` (`FeedforwardRouter`) | `tests/test_completeness.py`, `tests/test_router_order.py` |
-| the loop that runs it | `gps/adapters/__init__.py` (`SchemaLoop`) | `tests/test_cross_domain.py` |
+| the loop that runs it | `gps/adapters/base.py` (`SchemaLoop`) | `tests/test_cross_domain.py` |
 | transport wrapper, for a real agent | `gps/middleware.py` (`GatedAgentWrapper`) | `tests/test_middleware.py`, `tests/test_middleware_log.py` |
 | tamper-evident record of decisions | `gps/decision_log.py` (`DecisionLog`) | `tests/test_decision_log.py` |
 | which frame a decision was made under | `gps/stability.py` (`FrameClock`) | `tests/test_stability.py` |
@@ -51,8 +51,8 @@ the difference between a loop and a repair.
 
 | number | what it means | where |
 |---|---|---|
-| **222** | proposals admitted by the published ladder order over 480 ticks | `benchmarks/run_comparison.py` |
-| **226** | admitted by the best order found, one that puts C4 first | `benchmarks/ladder_search.py` |
+| **222** | proposals admitted by the published ladder order, 120 ticks, seed 7 | `../gps-experiments/benchmarks/ladder_order.py` |
+| **226** | admitted by the best order found, one that puts C4 first | `../gps-experiments/benchmarks/ladder_order.py` (`../gps-experiments/benchmarks/ladder_search.py` finds it) |
 | **340/340** | frame attribution correct, against 337/340 for parameter digests | `tests/test_stability.py` |
 | **2,156 / 211** | proposals refused over 1,200 ticks, and how many of those would break the invariant if committed anyway | `../gps-experiments/benchmarks/realtime.py` |
 | **~470 /s** | decisions per second per domain on one core, at half the C1 deadline | `../gps-experiments/benchmarks/realtime.py` |
