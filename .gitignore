@@ -12,3 +12,6 @@ dist/
 *.log
 *.out
 docs/src/*.pdf
+
+# Lean build artifacts from the optional formal skeleton
+.lake/

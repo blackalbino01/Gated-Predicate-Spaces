@@ -1,0 +1,6 @@
+name = "gps-formal"
+version = "0.1.0"
+defaultTargets = ["Gps"]
+
+[[lean_lib]]
+name = "Gps"
