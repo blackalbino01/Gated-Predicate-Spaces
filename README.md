@@ -178,7 +178,13 @@ python benchmarks/verify_paper.py   # every figure the paper prints
 python -m gps domains               # the four adapters
 python -m gps decide scheduler -n 20
 python -m gps frame --all           # every adapter's frame contract
+python -m gps vocabulary ../gps-experiments/vocabulary/eai.json   # audit any failure vocabulary
 ```
+
+`gps vocabulary` is the whole audit in one command: point it at a JSON list of
+`{"code", "bucket", "reason", "also"}` rows and it reports whether anything is unclassified,
+whether every exclusion carries a reason, and which rows were adjudicated. The paper's third
+vocabulary, the 12 resolver failures, is audited this way and the gate pins its verdict.
 
 `verify_paper.py` exits non-zero if any printed figure disagrees with the code.
 
@@ -220,7 +226,7 @@ same objects. The paper is the authority for the theory; this table is the bridg
 
 | paper | here |
 |---|---|
-| frame `F = (S, π, M, ε, ε_en)` | `Σ = {G, V, M, P}` with `ε_max` for `ε_en` |
+| frame `F = (S, M, ε, ε_en)` | `Σ = {G, V, M, P}` with `ε_max` for `ε_en` |
 | proposal `p = (x′, a)` | `x(t) ⊕ Δ` with `probe_permitted` for `a` |
 | `x′ ∈ M` | `x′ ∈ M`, where `M = ⋂ M_i` is the safe envelope |
 | `∂M` (the boundary) | `∂M_i`, the edge of each model's region |

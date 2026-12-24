@@ -77,36 +77,35 @@ and good: the 32-assignment truth table, and the boundary hunt's 1050 probes wit
 divergences caught. No theorem relates the encoding to the semantics, and with the proposition
 written as it is, that theorem is the one that would give it content.
 
-### Boundedness is used once, the projection not at all
+### Boundedness is used once, and the projection belongs to the baseline
 
 `admissible_lands_in_the_bounded_region` shows that every admitted post-state lies in `S`, which
-is the one place `M ⊆ S` earns its keep. The projection `π` and its idempotence are used in no
-proof. `Refines` does mention `π`, in a commutation field, and `refinement_safety` never reads that
-field: dropping it from the relation leaves the proof intact, which was checked by removing it and
-building. Removing `π` from `Frame` instead breaks the build in three places, all of them that
-mention and none of them a proof.
+is the one place `M ⊆ S` earns its keep. No projection is needed for it.
 
-The code says why. The only projection in the package is `self._envelope.clamp`, and it is called
-inside `ClampedBaselineAgent`, the ungated control the gate is measured against. The gated path
-refuses a proposal; the baseline projects it. So `π` describes the baseline, and Definition 1
-carries it as though it belonged to the frame. Either the definition says which of the two it is
-describing, or the projection comes out of it.
+The projection used to be a field of the frame, and no proof read it: `Refines` carried a
+commutation condition on it that `refinement_safety` never used, and removing the field broke the
+build only where the field was mentioned. The code says why. The only projection in the package is
+`self._envelope.clamp`, called inside `ClampedBaselineAgent`, the ungated control the gate is
+measured against: the gated path refuses a proposal, the baseline projects it. The projection was
+describing the baseline while sitting in the definition of the frame, so it has come out of the
+definition and the frame is now `(S, M, ε, ε_en)`.
 
-### The count of four needs a restriction, and the restriction is a choice
+### The count of four now states its restriction
 
-Proposition 5 says a reconciliation alters the evidence, the proposal or the time, with the
-evidence admitting two operations. The four are enumerated, exhaustive of their own type, and
-pairwise distinct. Remark `rem:operators` already concedes one way out, a reconciliation that
-alters `M`, which closure forbids. It does not concede the other: a step that alters two of
-`{e, p, t}` at once. `completeness_needs_one_coordinate` shows such a step repairs the gate and is
-none of the four. So "and the total is four" holds of an operation set defined to move one
-coordinate, and that definition, not the proposition, is what carries the count.
+Proposition 5 says a reconciliation moves one coordinate, altering the evidence, the proposal or
+the time, with the evidence admitting two operations. The four are enumerated, exhaustive of their
+own type, and pairwise distinct. Remark `rem:operators` concedes one way out, a reconciliation
+that alters `M`, which closure forbids. It does not concede the other: a step that alters two of
+`{e, p, t}` at once, and `completeness_needs_one_coordinate` shows such a step repairs the gate and
+is none of the four. That is why the proposition says "moves one coordinate": the count is true of
+the operation set so defined, and the statement now carries the definition instead of leaving the
+reader to find it.
 
 ## What this does not establish
 
 Nothing here proves the paper. It proves that five of six statements can be stated precisely, that
 one of them is a constraint on an interface rather than a fact about a program, that one is a
-definition in disguise, and that one rests on a restriction the paper half-names. The first
+definition in disguise, and that one rests on a restriction the paper now states. The first
 encoding of soundness was wrong and the paper was right; the record of that is in the theorem
 names rather than hidden.
 

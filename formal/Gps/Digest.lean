@@ -55,8 +55,6 @@ theorem soundness_at_the_next_tick (f : Frame Ω) (m_now m_next : Ω → Prop) [
 does to a live region. -/
 def tightened : Frame Nat where
   S := fun _ => True
-  π := id
-  proj_idem := fun _ => rfl
   M := fun x => x ≤ 10
   M_sub_S := fun _ _ => trivial
   eps := fun _ => 0

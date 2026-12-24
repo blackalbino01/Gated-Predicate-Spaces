@@ -107,7 +107,7 @@ proposal-level repair, states
 the soundness that holds only while the frame is still, derives the algebraic form of the
 invariant region and the conditions under which refinement preserves admission, and reports each
 remaining claim as a measurement with the method that produces it. The measurements concern the partition
-of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes together with the
+of the 133-constant POSIX, 40-code HTTP and 12-constant resolver failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes together with the
 three cases outside their shared vocabulary, one of which the gate admits where the engine
 refuses, the cost of deciding admissibility under a solver budget, and the trust the budget places in a price the proposer declares.
 \end{abstract}
@@ -116,17 +116,16 @@ refuses, the cost of deciding admissibility under a solver budget, and the trust
 
 \begin{definition}[Frame and residue]\label{def:frame}
 Let $\Omega$ be an unbounded ground. A \emph{frame} is a tuple
-$F = (S, \pi, M, \varepsilon, \Men)$, where $S \subseteq \Omega$ is bounded, $\pi : \Omega \to S$
-is a bounding projection onto its image, $S = \operatorname{im}(\pi)$,
+$F = (S, M, \varepsilon, \Men)$, where $S \subseteq \Omega$ is bounded and
 $M \subseteq S$ is the invariant region, $\varepsilon : \mathcal{P} \to \mathbb{R}_{\ge 0}$
 assigns each proposal (Definition~\ref{def:proposal}) its price, and $\Men \in \mathbb{R}_{>0}$
 is the per-tick price budget. The price is declared by the domain: the gate reads it from the
 proposal and does not measure it, which Remark~\ref{rem:price} prices. The
-\emph{residue} of $F$ is $\Omega \setminus \operatorname{im}(\pi)$.
+\emph{residue} of $F$ is $\Omega \setminus S$.
 \end{definition}
 
-Because $\pi$ is a compression, it discards information, and no constraint in $M$ can refer to
-a state in the residue. A frame is therefore not sound with respect to its own residue: zero
+Because $S$ is bounded inside an unbounded ground, no constraint in $M$ can
+refer to a state in the residue. A frame is therefore not sound with respect to its own residue: zero
 residue would mean $S = \Omega$, which a bounded $S$ cannot be.
 
 \begin{definition}[Proposal]\label{def:proposal}
@@ -301,6 +300,9 @@ rates, so no proposal can move it. What the observation buys is the routing tabl
 $C_2$ to the one operator that leaves the proposal alone, and the lead-time measurement showing
 the freeze is a property of the queue rather than of the model.
 
+The implementation carries those two rates into the snapshot at evaluation time, and the engine
+is their only writer, so no proposal has a field that reaches them.
+
 \begin{table}[htbp]
 \centering
 \small
@@ -347,8 +349,8 @@ guard against permanent closure.
 \section{Refinement}
 
 \begin{proposition}[Refinement safety]\label{prop:refinement}
-Let $F' = (S', \pi', M', \varepsilon', \Men')$ refine $F$ via $\rho : S' \to S$ with
-$\pi = \rho \circ \pi'$ and with $C_1$, $C_2$, $C_4$, $C_5$ preserved.
+Let $F' = (S', M', \varepsilon', \Men')$ refine $F$ via $\rho : S' \to S$
+with $C_1$, $C_2$, $C_4$, $C_5$ preserved.
 \begin{enumerate}[label=\textup{(\roman*)}]
   \item If $M' = \rho^{-1}(M)$, then $p'$ is admissible in $F'$ iff $\rho(p')$ is admissible
         in $F$.
@@ -375,9 +377,9 @@ post-state is compared with the pre-migration predicate.
 \section{The four operators}
 
 \begin{proposition}[Closed-frame completeness]\label{prop:operators}
-Over a closed frame, a reconciliation of $P(p) = \bot$ alters the evidence $e$, the proposal
-$p$, or the evaluation time $t$; altering $e$ yields two operations, altering $p$ and $t$ one
-each, and the total is four.
+Over a closed frame, a reconciliation of $P(p) = \bot$ moves one coordinate, altering the
+evidence $e$, the proposal $p$, or the evaluation time $t$; altering $e$ yields two operations,
+altering $p$ and $t$ one each, and the total is four.
 \end{proposition}
 
 \begin{proof}
@@ -584,6 +586,20 @@ from 78\% to 58\%. The largest category is the same one, $C_3$ with 13 of 40 cod
 thinnest is the same one, $C_4$ with 2, both of which are also readable as another category. The
 partition transfers and the distribution does not.
 
+A third vocabulary was added that neither the platform nor the protocol chose: the 12
+name-resolution failures the standard library exposes as \texttt{socket.EAI\_*}. Each constant was
+assigned by the mechanism that made the call fail, following the errno constant that names the
+same mechanism, so the map is derived from the first one rather than invented. Residue is zero:
+8 of the 12 fall under $C_3$, 1 under $C_2$, 1 is a malformed request and 2 are substrate faults,
+with $C_1$, $C_4$, $C_5$ and the obsolete bucket empty. Seven of the twelve also read as a second
+category, and here the distribution does not survive that: $C_3$ holds between 2 and 8 of the 12
+depending on how those seven are read. The partition holds under every reading, because every
+alternative is itself one of the eight categories. This vocabulary therefore separates the two
+claims the previous paragraph ran together: with 12 constants and 7 adjudications, only the
+partition survives, and it survives for the reason the claim gives, that the categories cover
+failure rather than that this sample resembles the last one. The audit is one command,
+\texttt{python -m gps vocabulary vocabulary/eai.json}, and it is part of the gate.
+
 \section{Cross-domain instantiation}\label{sec:cross}
 
 \begin{remark}[Measurement]\label{rem:cross}
@@ -740,7 +756,7 @@ Soundness given frame stability & proved, measured & attribution over 20 planted
 $C_2$ has no proposal-level repair; TCP dynamics modelled & modelled, measured & proof; queue simulation; live pipe \\
 Refinement (i)--(ii) never widen admission; (iii) does & proved, tested & \texttt{compare\_regions}, two solver queries \\
 Refinement (iii) holds on a real schema & measured & five migrations against a live table \\
-The five conditions and four operators are exhaustive & measured, argument & total partitions of two closed vocabularies (133 errno, 40 HTTP); not a proof about failure in general \\
+The five conditions and four operators are exhaustive & measured, argument & total partitions of three closed vocabularies (133 errno, 40 HTTP, 12 resolver); not a proof about failure in general \\
 Each bucket's reading is witnessed, every constant audited & measured & 61 syscall witnesses, 56 without a network; C4 only with one; 133-entry audit \\
 Capacity conjunct present in all four regions & tested & a breaching post-state refused with $C_3$ in each of four domains \\
 The gate agrees with the engine on the shared vocabulary & measured & 1{,}050 probes, 0 disagreements; 3 cases outside it, 1 admitting what the kernel refuses \\
@@ -749,7 +765,7 @@ No breach over seeds and horizons & measured & 20 seeds at 120, 240, 480 ticks \
 Ladder order moves the admitted count only through $C_4$'s position, in these adapters & measured & 120 permutations at two horizons; 630 forks, \texttt{CausalInversion} never lower; with \texttt{ActiveAvoidance} projecting, eight to ten classes and every best order puts $C_4$ first \\
 Bypassing the gate commits what it refused & measured & 2,156 refusals over 1,200 ticks in four domains, 211 leave the domain failing audit when committed \\
 Observation is decided, not sampled & proved, tested & solver query against the negated invariant \\
-The partition is not an artifact of one vocabulary & measured & 40 HTTP codes, residue zero \\
+The partition is not an artifact of one vocabulary & measured & 40 HTTP codes and 12 resolver codes, residue zero; the distribution moves under the resolver adjudications \\
 A breach is attributable to the frame & measured & 340 planted breaches, three rules \\
 The gate pays for itself below a price & measured & tool loop, three arms; pays at 25, not at 50 \\
 $C_4$ bounds a declared price, not a measured one & measured & 400 ticks, truthful proposer against one that under-declares: 0 refusals and 252\% of budget in the second \\
@@ -782,8 +798,9 @@ claims, the observation that would refute the row, and the producer that would p
   \item The definitions. A claim true of these definitions and false of the system is not a
         defect in the definitions but a divergence to report. The Lean skeleton in the companion
         repository states all six statements, and records where they are weaker than the prose:
-        the solver's exactness is a measurement and not a theorem, the projection is used by no
-        statement, and the count of four holds of an operation set defined to move one coordinate.
+        the solver's exactness is a measurement and not a theorem, the projection in the code
+        belongs to the ungated baseline rather than to the frame, and the count of four holds of
+        the operation set that Proposition~\ref{prop:operators} defines.
 \end{itemize}
 
 \noindent A check that cannot state its own refutation is measuring nothing. Each item above

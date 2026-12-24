@@ -42,8 +42,7 @@ by a proposal, and the paper's own repair table puts C1's locus at the evidence.
 mechanised is the claim the routing table rests on. -/
 
 /-- Every admissible post-state lies in the bounded region. This is the one place `M ⊆ S` earns
-its keep: because `M` is inside `S`, the projection is not needed to keep admitted states bounded.
-It is the projection's own role, in refinement, that remains unproved. -/
+its keep: because `M` is inside `S`, no projection is needed to keep admitted states bounded. -/
 theorem admissible_lands_in_the_bounded_region (f : Frame Ω) [DecidablePred f.M] (e : Evidence)
     (p : Proposal Ω) (h : gate f e p = true) : f.S p.x' :=
   f.M_sub_S p.x' (soundness f e p h)
@@ -61,8 +60,6 @@ other than C2 can be moved by altering one coordinate. Each is discharged on a c
 /-- A frame in which every condition can be made true, so each can be broken deliberately. -/
 def demoFrame : Frame Nat where
   S := fun _ => True
-  π := id
-  proj_idem := fun _ => rfl
   M := fun x => x ≤ 10
   M_sub_S := fun _ _ => trivial
   eps := fun x => x
@@ -102,8 +99,8 @@ image is admissible in the coarse one. Only the `C3` component is discharged her
 four are hypotheses of the proposition, and `C1`, `C2`, `C4`, `C5` do not mention the state. -/
 
 structure Refines {Ω' : Type} (f' : Frame Ω') (f : Frame Ω) (ρ : Ω' → Ω) : Prop where
-  pi_comm : ∀ x, ρ (f'.π x) = f.π (ρ x)
-  /-- `M' = ρ⁻¹(M)`, written pointwise. -/
+  /-- `M' = ρ⁻¹(M)`, written pointwise. A commutation condition on the projection was stated
+  here and read by no proof; with the projection out of the frame, the relation is this one. -/
   M_eq : ∀ x, f'.M x ↔ f.M (ρ x)
 
 theorem refinement_safety {Ω' : Type} (f' : Frame Ω') (f : Frame Ω) [DecidablePred f.M]

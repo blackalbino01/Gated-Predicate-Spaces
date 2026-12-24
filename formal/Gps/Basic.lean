@@ -18,13 +18,12 @@ structure Rates where
   v_env : Nat
   v_sys : Nat
 
-/-- Definition 1. A frame: a bounded region, a bounding projection onto it, an invariant
-region inside it, a price, and the thresholds the conditions compare against. -/
+/-- Definition 1. A frame: a bounded region, an invariant region inside it, a price, and the
+thresholds the conditions compare against. The bounding projection is not a field: the gate
+refuses a proposal rather than projecting it, and the only projection in the implementation
+belongs to the ungated baseline. -/
 structure Frame (Ω : Type) where
   S : Ω → Prop
-  π : Ω → Ω
-  /-- The paper requires `π` to be a projection onto its image. -/
-  proj_idem : ∀ x, π (π x) = π x
   M : Ω → Prop
   M_sub_S : ∀ x, M x → S x
   /-- The declared price ε, read off the post-state the proposal asserts. -/
