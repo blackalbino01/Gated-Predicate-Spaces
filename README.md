@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.29).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.30).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -48,9 +48,9 @@ that holds it.
 
 | | condition | predicate | failure means |
 |---|---|---|---|
-| `C1` | temporal alignment | `t − t_last_fresh ≤ τ_stale` | the snapshot is stale |
+| `C1` | temporal alignment | `coupled ∧ t − t_last_fresh ≤ τ_stale` | the snapshot is stale |
 | `C2` | velocity matching | `v_sys ≥ v_env` and `v_sys ≥ v_min` | the system cannot keep up |
-| `C3` | manifold preservation | `x ⊕ Δ ∈ ∂M` | the step leaves the envelope |
+| `C3` | manifold preservation | `x′ ∈ M` | the step leaves the envelope |
 | `C4` | bounded simulation cost | `ε ≤ ε_max` and `Σε_window ≤ ε_window` | the probe is unaffordable |
 | `C5` | atomicity | `probe_permitted` | the act cannot be undone, so it cannot be probed |
 
@@ -102,10 +102,10 @@ the claim is decided in code; the paper's own table gives the method.
 
 | paper | statement | where |
 |---|---|---|
-| Proposition 1 | the invariant region is `obligation ≤ capacity` in every domain | `gps/adapters/flash_loan.py`, `scheduler.py`, `tcp_congestion.py`, `tool_agent.py` |
+| Proposition 1 | the invariant region is `obligation ≤ capacity` in every domain | proved in the paper; four adapters implement it: `gps/adapters/flash_loan.py`, `scheduler.py`, `tcp_congestion.py`, `tool_agent.py` |
 | Proposition 2 | `P(p)` is satisfiable iff the proposal is admissible | `gps/gate.py`, `tests/test_invariants.py` |
 | Theorem 1 | soundness, conditional on frame stability | `gps/sandbox.py`, `gps/stability.py` (`FrameClock`), `tests/test_stability.py` |
-| Theorem 2 | `C2` alone admits no proposal-level repair | `gps/unsat_router.py` (routing), `tests/test_tcp_conformance.py` |
+| Theorem 2 | `C2` alone admits no proposal-level repair | proved in the paper; `tests/test_tcp_conformance.py` is the TCP instance |
 | Proposition 3 | refinement (i)–(iii) | `gps/refinement.py` (`compare_regions`), `tests/test_refinement.py`, `tests/test_refinement_api.py` |
 | Proposition 4 | four operators exhaust a closed frame | `gps/unsat_router.py` (`ROUTING_TABLE`), `tests/test_completeness.py` |
 
@@ -115,15 +115,15 @@ The routing table in the paper is compared row for row with `ROUTING_TABLE` by
 
 | claim | status | evidence |
 |---|---|---|
-| `C1 ∧ … ∧ C5` decides admissibility exactly as specified | proved | `tests/test_invariants.py` |
-| probe, commit and rollback are atomic; `ε` is conserved | proved | `tests/test_invariants.py` |
-| routing is total and deterministic over the five failure sets | proved | `gps/unsat_router.py`, `tests/test_invariants.py` |
+| `C1 ∧ … ∧ C5` decides admissibility exactly as specified | proved, tested | `tests/test_gate_truth_table.py` (32 rows), `tests/test_invariants.py` |
+| probe, commit and rollback are atomic; `ε` is conserved | proved, tested | `tests/test_invariants.py` |
+| routing is total and deterministic over the five failure sets | proved, tested | `gps/unsat_router.py`, `tests/test_invariants.py` |
 | `CA1`–`CA4` hold over 1,600-tick horizons | measured | `tests/test_completeness.py` |
 | the gate costs 1.08 `ε` per valid commit against 7.46 and 6.53 | measured | `benchmarks/run_comparison.py` |
 | `C3 ∧ C4 ∧ C5` is 1.2% cheaper than the full conjunction; `C1`/`C2`/`C5` are load-bearing for liveness | measured | `benchmarks/run_ablation.py`, `run_stuck_false.py` |
 | an observed row is checked deductively; `UNDETERMINED` when the row does not decide | measured | `tests/test_observation.py` |
-| `C1` agrees with GNU make on staleness, including the cycle divergence | measured | separate experiments repository |
-| `C3` agrees with the kernel's permission check on all five modes | measured | separate experiments repository |
+| `C1` agrees with GNU make on staleness, including the missing-prerequisite and cycle divergences | measured | separate experiments repository |
+| `C3` agrees with the kernel's permission check over 512 read and write permission modes, and over five byte counts around `RLIMIT_FSIZE` | measured | separate experiments repository |
 | `C4` refuses an unaffordable probe; cost is not a function of input size | measured | separate experiments repository |
 | 104 of the 133 errno constants fall under the five conditions; the other 29 are exclusions with stated reasons (14 precondition, 4 substrate fault, 11 obsolete); 0 are unclassified | measured | separate experiments repository |
 | 61 of 133 constants are reproduced by a syscall and all 133 are audited against the kernel's wording | measured | separate experiments repository |
@@ -187,6 +187,8 @@ The `z3-solver<5` pin is deliberate. Version 5 changes cost behaviour and fails
 size — a claim the paper relies on.
 
 `../gps-experiments/verify.sh` runs both suites and every benchmark in the companion
+(clone it under that name, or adjust the path, since the repository is
+`Gated-Predicate-Spaces-Experiments`)
 repository, and exits non-zero if any number the paper prints has moved.
 
 ---
@@ -198,18 +200,34 @@ repository, and exits non-zero if any number the paper prints has moved.
 | `Σ = {G, V, M, P}` | `models.GroundState`, `layers.TemporalLayer`, `layers.AtemporalInvariantLayer` |
 | `x(t) = ⟨s(t), m(t), p(t)⟩` | `GroundState.vector`, `.coupled` |
 | `M_i`, `∂M_i`, `∂M_i/∂t = 0` | `models.InvariantModel`, `.domain`, `ConfigDict(frozen=True)` |
-| `∂M_safe = ⋂ M_i` | `layers.AtemporalInvariantLayer.safe_envelope` |
+| `M = ⋂ M_i` (the safe envelope) | `layers.AtemporalInvariantLayer.safe_envelope` |
 | `v_env`, `v_sys` | `layers.TemporalLayer.v_env`, `.v_sys` |
 | `P(x) → {SAT, UNSAT}` | `gate.DeductiveRoutingGate.evaluate()` |
-| `t − t_last_fresh ≤ τ_stale` | `gate.CONDITION_NAMES[0]`, `GateConfig.tau_stale` |
+| `coupled ∧ t − t_last_fresh ≤ τ_stale` | `gate.CONDITION_NAMES[0]`, `GateConfig.tau_stale` |
 | `v_sys ≥ v_env` and `v_sys ≥ v_min` | `gate.CONDITION_NAMES[1]`, `GateConfig.v_min` |
-| `x ⊕ Δ_pred ∈ ∂M_safe` | `gate.CONDITION_NAMES[2]`, `GateSnapshot.predicted` |
+| `x′ ∈ M` | `gate.CONDITION_NAMES[2]`, `GateSnapshot.predicted` |
 | `ε ≤ ε_max` and `Σε_window ≤ ε_window` | `gate.CONDITION_NAMES[3]`, `GateConfig.eps_cap`, `.eps_window_budget` |
 | act can be undone, so it may be probed | `gate.CONDITION_NAMES[4]` |
 | `T_k` | `unsat_router.ROUTING_TABLE` |
 | `δ_max` | `models.DELTA_MAX` → `FeedforwardRouter.delta_max` |
 | `ε`, borrow → verify → repay-or-revert | `sandbox.AtomicFlashLoanEvaluator.fee` |
 | four mechanisms | `engine.GatedAgent` |
+
+### 5.1 Reading the paper with this README
+
+The paper and this README were written at different times and use different symbols for the
+same objects. The paper is the authority for the theory; this table is the bridge.
+
+| paper | here |
+|---|---|
+| frame `F = (S, π, M, ε, ε_en)` | `Σ = {G, V, M, P}` with `ε_max` for `ε_en` |
+| proposal `p = (x′, a)` | `x(t) ⊕ Δ` with `probe_permitted` for `a` |
+| `x′ ∈ M` | `x′ ∈ M`, where `M = ⋂ M_i` is the safe envelope |
+| `∂M` (the boundary) | `∂M_i`, the edge of each model's region |
+| `τ` (evidence age bound) | `τ_stale` |
+| `v_min` | `v_floor` / `v_sys_floor` |
+| the four operators, by name | `T_k`, `unsat_router.ROUTING_TABLE` |
+
 | row + invariant → verdict | `observation.check`, `Outcome` |
 
 The gate is evaluated twice in different forms: as a pre-condition on `x(t)` over the
@@ -324,4 +342,4 @@ scripts/setup.sh
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.29). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.30). `docs/Gated_Predicate_Spaces.pdf`.

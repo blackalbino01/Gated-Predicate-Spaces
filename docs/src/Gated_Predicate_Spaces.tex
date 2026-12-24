@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.29.
+% Gated Predicate Spaces — Version 3.30.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -31,14 +31,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded Systems},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.29},
+  pdfsubject={Version 3.30},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.29)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.30)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -81,7 +81,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.29}
+  {\normalsize December 2026, Version 3.30}
 \end{center}
 
 \vspace{4pt}
@@ -101,19 +101,22 @@ without one.
 \begin{abstract}
 \noindent A bounded system decides admissibility before acting, from observations taken at
 the current tick. This paper defines that decision as a conjunction of five predicates over
-the proposal and the frame, proves that rate failure admits no proposal-level repair and states
+the proposal and the frame, proves, as a consequence of how the rate predicate is defined, that rate failure admits no
+proposal-level repair, states
 the soundness that holds only while the frame is still, derives the algebraic form of the
 invariant region and the conditions under which refinement preserves admission, and reports each
 remaining claim as a measurement with the method that produces it. The measurements concern the partition
-of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes, the cost of deciding admissibility under a solver budget, and the trust the budget places in a price the proposer declares.
+of the 133-constant POSIX and 40-code HTTP failure vocabularies, the agreement between the gate and four engine checks over 1{,}050 probes together with the
+three cases outside their shared vocabulary, one of which the gate admits where the engine
+refuses, the cost of deciding admissibility under a solver budget, and the trust the budget places in a price the proposer declares.
 \end{abstract}
 
 \section{Definitions}
 
 \begin{definition}[Frame and residue]\label{def:frame}
-Let $\Omega$ be an unbounded ground with no map surjective onto it. A \emph{frame} is a tuple
-$F = (S, \pi, M, \varepsilon, \Men)$, where $\pi : \Omega \to S$ is a bounding projection onto its
-image, $S = \operatorname{im}(\pi) \subseteq \Omega$,
+Let $\Omega$ be an unbounded ground. A \emph{frame} is a tuple
+$F = (S, \pi, M, \varepsilon, \Men)$, where $S \subseteq \Omega$ is bounded, $\pi : \Omega \to S$
+is a bounding projection onto its image, $S = \operatorname{im}(\pi)$,
 $M \subseteq S$ is the invariant region, $\varepsilon : \mathcal{P} \to \mathbb{R}_{\ge 0}$
 assigns each proposal (Definition~\ref{def:proposal}) its price, and $\Men \in \mathbb{R}_{>0}$
 is the per-tick price budget. The price is declared by the domain: the gate reads it from the
@@ -123,7 +126,7 @@ proposal and does not measure it, which Remark~\ref{rem:price} prices. The
 
 Because $\pi$ is a compression, it discards information, and no constraint in $M$ can refer to
 a state in the residue. A frame is therefore not sound with respect to its own residue: zero
-residue would make $\pi$ surjective onto $\Omega$, contradicting boundedness.
+residue would mean $S = \Omega$, which a bounded $S$ cannot be.
 
 \begin{definition}[Proposal]\label{def:proposal}
 A \emph{proposal} at tick $t$ is a pair $p = (x', a)$ with $x' \in S$ and
@@ -145,7 +148,7 @@ With the predicates of Table~\ref{tab:conditions}, the \emph{gate} is
 \toprule
  & Condition & Predicate \\
 \midrule
-$C_1$ & freshness & $age \le \tau$ \\
+$C_1$ & freshness & $\mathrm{coupled} \wedge age \le \tau$ \\
 $C_2$ & rate & $\vsys \ge \venv$ and $\vsys \ge v_{\min}$ \\
 $C_3$ & invariant & $x' \in M$ \\
 $C_4$ & budget & $\varepsilon(p) \le \Men$ \\
@@ -153,7 +156,10 @@ $C_5$ & atomicity & $\mathrm{probe\_permitted}$ \\
 \bottomrule
 \end{tabular}
 \caption{The five gate predicates. $C_3$ alone has domain content; $C_1$, $C_2$, $C_4$ and
-$C_5$ are relations between a proposal and the frame that licenses it.}
+$C_5$ are relations between a proposal and the frame that licenses it. The implementation also
+enforces CA1's sliding window inside $C_4$, $\Sigma\varepsilon_{\mathrm{window}} +
+\varepsilon(p) \le \varepsilon_{\mathrm{window}}$; the analysis here uses the per-tick
+ceiling alone.}
 \label{tab:conditions}
 \end{table}
 
@@ -161,6 +167,17 @@ $C_5$ are relations between a proposal and the frame that licenses it.}
 $\At = \{\, p \in \mathcal{P} : P(p) = \mathrm{SAT} \,\}$. A proposal is admissible if
 and only if $p \in \At$.
 \end{definition}
+
+\begin{remark}[Where the solver does work]\label{rem:solver}
+For a proposal whose values are all given, $P(p)$ is a closed formula and evaluating it needs no
+solver. The solver earns its place where a value is not given. An observation that leaves a field
+unknown is checked against the invariant over every completion of the row, which has three
+outcomes rather than two: it holds if no completion violates, is violated if none satisfies, and
+is undetermined if the observation does not decide it. Comparing two schemas for refinement is the
+same kind of question asked twice, whether the new region admits anything the old refused and
+whether it refuses anything the old admitted. Both quantify over an unbounded set of states, and
+both are answered by asking for a witness rather than by enumerating.
+\end{remark}
 
 \section{The form of the invariant region}
 
@@ -278,6 +295,11 @@ $\mathrm{probe\_permitted}$, and $C_1$ is restored by re-sampling state. $C_2$ i
 of the frame rates $(\vsys, \venv)$ only, constant across proposals. Hence if $\vsys < \venv$
 then $P(p) = \bot$ for every $p \in \mathcal{P}$.
 \end{proof}
+
+\noindent The proof is short because the content is the definition: $C_2$ reads only the frame
+rates, so no proposal can move it. What the observation buys is the routing table, which sends
+$C_2$ to the one operator that leaves the proposal alone, and the lead-time measurement showing
+the freeze is a property of the queue rather than of the model.
 
 \begin{table}[htbp]
 \centering
@@ -408,7 +430,11 @@ ticks the same comparison gives 493, 489 and 485 in three classes.
 The order matters only through the position of $C_4$: grouping the 120 orderings by the
 relations $C_1 \prec C_4$ and $C_3 \prec C_4$ leaves the commit total constant inside every
 group, and no single relation does, so where the other three sit changes nothing. The class of
-226 is exactly the 40 orderings that put $C_4$ before both $C_1$ and $C_3$. The mechanism is the
+226 is exactly the 40 orderings that put $C_4$ before both $C_1$ and $C_3$. The table publishes the
+order with $C_3$ ahead of $C_4$ regardless: a boundary violation is not in general a question of
+size, so the operator that answers it has to be the one that declines rather than the one that
+shrinks, and the price of that choice is the four admissions measured here rather than an unstated
+preference. The mechanism is the
 operator rather than the joint failure. In the four adapters \texttt{ActiveAvoidance} and
 \texttt{NarrativeAbsorption} leave the state unchanged and \texttt{TemporalDelay} changes a
 counter that does not reach admissibility within the measured horizon, so
@@ -599,9 +625,9 @@ at the median and 1.65 to 2.12 ms at the 99th percentile across the four domains
 decisions per domain taken in loop order and three runs. The run-to-run variation is of the same
 order as the difference between domains, which is why these are medians and why the criterion is
 stated as a rate rather than as a cost. The criterion to hold to is the tail at half the budget,
-$\mathrm{p99} \le \tau / 2R$: at that headroom the gate supports about 470 ticks per second per
-domain, at 1 kHz it meets the full budget in 99 per cent of decisions, and none exceeded it up to
-500 ticks per second. Because the four domains are independent, a deployment shards by domain
+$\mathrm{p99} \le \tau / 2R$: at that headroom the gate supports about 470 ticks per second per domain; at 1 kHz the
+domains at the fast end of that range meet the full 2 ms budget in 99 per cent of decisions and
+the slowest does not, and none exceeded the budget up to 500 ticks per second. Because the four domains are independent, a deployment shards by domain
 before it optimises anything else.
 
 Threads are not a way to scale it. z3's default context is process-global, and two decisions at
@@ -665,6 +691,10 @@ Definition~\ref{def:frame} one level up: what the record proves is what lies bet
 and an anchor held outside it, and completeness is a commitment rather than a property of the file.
 
 \section{Status of each claim}\label{sec:status}
+
+\noindent Every row of the table below is re-derived by \texttt{verify.sh} in the companion
+repository, which exits non-zero if any number printed here moves; the third column names the
+check, and the gate runs it.
 
 \begin{table}[htbp]
 \centering
