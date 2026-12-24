@@ -7,7 +7,7 @@ Five Conditions for Admissible Action in Bounded Systems
 Hussaini Muhammad Auwal
 December 2026, Version 3.31
 We want limitlessness, forgetting that bound itself is a blessing.
-— from the author’s essay
+from the author’s essay
 Provenance. The implementation, the experiments and the typesetting were produced by an AI agent (OpenHands)
 under the author’s direction. Each claim in Table 6 is stated with the method that produces it; no claim is
 asserted without one.
