@@ -285,7 +285,7 @@ digest missed 142 of 367 moves.
 
 \section{The one asymmetry}
 
-\begin{theorem}[No proposal-level repair for $C_2$]\label{prop:asymmetry}
+\begin{theorem}[No proposal-level repair for $C_2$]\label{thm:asymmetry}
 Among $C_1, \dots, C_5$, $C_2$ alone admits no repair by altering the proposal.
 \end{theorem}
 
@@ -340,7 +340,7 @@ $\vsys \ge v_{\min} > 0$.
 \begin{remark}[Measurement]\label{rem:closure}
 Over 1{,}600-tick runs the four axioms hold at every tick and no drift accumulates,
 measured by asserting each axiom at each tick. CA4 is the frame-level counterpart of
-Theorem~\ref{prop:asymmetry}: a positive routing floor is the only proposal-independent
+Theorem~\ref{thm:asymmetry}: a positive routing floor is the only proposal-independent
 guard against permanent closure.
 \end{remark}
 
@@ -771,7 +771,7 @@ claims, the observation that would refute the row, and the producer that would p
   \item Theorem~\ref{thm:soundness}. A proposal admitted at $t$ whose post-state violates $M$ at
         $t+1$ while the region has not moved. The attribution harness plants breaches and counts
         the ones nobody sees; an unexplained breach falsifies the row.
-  \item Theorem~\ref{prop:asymmetry}. A change in the proposal that moves $C_2$. The gate is
+  \item Theorem~\ref{thm:asymmetry}. A change in the proposal that moves $C_2$. The gate is
         evaluated over a grid of post-states, declared prices and permissions at fixed evidence,
         and $C_2$ must be constant over the grid while $C_3$, $C_4$ and $C_5$ move with it.
   \item Proposition~\ref{prop:decides}. A proposal on which the solver's verdict differs from a

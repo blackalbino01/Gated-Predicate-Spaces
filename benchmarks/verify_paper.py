@@ -260,6 +260,27 @@ def prose_invariants() -> int:
         ok = not names
         failures += 0 if ok else 1
         print(f"  {f'facts {kind}':<42}{'ok' if ok else 'BROKEN':>9}   {sorted(names)}")
+    # A label names the kind of environment it sits on. `prop:asymmetry` sat on a theorem for
+    # months, and prose written against the label said "Proposition" until this caught it.
+    stack: list[str] = []
+    label_kinds: dict[str, str] = {}
+    for token in re.finditer(r"\\(begin|end)\{([^}]+)\}|\\(label)\{([^}]+)\}", source):
+        if token.group(1) == "begin":
+            stack.append(token.group(2))
+        elif token.group(1) == "end":
+            if stack:
+                stack.pop()
+        elif stack:
+            label_kinds[token.group(4)] = stack[-1]
+    wants = {"thm": "theorem", "prop": "proposition", "rem": "remark", "def": "definition"}
+    wrong = sorted(
+        f"{label} on a {kind}"
+        for label, kind in label_kinds.items()
+        if (want := wants.get(label.split(":")[0])) is not None and kind != want
+    )
+    failures += 0 if not wrong else 1
+    print(f"  {'label kinds':<42}{'ok' if not wrong else 'MISMATCH':>9}   {wrong or ''}")
+
     for word, target in re.findall(r"(Proposition|Theorem)~\\ref\{([^}]+)\}", source):
         actual = env.get(target)
         if actual is None:

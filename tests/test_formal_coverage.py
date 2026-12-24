@@ -21,7 +21,7 @@ LABEL = re.compile(r"\b((?:thm|prop):[a-z]+)\b")
 # should force a visit to `formal/`, so this set failing is the intended signal.
 SKELETON_STATEMENTS = {
     "thm:soundness",
-    "prop:asymmetry",
+    "thm:asymmetry",
     "prop:capacity",
     "prop:decides",
     "prop:refinement",

@@ -29,7 +29,7 @@ the rates and the count of reconciliations.
 | Paper | Label | In the skeleton | Status |
 | --- | --- | --- | --- |
 | Theorem 1, conditional soundness | `thm:soundness` | `Gps.soundness_at_the_next_tick`, `Gps.soundness`, `Gps.digest_soundness`, `Gps.stale_digest_admits_a_breach` | mechanised as the paper indexes it, plus the digest case that motivates the hypothesis |
-| Theorem 2, no proposal-level repair for C2 | `prop:asymmetry` | `Gps.no_proposal_repairs_c2`, `Gps.frame_typing_c2_admits_no_repair`, `Gps.snapshot_typing_c2_is_repaired_by_the_evidence` | mechanised under the paper's typing, refuted under the implementation's |
+| Theorem 2, no proposal-level repair for C2 | `thm:asymmetry` | `Gps.no_proposal_repairs_c2`, `Gps.frame_typing_c2_admits_no_repair`, `Gps.snapshot_typing_c2_is_repaired_by_the_evidence` | mechanised under the paper's typing, refuted under the implementation's |
 | Proposition 2, capacity form | `prop:capacity` | none | a claim about four domains, held by `tests/test_capacity_conjunct.py` |
 | Proposition 3, the gate decides | `prop:decides` | `Gps.decides` | mechanised, holds by `rfl` |
 | Proposition 4, refinement safety | `prop:refinement` | `Gps.refinement_safety` | mechanised for the C3 component |
@@ -80,9 +80,11 @@ written as it is, that theorem is the one that would give it content.
 ### Boundedness is used once, the projection not at all
 
 `admissible_lands_in_the_bounded_region` shows that every admitted post-state lies in `S`, which
-is the one place `M ⊆ S` earns its keep. The projection `π` and its idempotence are consumed by no
-statement: `refinement_safety` proves with a relation that drops the commutation hypothesis
-`π = ρ ∘ π'` entirely, which was checked by removing it and building.
+is the one place `M ⊆ S` earns its keep. The projection `π` and its idempotence are used in no
+proof. `Refines` does mention `π`, in a commutation field, and `refinement_safety` never reads that
+field: dropping it from the relation leaves the proof intact, which was checked by removing it and
+building. Removing `π` from `Frame` instead breaks the build in three places, all of them that
+mention and none of them a proof.
 
 The code says why. The only projection in the package is `self._envelope.clamp`, and it is called
 inside `ClampedBaselineAgent`, the ungated control the gate is measured against. The gated path
