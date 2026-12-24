@@ -21,7 +21,7 @@ The gate asks five questions:
 1. **Is the evidence fresh, and is the state coupled?** A decision made on evidence older than
    `tau` ticks is a decision about a system that may have moved.
 2. **Does the system have room?** Values must not exceed what the environment and the floor
-   allow — rate, capacity.
+   allow, in rate or capacity.
 3. **Does the post-state stay inside the invariant?** `refund <= order_total` is violated, so
    this fails. This is the only question that needs a solver, because the invariant is a
    property of the domain, not a number the gate knows.
@@ -29,7 +29,7 @@ The gate asks five questions:
 5. **Is the act atomic?** A half-applied change is not a change, it is a new problem.
 
 `refund(500)` fails C3. The gate returns the failed set, and the router maps it to an operator
-that proposes a smaller step — `suggested_max_step` — rather than the same act again. That is
+that proposes a smaller step, `suggested_max_step`, rather than the same act again. That is
 the difference between a loop and a repair.
 
 ## Where each piece lives
@@ -45,7 +45,7 @@ the difference between a loop and a repair.
 | which frame a decision was made under | `gps/stability.py` (`FrameClock`) | `tests/test_stability.py` |
 | schema change: does it widen admission? | `gps/refinement.py` (`compare_regions`) | `tests/test_refinement.py` |
 | operational errors, partitioned | `gps/vocabulary.py` | `tests/test_vocabulary.py` |
-| time is an input, never read | — | `tests/test_no_ambient_clock.py` |
+| time is an input, never read | n/a | `tests/test_no_ambient_clock.py` |
 
 ## The numbers you will see quoted
 

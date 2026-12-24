@@ -35,6 +35,30 @@ def test_text_copy_is_the_current_paper():
         assert marker in body, marker
 
 
+def test_no_em_dashes_in_the_prose():
+    """The author reads an em dash as a stutter. Markdown uses `---` for table rules, so
+    only the character is banned there; in LaTeX `---` *is* the character."""
+    offenders = []
+    for path in _prose_files():
+        text = path.read_text(encoding="utf-8")
+        if "\u2014" in text:
+            offenders.append(f"{path}: em dash")
+        if path.suffix == ".tex" and "---" in text:
+            offenders.append(f"{path}: '---' typesets as an em dash")
+    assert not offenders, offenders
+
+
+def _prose_files():
+    for base in (ROOT, ROOT / "docs" / "src"):
+        if not base.is_dir():
+            continue
+        for pattern in ("*.md", "*.tex"):
+            for path in sorted(base.glob(pattern)):
+                if path.name.startswith("."):
+                    continue
+                yield path
+
+
 def test_text_copy_has_no_dash_runs():
     """A page marker built from hyphens lands mid-sentence and reads as broken punctuation.
 

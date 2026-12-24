@@ -64,9 +64,9 @@ for different responses. The core is computed and retained as the human-readable
 | failed set | operator | mode | axiom |
 |---|---|---|---|
 | `C3` | active avoidance | `ACTIVE_AVOIDANCE` | `CA3` |
-| `C5` | narrative absorption | `NARRATIVE_ABSORPTION` | — |
+| `C5` | narrative absorption | `NARRATIVE_ABSORPTION` | n/a |
 | `C4` | causal inversion | `CAUSAL_INVERSION` | `CA2` |
-| `C1` | temporal delay | `TEMPORAL_DELAY` | — |
+| `C1` | temporal delay | `TEMPORAL_DELAY` | n/a |
 | `C2` | temporal delay | `TEMPORAL_DELAY` | `CA4` |
 
 `unsat_router.ROUTING_TABLE` is total over the 32 subsets of `{C1..C5}` and
@@ -141,8 +141,8 @@ The routing table in the paper is compared row for row with `ROUTING_TABLE` by
 Stated as claims about what the code does and does not establish.
 
 - **Not universal problem solving.** The framework decides whether one transition is
-  admissible and what to do when it is not. Domain independence is shown by construction —
-  one formal object, several instantiations — not by sampling independent domains.
+  admissible and what to do when it is not. Domain independence is shown by construction
+  (one formal object, several instantiations), not by sampling independent domains.
 - **The constructed domains test the interface, not the conditions.** Four of the eight
   domains are built here. They show that one object instantiates across domains; they do not
   show that the conditions are necessary in any domain nobody built.
@@ -156,8 +156,8 @@ Stated as claims about what the code does and does not establish.
   not safety, and it moves that through one thing only: where `C4` sits relative to `C1` and
   `C3`. Grouping the 120 orders by those two relations leaves the total constant inside every
   group, and no single relation does. The published order puts `C3` first and admits 222; an
-  order with `C4` ahead of both admits 226. Execution is not a variable — the gate admits a
-  post-state or it does not — so this is an admissibility count, not a speed measurement. The
+  order with `C4` ahead of both admits 226. Execution is not a variable, since the gate admits a
+  post-state or it does not, so this is an admissibility count, not a speed measurement. The
   order is a parameter (`SchemaLoop(..., order=...)`), so it can be varied without patching a
   module global. The paper's section on the four operators states this.
 
@@ -184,7 +184,7 @@ python -m gps frame --all           # every adapter's frame contract
 
 The `z3-solver<5` pin is deliberate. Version 5 changes cost behaviour and fails
 `tests/test_z3_budget.py`, which asserts that the solver's cost is not a function of input
-size — a claim the paper relies on.
+size, a claim the paper relies on.
 
 `../gps-experiments/verify.sh` runs both suites and every benchmark in the companion
 (clone it under that name, or adjust the path, since the repository is
@@ -301,7 +301,7 @@ reported as `C3` and not as cost; `C5` withheld implies no acting operator is av
 state.
 
 The result names the conditions that failed, and passing `log=DecisionLog(...)` to the wrapper
-records every call — admitted or refused — so the refusals an operator will be asked about
+records every call, admitted or refused, so the refusals an operator will be asked about
 later are on the record and not only in a context window that has since been truncated.
 
 ---
