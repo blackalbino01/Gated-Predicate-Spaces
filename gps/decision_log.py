@@ -85,7 +85,7 @@ class DecisionLog:
         self._path = Path(path) if path is not None else None
         self._records: list[Decision] = []
         if self._path is not None and self._path.exists():
-            for line in self._path.read_text().splitlines():
+            for line in self._path.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     self._records.append(_parse(json.loads(line)))
 
@@ -125,7 +125,7 @@ class DecisionLog:
         rec = Decision(prev=prev, digest=_digest(prev, body), **body)
         self._records.append(rec)
         if self._path is not None:
-            with self._path.open("a") as handle:
+            with self._path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(rec.as_dict(), sort_keys=True) + "\n")
         return rec
 

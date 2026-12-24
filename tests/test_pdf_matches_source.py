@@ -33,7 +33,7 @@ def pdf_text() -> str:
 
 @pytest.fixture(scope="module")
 def source() -> str:
-    return TEX.read_text()
+    return TEX.read_text(encoding="utf-8")
 
 
 def test_every_section_is_in_the_pdf(pdf_text: str, source: str) -> None:
@@ -45,14 +45,14 @@ def test_every_section_is_in_the_pdf(pdf_text: str, source: str) -> None:
 
 def test_generated_numbers_are_rendered(pdf_text: str) -> None:
     # 2{,}000 has a brace group inside the value, so [^}]* stops early
-    values = re.findall(r"\\newcommand\{\\fact\w+\}\{((?:[^{}]|\{[^{}]*\})*)\}", FACTS.read_text())
+    values = re.findall(r"\\newcommand\{\\fact\w+\}\{((?:[^{}]|\{[^{}]*\})*)\}", FACTS.read_text(encoding="utf-8"))
     assert values, "facts.tex defines nothing"
     missing = [v for v in values if v.replace("{,}", ",") not in pdf_text]
     assert missing == [], f"facts.tex generates numbers the PDF does not print: {missing}"
 
 
 def test_the_version_in_the_pdf_is_the_declared_one(pdf_text: str) -> None:
-    declared = re.search(r'^version = "(\d+\.\d+)\.', (ROOT / "pyproject.toml").read_text(), re.M)
+    declared = re.search(r'^version = "(\d+\.\d+)\.', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     assert declared is not None
     assert f"v{declared.group(1)}" in pdf_text, f"the PDF was not built from version {declared.group(1)}"
 

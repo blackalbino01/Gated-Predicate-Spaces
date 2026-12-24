@@ -142,7 +142,7 @@ def routing_check() -> int:
     """The paper's routing table must be the router's table, row for row."""
     from gps.unsat_router import ROUTING_TABLE
 
-    tex = (BENCH.parent / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text()
+    tex = (BENCH.parent / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text(encoding="utf-8")
     printed = {f"C{n}": op for n, op in re.findall(r"\$C_(\d)\$ & \\texttt\{(\w+)\}", tex)}
 
     print("\nRouting table — paper vs gps/unsat_router.py")
@@ -182,7 +182,7 @@ def prose_invariants() -> int:
     if not tex.exists():
         print("\n  (paper source absent; prose invariants skipped)")
         return 0
-    source = tex.read_text()
+    source = tex.read_text(encoding="utf-8")
 
     print("\nProse invariants — retired wording and cross-references")
     print("  " + "-" * 74)
@@ -219,7 +219,7 @@ def prose_invariants() -> int:
     # number the paper dropped, and a macro used without a definition stops the build rather than
     # printing the wrong figure, which is the failure mode worth having.
     facts_file = tex.parent / "facts.tex"
-    defined = set(re.findall(r"\\newcommand\{\\fact(\w+)\}", facts_file.read_text()))
+    defined = set(re.findall(r"\\newcommand\{\\fact(\w+)\}", facts_file.read_text(encoding="utf-8")))
     cited = set(re.findall(r"\\fact(\w+)", source))
     # The README's claims table is public and nobody was checking it: it stated "104 of the 133
     # constants", a number the paper never prints, and that was true only because the analysis
@@ -227,12 +227,12 @@ def prose_invariants() -> int:
     blocks = []
     readme = BENCH.parent / "README.md"
     if readme.exists():
-        body = readme.read_text()
+        body = readme.read_text(encoding="utf-8")
         start = body.find("## 2.")
         blocks.append(("readme claims", body[start:body.find("\n## ", start + 5)] if start >= 0 else ""))
     walk = BENCH.parent / "WALKTHROUGH.md"
     if walk.exists():
-        body = walk.read_text()
+        body = walk.read_text(encoding="utf-8")
         start = body.find("## The numbers you will see quoted")
         blocks.append(("walkthrough numbers", body[start:] if start >= 0 else ""))
     if blocks:
@@ -242,7 +242,7 @@ def prose_invariants() -> int:
         has_pins = pins_file.exists()
         if has_pins:
             known |= {re.sub(r"(?<=\d),(?=\d)", "", value)
-                      for _, value in re.findall(r'(?m)^check "([^"]+)" (\S+) ', pins_file.read_text())}
+                      for _, value in re.findall(r'(?m)^check "([^"]+)" (\S+) ', pins_file.read_text(encoding="utf-8"))}
         for name, block in blocks:
             stated = {n for n in re.findall(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d{3,})(?![\w.])", block)
                       if re.sub(r"(?<=\d),(?=\d)", "", n) not in known}

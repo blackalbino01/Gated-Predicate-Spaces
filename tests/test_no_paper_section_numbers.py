@@ -40,7 +40,7 @@ def _files() -> list[Path]:
 def test_no_hardcoded_paper_sections():
     offenders = []
     for path in _files():
-        for number, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
+        for number, line in enumerate(path.read_text(errors="ignore", encoding="utf-8").splitlines(), 1):
             if any(p.search(line) for p in PATTERNS):
                 shown = path.relative_to(ROOT.parent)
                 offenders.append(f"{shown}:{number}: {line.strip()[:70]}")

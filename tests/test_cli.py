@@ -43,12 +43,12 @@ def test_vocabulary_exit_status_follows_the_partition(tmp_path, capsys):
     good.write_text(json.dumps([
         {"code": "ENOSPC", "bucket": "C3", "reason": "capacity"},
         {"code": "E2BIG", "bucket": "precondition", "reason": "request shape"},
-    ]))
+    ]), encoding="utf-8")
     assert main(["vocabulary", str(good)]) == 0
     assert "partition holds" in capsys.readouterr().out
 
     bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps([{"code": "ENEW", "bucket": "residue", "reason": "no reading"}]))
+    bad.write_text(json.dumps([{"code": "ENEW", "bucket": "residue", "reason": "no reading"}]), encoding="utf-8")
     assert main(["vocabulary", str(bad)]) == 1
     assert "does not hold" in capsys.readouterr().out
 

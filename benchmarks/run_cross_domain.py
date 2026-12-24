@@ -85,7 +85,7 @@ def main() -> int:
                 indent=2,
             )
             + "\n"
-        )
+        , encoding="utf-8")
         print(f"\nwrote {args.json}")
 
     return 0 if total_violations == 0 and len(used) == 4 else 1

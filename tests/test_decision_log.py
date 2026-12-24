@@ -44,17 +44,17 @@ def test_a_record_survives_the_file(tmp_path):
 
 def test_an_edited_record_fails_verification(tmp_path):
     _, path = _log_with_three(tmp_path)
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     rows[1]["conditions"] = []          # the refusal is made to look like a clean refusal
-    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
     assert not DecisionLog(path).verify(), "an edited record must not verify"
 
 
 def test_reordering_fails_verification(tmp_path):
     _, path = _log_with_three(tmp_path)
-    lines = path.read_text().splitlines()
-    path.write_text("\n".join([lines[0], lines[2], lines[1]]) + "\n")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join([lines[0], lines[2], lines[1]]) + "\n", encoding="utf-8")
 
     assert not DecisionLog(path).verify(), "order is part of the record"
 
@@ -62,8 +62,8 @@ def test_reordering_fails_verification(tmp_path):
 def test_a_truncated_tail_needs_the_anchor(tmp_path):
     log, path = _log_with_three(tmp_path)
     head = log.head
-    lines = path.read_text().splitlines()
-    path.write_text("\n".join(lines[:2]) + "\n")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(lines[:2]) + "\n", encoding="utf-8")
 
     truncated = DecisionLog(path)
     assert truncated.verify(), "nothing in the file contradicts a shorter record"

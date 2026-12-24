@@ -21,9 +21,9 @@ PAPER = ROOT / "docs" / "src" / "Gated_Predicate_Spaces.tex"
 
 
 def test_one_version_across_paper_package_and_citation():
-    declared = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M)
-    cited = re.search(r"^version: (\S+)", (ROOT / "CITATION.cff").read_text(), re.M)
-    paper = re.search(r"pdfsubject=\{Version (\d+\.\d+)\}", PAPER.read_text())
+    declared = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
+    cited = re.search(r"^version: (\S+)", (ROOT / "CITATION.cff").read_text(encoding="utf-8"), re.M)
+    paper = re.search(r"pdfsubject=\{Version (\d+\.\d+)\}", PAPER.read_text(encoding="utf-8"))
 
     assert declared is not None, "pyproject.toml has no version"
     assert cited is not None, "CITATION.cff has no version"
@@ -37,7 +37,7 @@ def test_one_version_across_paper_package_and_citation():
 
 def test_the_document_title_matches_the_citation():
     """The PDF metadata is what a library shows. It omitted "in Bounded Systems" for six releases."""
-    meta = re.search(r"pdftitle=\{([^}]*)\}", (ROOT / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text())
-    cited = re.search(r'^title: "([^"]+)"', (ROOT / "CITATION.cff").read_text(), re.M)
+    meta = re.search(r"pdftitle=\{([^}]*)\}", (ROOT / "docs" / "src" / "Gated_Predicate_Spaces.tex").read_text(encoding="utf-8"))
+    cited = re.search(r'^title: "([^"]+)"', (ROOT / "CITATION.cff").read_text(encoding="utf-8"), re.M)
     assert meta is not None and cited is not None
     assert meta.group(1) == cited.group(1), f"metadata says {meta.group(1)!r}"

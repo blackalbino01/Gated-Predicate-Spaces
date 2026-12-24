@@ -99,7 +99,7 @@ def _cmd_frame(args: argparse.Namespace) -> int:
 
 
 def _cmd_vocabulary(args: argparse.Namespace) -> int:
-    rows = [Entry(**row) for row in json.loads(args.file.read_text())]
+    rows = [Entry(**row) for row in json.loads(args.file.read_text(encoding="utf-8"))]
     report = audit(rows)
 
     print(f"{report.total} entries")

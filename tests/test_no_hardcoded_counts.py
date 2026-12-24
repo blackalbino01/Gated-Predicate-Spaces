@@ -31,7 +31,7 @@ def test_no_counts_in_prose():
                 continue
             if path.name in {Path(__file__).name, "paper_facts.py"}:
                 continue  # the checks below name these counts on purpose
-            for n, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
+            for n, line in enumerate(path.read_text(errors="ignore", encoding="utf-8").splitlines(), 1):
                 if PATTERN.search(line):
                     offenders.append(f"{path.relative_to(ROOT.parent)}:{n}: {line.strip()[:70]}")
     assert offenders == [], "state what the number is, not how many:\n  " + "\n  ".join(offenders)

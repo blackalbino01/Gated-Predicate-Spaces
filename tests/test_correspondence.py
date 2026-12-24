@@ -21,7 +21,7 @@ ENTRY_POINTS = {"__init__", "__main__"}
 
 def _mapped() -> set[str]:
     """Module names in the ``gps/`` block of section 7, and only those."""
-    text = README.read_text()
+    text = README.read_text(encoding="utf-8")
     start = text.index("## 7. Layout")
     layout = text[start : text.index("## 8.", start)]
     block = layout[layout.index("gps/") :]

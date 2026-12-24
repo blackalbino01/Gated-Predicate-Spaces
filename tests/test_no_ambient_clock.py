@@ -15,7 +15,7 @@ FORBIDDEN = {"time", "datetime", "calendar"}
 
 
 def _imported_modules(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text())
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     names: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
