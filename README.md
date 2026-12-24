@@ -1,7 +1,7 @@
 # Gated Predicate Spaces
 
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
-Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.32).
+Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.33).
 
 An update to a system state is admitted if and only if five predicates are jointly
 satisfiable against that state. On refusal the failed set is mapped deterministically to
@@ -334,12 +334,18 @@ tests/             the suite the gate and CI run
 docs/
   Gated_Predicate_Spaces.pdf      the paper
   src/Gated_Predicate_Spaces.tex  source; rebuild with pdflatex (TinyTeX works, no root needed)
+formal/            the six formal claims in Lean 4; see formal/README.md
 scripts/setup.sh
 ```
+
+The `formal/` directory states the paper's six formal claims in Lean 4 and records where they
+are weaker than the prose. It is a readiness check rather than a proof of the paper, and
+`formal/README.md` says plainly what it does not establish. Building it needs elan and takes
+seconds; the Python suite and the gate run without it.
 
 ---
 
 ## 8. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.32). `docs/Gated_Predicate_Spaces.pdf`.
+Bounded Systems*, December 2026 (v3.33). `docs/Gated_Predicate_Spaces.pdf`.

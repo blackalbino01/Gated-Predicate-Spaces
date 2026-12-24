@@ -41,6 +41,13 @@ prose's "among C1..C5, C2 alone" is not mechanised as a uniqueness claim: C1 is 
 by a proposal, and the paper's own repair table puts C1's locus at the evidence. What is
 mechanised is the claim the routing table rests on. -/
 
+/-- Every admissible post-state lies in the bounded region. This is the one place `M ⊆ S` earns
+its keep: because `M` is inside `S`, the projection is not needed to keep admitted states bounded.
+It is the projection's own role, in refinement, that remains unproved. -/
+theorem admissible_lands_in_the_bounded_region (f : Frame Ω) [DecidablePred f.M] (e : Evidence)
+    (p : Proposal Ω) (h : gate f e p = true) : f.S p.x' :=
+  f.M_sub_S p.x' (soundness f e p h)
+
 theorem no_proposal_repairs_c2 (f : Frame Ω) [DecidablePred f.M] (e : Evidence)
     (h : C2 f = false) : ∀ p : Proposal Ω, gate f e p = false := by
   intro p
