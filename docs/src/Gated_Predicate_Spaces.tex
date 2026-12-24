@@ -1,4 +1,4 @@
-% Gated Predicate Spaces — Version 3.30.
+% Gated Predicate Spaces — Version 3.31.
 %
 % Build: pdflatex Gated_Predicate_Spaces.tex   (run twice for headers and cross-references)
 
@@ -31,14 +31,14 @@
 \hypersetup{
   pdftitle={Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded Systems},
   pdfauthor={Hussaini Muhammad Auwal},
-  pdfsubject={Version 3.30},
+  pdfsubject={Version 3.31},
   pdfkeywords={gated predicate spaces, Z3, invariant preservation,
                feedforward routing, atomic probe, capacity}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Gated Predicate Spaces (v3.30)}
+\fancyhead[L]{\small Gated Predicate Spaces (v3.31)}
 \fancyhead[R]{\small Hussaini Muhammad Auwal}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancyfoot[C]{\small Page \thepage}
@@ -81,7 +81,7 @@
   {\Large\bfseries Gated Predicate Spaces:\\[2pt]
    Five Conditions for Admissible Action in Bounded Systems}\\[6pt]
   {\normalsize Hussaini Muhammad Auwal}\\[0pt]
-  {\normalsize December 2026, Version 3.30}
+  {\normalsize December 2026, Version 3.31}
 \end{center}
 
 \vspace{4pt}
@@ -156,7 +156,7 @@ $C_5$ & atomicity & $\mathrm{probe\_permitted}$ \\
 \bottomrule
 \end{tabular}
 \caption{The five gate predicates. $C_3$ alone has domain content; $C_1$, $C_2$, $C_4$ and
-$C_5$ are relations between a proposal and the frame that licenses it. The implementation also
+$C_5$ are relations between a proposal and the frame that licenses it. The rate condition $C_2$ is the temporal analogue of Ashby's requisite variety~[5]. The implementation also
 enforces CA1's sliding window inside $C_4$, $\Sigma\varepsilon_{\mathrm{window}} +
 \varepsilon(p) \le \varepsilon_{\mathrm{window}}$; the analysis here uses the per-tick
 ceiling alone.}
@@ -169,8 +169,8 @@ and only if $p \in \At$.
 \end{definition}
 
 \begin{remark}[Where the solver does work]\label{rem:solver}
-For a proposal whose values are all given, $P(p)$ is a closed formula and evaluating it needs no
-solver. The solver earns its place where a value is not given. An observation that leaves a field
+For a proposal whose values are all given, $P(p)$ is a closed formula and evaluating it needs
+no solver~[3]. The solver earns its place where a value is not given. An observation that leaves a field
 unknown is checked against the invariant over every completion of the row, which has three
 outcomes rather than two: it holds if no completion violates, is violated if none satisfies, and
 is undetermined if the observation does not decide it. Comparing two schemas for refinement is the
@@ -189,8 +189,7 @@ non-negativity bound on the remainder, and $M$ carries typing bounds beside it.
 \end{proposition}
 
 \begin{proof}
-By cases. Packet scheduler: queue length $\le$ service capacity. Network sender: bytes in flight
-$\le$ congestion window. Tool agent: committed spend $\le$ balance, written as the remainder
+By cases. Packet scheduler: queue length $\le$ service capacity. Network sender: bytes in flight $\le$ congestion window~[1]. Tool agent: committed spend $\le$ balance, written as the remainder
 balance $-$ spend $\ge 0$. Flash loan: the loss the act may take $\le$ capital held, written as
 post-capital $\ge 0$. The capacity conjunct takes this form in all four and no other; the
 remaining conjuncts are the bounds the sorts require, which no domain is without.
@@ -430,11 +429,10 @@ ticks the same comparison gives 493, 489 and 485 in three classes.
 The order matters only through the position of $C_4$: grouping the 120 orderings by the
 relations $C_1 \prec C_4$ and $C_3 \prec C_4$ leaves the commit total constant inside every
 group, and no single relation does, so where the other three sit changes nothing. The class of
-226 is exactly the 40 orderings that put $C_4$ before both $C_1$ and $C_3$. The table publishes the
-order with $C_3$ ahead of $C_4$ regardless: a boundary violation is not in general a question of
-size, so the operator that answers it has to be the one that declines rather than the one that
-shrinks, and the price of that choice is the four admissions measured here rather than an unstated
-preference. The mechanism is the
+226 is exactly the 40 orderings that put $C_4$ before both $C_1$ and $C_3$. The table publishes the order with $C_3$ ahead of $C_4$ regardless, for a reason that is a
+design argument rather than a measurement: a boundary violation is not in general a question of
+size, so the operator that answers it is the one that declines rather than the one that shrinks.
+The measured part is the price, four admissions at 120 ticks. The mechanism is the
 operator rather than the joint failure. In the four adapters \texttt{ActiveAvoidance} and
 \texttt{NarrativeAbsorption} leave the state unchanged and \texttt{TemporalDelay} changes a
 counter that does not reach admissibility within the measured horizon, so
@@ -503,8 +501,8 @@ non-zero when one exists. A sweep without a planted divergence measures its own 
 
 \begin{remark}[Agreement]\label{rem:sweep}
 Over 1{,}050 probes at the boundary of each system's own predicate (512 permission modes
-read and write, five byte counts around \texttt{RLIMIT\_FSIZE}, nine mtime orderings for
-\texttt{make}, twelve key-and-quantity points for \texttt{sqlite3}), the gate and the engine
+read and write~[2], five byte counts around \texttt{RLIMIT\_FSIZE}, nine mtime orderings for
+\texttt{make}, twelve key-and-quantity points for \texttt{sqlite3}~[4]), the gate and the engine
 disagree zero times, and the same sweep against a weakened model reports 518 disagreements,
 512 of them in the permission modes. The control is part of the procedure, not a
 supplement to it.
@@ -690,6 +688,34 @@ therefore cannot certify its own completeness, and this is the residue argument 
 Definition~\ref{def:frame} one level up: what the record proves is what lies between its first entry
 and an anchor held outside it, and completeness is a commitment rather than a property of the file.
 
+\section{Related work}\label{sec:related}
+
+Enforcement by watching execution has a long history. Schneider characterises which security
+policies an execution monitor can enforce by observing the sequence of steps and stopping a
+violation when one occurs~[6]; the gate is such a monitor, and refusing before commit is that form
+of enforcement. Shielding in safe reinforcement learning interposes a corrector between a learner
+and the plant, replacing an action only when it would violate the specification~[7]; the router has
+the same shape, but maps a failed set of conditions to one of four operators rather than to a
+single replacement. Runtime verification supplies the vocabulary for checking a trace against a
+specification, including the verdicts a monitor returns when it cannot decide~[8]; the record of
+decisions is a monitor's log whose entries each name the condition that failed.
+
+On the control side, control barrier functions express safety as forward invariance of a set under
+a controller~[9], and Hamilton--Jacobi reachability computes the set of states from which safety
+can still be maintained~[10]. The region $M$ and the stability assumption play the parts that
+invariance and the model play there. Simplex architectures run a simple verified controller beside
+a complex unverified one and switch when the simple one disagrees~[11]; the tool-loop measurement
+is that arrangement with the gate as the simple component and the proposer as the complex one.
+
+What this paper claims is not monitoring, shielding or invariance, all of which predate it. It is
+the decomposition: admissibility as five conditions of which one carries domain content, with
+freshness, rate and budget as conditions in their own right; a routing table from failure sets to
+four operators, with the argument that rate failure admits no repair at the proposal level; and the
+observation that the resulting vocabulary partitions two independently written failure taxonomies
+with zero residue. A general safety monitor could encode the five conditions as a single property. What this paper
+adds is making the decomposition explicit, so that each failure can be named and routed to a
+different response.
+
 \section{Status of each claim}\label{sec:status}
 
 \noindent Every row of the table below is re-derived by \texttt{verify.sh} in the companion
@@ -834,9 +860,11 @@ negated invariant.
 
 \section{Conclusion}
 
-Five predicates over a proposal and its frame decide admissibility; the invariant region takes
-one algebraic form; rate failure has no proposal-level repair; refinement preserves admission
-exactly when the lifted region does not grow. Each of these carries a proof.
+Five predicates over a proposal and its frame decide admissibility; in each of the four
+domains examined the invariant region takes one algebraic form; rate failure has no proposal-level
+repair; refinement preserves admission exactly when the lifted region does not grow. Each of these
+carries a proof, and the second is the only one whose proof is by cases over domains rather than in
+general.
 The remaining claims are measurements, and each states the method that produces it. Four of
 the five predicates govern domain state, evidence, and rate ($C_1, C_2, C_3, C_5$); the
 fifth ($C_4$) adds an explicit per-tick price budget over declared action cost.
@@ -854,9 +882,21 @@ fifth ($C_4$) adds an explicit per-tick price budget over declared action cost.
         pp.~337--340. Springer, 2008.
   \item SQLite Consortium. \emph{SQLite Language and Constraint Documentation}.
         \url{https://sqlite.org}, 2026.
-  \item Software Freedom Conservancy. \emph{Git Reference Manual: git-merge and git-merge-base}.
-        \url{https://git-scm.com}, 2026.
-  \item W. R. Ashby. \emph{An Introduction to Cybernetics}. Chapman \& Hall, 1956.
+  
+   \item W. R. Ashby. \emph{An Introduction to Cybernetics}. Chapman \& Hall, 1956.
+ \item F. B. Schneider. Enforceable Security Policies. \emph{ACM Transactions on
+ Information and System Security}, 3(1):30--50, 2000.
+ \item M. Alshiekh, R. Bloem, R. Ehlers, B. K\"onighofer, S. Niekum, and U. Topcu. Safe
+ Reinforcement Learning via Shielding. In \emph{Proceedings of the AAAI Conference on Artificial Intelligence}, 32(1):2669--2678, 2018.
+ \item M. Leucker and C. Schallhart. A Brief Account of Runtime Verification. \emph{Journal of
+ Logic and Algebraic Programming}, 78(5):293--303, 2009.
+ \item A. D. Ames, S. Coogan, M. Egerstedt, G. Notomista, K. Sreenath, and P. Tabuada. Control
+ Barrier Functions: Theory and Applications. In \emph{European Control Conference (ECC)},
+ pp.~3420--3431, 2019.
+ \item S. Bansal, M. Chen, S. Herbert, and C. J. Tomlin. Hamilton--Jacobi Reachability: A Brief
+ Overview and Recent Advances. In \emph{IEEE Conference on Decision and Control (CDC)},
+ pp.~2242--2253, 2017.
+ \item L. Sha. Using Simplicity to Control Complexity. \emph{IEEE Software}, 18(4):20--28, 2001.
 \end{enumerate}
 
 \end{document}
