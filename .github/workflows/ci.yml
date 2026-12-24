@@ -24,6 +24,6 @@ jobs:
           pip install -e ".[test]"
       - name: Tests
         run: python -m pytest tests -q
-      - name: Every figure the paper prints
+      - name: Every figure the paper prints, including the 640-run ablation
         if: matrix.python-version == '3.13'
-        run: python benchmarks/verify_paper.py --quick
+        run: python benchmarks/verify_paper.py
