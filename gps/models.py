@@ -136,12 +136,26 @@ class InvariantModel(BaseModel):
     domain: tuple[Bound, ...]
     protected: tuple[Bound, ...] | None = None
     description: str = ""
+    axes: tuple[str, ...] | None = None
 
     @model_validator(mode="after")
     def _check_arity(self) -> InvariantModel:
         if self.protected is not None and len(self.protected) != len(self.domain):
             raise ValueError("protected box must match domain arity")
+        if self.axes is not None and len(self.axes) != len(self.domain):
+            raise ValueError("axes must match domain arity")
         return self
+
+    def axis_name(self, index: int) -> str:
+        """Name of one coordinate, so a violation reads in the caller's vocabulary.
+
+        A manifold written for a different state space than the benchmark's must be
+        able to say ``cash`` rather than ``solvency``; the default keeps the
+        benchmark's names for manifolds that do not declare their own.
+        """
+        if self.axes is not None and index < len(self.axes):
+            return self.axes[index]
+        return DIMENSION_NAMES[index] if index < len(DIMENSION_NAMES) else str(index)
 
     def contains(self, vector: Sequence[float]) -> bool:
         """True iff ``vector ∈ ∂M_i`` (inside the domain and outside protection)."""
@@ -155,7 +169,7 @@ class InvariantModel(BaseModel):
         for axis, bound in enumerate(self.domain):
             if not bound.contains(vector[axis]):
                 out.append(
-                    f"{self.id}: axis {axis} ({DIMENSION_NAMES[axis] if axis < len(DIMENSION_NAMES) else axis})"
+                    f"{self.id}: axis {axis} ({self.axis_name(axis)})"
                     f"={vector[axis]:.2f} outside [{bound.lo:.2f}, {bound.hi:.2f}]"
                 )
         if self.protected is not None and all(
