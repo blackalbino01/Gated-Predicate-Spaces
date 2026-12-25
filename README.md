@@ -1,5 +1,7 @@
 # Gated Predicate Spaces
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25619182.svg)](https://doi.org/10.5281/zenodo.25619182)
+
 Implementation of the mechanism in *Gated Predicate Spaces: Five Conditions for
 Admissible Action in Bounded Systems* (Hussaini Muhammad Auwal, December 2026, v3.33).
 

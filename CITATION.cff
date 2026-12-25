@@ -14,6 +14,11 @@ version: 3.33.0
 date-released: "2026-12-16"
 license: MIT
 repository-code: "https://github.com/blackalbino01/Gated-Predicate-Spaces"
+doi: 10.5281/zenodo.25619182
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25619183
+    description: "Version 3.33.0"
 keywords:
   - gated predicate spaces
   - satisfiability
